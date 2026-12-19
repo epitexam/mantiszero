@@ -160,6 +160,27 @@ func _run() -> void:
 	await _wait(120)
 	_check("timescale revenu à 1", is_equal_approx(Engine.time_scale, 1.0))
 
+	# --- LevelManager : transitions dans la matrice
+	sandbox.queue_free()
+	await _wait(2)
+	var level: Node = load("res://scenes/levels/level.tscn").instantiate()
+	root.add_child(level)
+	await _wait(60)
+	var level_player: Node = level.get_node("Player")
+	_check("Level démarre en (0,0)", level.current_cell == Vector2i(0, 0))
+
+	level_player.global_position = Vector2(640, 730)
+	await _wait(60)
+	_check("Descente verticale -> (0,1)", level.current_cell == Vector2i(0, 1))
+
+	level_player.global_position = Vector2(640, 40)
+	await _wait(60)
+	_check("Remontée verticale -> (0,0)", level.current_cell == Vector2i(0, 0))
+
+	level_player.global_position = Vector2(1266, 656)
+	await _wait(60)
+	_check("Transition horizontale -> (1,0)", level.current_cell == Vector2i(1, 0))
+
 	print("=======================")
 	if _failures == 0:
 		print("TOUS LES TESTS PASSENT")

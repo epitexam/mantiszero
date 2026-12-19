@@ -18,12 +18,22 @@ var current_cell := Vector2i.ZERO
 var current_room: Room
 
 var _transitioning := false
+var _last_spawn := Vector2.ZERO
 
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(640, 360)
 	fade_rect.modulate.a = 1.0
 	await _load_room(start_cell, -1)
+
+
+func _physics_process(_delta: float) -> void:
+	# Sécurité : si le joueur tombe hors de la salle, retour au dernier spawn.
+	if _transitioning or not is_instance_valid(current_room):
+		return
+	if player.global_position.y > current_room.camera_bounds.end.y + 300.0:
+		player.global_position = _last_spawn
+		player.velocity = Vector2.ZERO
 
 
 func _offset_for(direction: RoomExit.Direction) -> Vector2i:
@@ -79,9 +89,11 @@ func _load_room(cell: Vector2i, arrival_side: int) -> void:
 	var spawn: Marker2D = (
 		current_room.get_start_marker() if arrival_side == -1
 		else current_room.get_entry(arrival_side))
-	player.global_position = spawn.global_position if spawn else current_room.global_position
+	_last_spawn = spawn.global_position if spawn else current_room.global_position
+	player.global_position = _last_spawn
 	player.velocity = Vector2.ZERO
-	if arrival_side != -1:
+	# Le Facing est horizontal : on ne l'oriente que pour les arrivées latérales.
+	if arrival_side == RoomExit.Direction.LEFT or arrival_side == RoomExit.Direction.RIGHT:
 		player.facing.set_direction(-arrival_side)
 
 	_apply_camera(current_room)
