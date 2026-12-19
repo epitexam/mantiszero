@@ -108,8 +108,8 @@ func _chase() -> bool:
 	if _player == null:
 		return false
 	var diff := _player.global_position.x - global_position.x
-	if absf(diff) > attack_range and _has_floor_ahead(signi(diff)):
-		velocity.x = signi(diff) * chase_speed
+	if absf(diff) > attack_range and _has_floor_ahead(int(signf(diff))):
+		velocity.x = int(signf(diff)) * chase_speed
 		return true
 	return false
 

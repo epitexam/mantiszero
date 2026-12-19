@@ -157,7 +157,7 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 	var result := HitResult.new(attacker, defender)
 	result.hit_frame = frame
 	var dx: float = hurtbox.global_position.x - global_position.x
-	result.direction = signi(dx) if not is_zero_approx(dx) else 1
+	result.direction = int(signf(dx)) if not is_zero_approx(dx) else 1
 
 	hit_landed.emit(result)
 	Combat.resolve(result)

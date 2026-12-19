@@ -129,7 +129,7 @@ func can_dodge() -> bool:
 
 # Côté du mur (get_wall_normal pointe à l'opposé du mur).
 func wall_side() -> int:
-	return -signi(get_wall_normal().x)
+	return -int(signf(get_wall_normal().x))
 
 
 func can_wall_slide() -> bool:
@@ -139,7 +139,7 @@ func can_wall_slide() -> bool:
 	if side == 0 or side == wall_jump_side:
 		return false
 	var input_dir := Input.get_axis("move_left", "move_right")
-	return not is_zero_approx(input_dir) and signi(input_dir) == side
+	return not is_zero_approx(input_dir) and int(signf(input_dir)) == side
 
 
 func can_wall_jump() -> bool:

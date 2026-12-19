@@ -21,7 +21,7 @@ func enter(msg: Dictionary = {}) -> void:
 func _auto_face(player: Player) -> void:
 	var axis := Input.get_axis("move_left", "move_right")
 	if not is_zero_approx(axis):
-		player.facing.set_direction(signi(axis))
+		player.facing.set_direction(int(signf(axis)))
 		return
 	player.facing.face_nearest(&"enemy", player.auto_face_range)
 
