@@ -381,13 +381,13 @@ res://
 │   ├── rooms/         # room_00.tscn, room_10.tscn...
 │   └── ui/            # hud.tscn, debug_overlay.tscn
 └── scripts/
-    ├── autoload/      # event_bus.gd, hitstop.gd
-    ├── player/
-    ├── enemies/
-    ├── combat/        # hitbox.gd, hurtbox.gd, combat_resolver.gd
-    ├── state_machine/ # state.gd, state_machine.gd
-    ├── levels/        # level_manager.gd, room.gd, room_exit.gd
-    └── data/          # attack_data.gd, room_data.gd
+	├── autoload/      # event_bus.gd, hitstop.gd
+	├── player/
+	├── enemies/
+	├── combat/        # hitbox.gd, hurtbox.gd, combat_resolver.gd
+	├── state_machine/ # state.gd, state_machine.gd
+	├── levels/        # level_manager.gd, room.gd, room_exit.gd
+	└── data/          # attack_data.gd, room_data.gd
 ```
 
 Conventions : fichiers `snake_case`, classes `PascalCase` (`class_name Hitbox`), scènes en minuscules, Resources suffixées `_data`.
@@ -488,24 +488,24 @@ Room (Node2D)                           [room.gd]
 │   └── Entry_Bottom (Marker2D)
 ├── Start (Marker2D)                   # optionnel : spawn initial du niveau
 └── Exits (Node2D)
-    ├── Exit_Left (Area2D)              [room_exit.gd] direction = LEFT
-    │   └── CollisionShape2D            # mask = player_body (layer 2)
-    ├── Exit_Right (Area2D)
-    ├── Exit_Top (Area2D)
-    └── Exit_Bottom (Area2D)
+	├── Exit_Left (Area2D)              [room_exit.gd] direction = LEFT
+	│   └── CollisionShape2D            # mask = player_body (layer 2)
+	├── Exit_Right (Area2D)
+	├── Exit_Top (Area2D)
+	└── Exit_Bottom (Area2D)
 ```
 
 ### 9.3 Flux de transition
 
 ```
 joueur touche Exit_Right de la salle (0,0)
-        │ exit_requested(RIGHT)
-        ▼
+		│ exit_requested(RIGHT)
+		▼
 LevelManager : cible = (0,0) + (1,0) = (1,0)
-        ▼
+		▼
 fade out → free salle → instancie rooms[(1,0)]
-    → joueur placé sur Entry_Left (côté opposé à la sortie)
-    → limites caméra de la nouvelle salle → fade in
+	→ joueur placé sur Entry_Left (côté opposé à la sortie)
+	→ limites caméra de la nouvelle salle → fade in
 ```
 
 Responsabilités :

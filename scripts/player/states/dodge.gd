@@ -17,8 +17,8 @@ func enter(_msg: Dictionary = {}) -> void:
 	_timer = player.movement.dodge_duration
 	_ghost_timer = 0.0
 	player.dodge_cooldown_timer = player.movement.dodge_cooldown
-	player.start_invulnerability(player.movement.dodge_iframes)
-	player.start_perfect_dodge_window(player.movement.dodge_iframes)
+	player.invulnerability.start(player.movement.dodge_iframes)
+	player.invulnerability.start_perfect_window(player.movement.dodge_iframes)
 	player.velocity = Vector2(_direction * player.movement.dodge_speed, 0.0)
 
 
@@ -26,7 +26,7 @@ func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_timer -= player.real_delta(delta)
 	_ghost_timer -= delta
-	if _ghost_timer <= 0.0 and player.is_invulnerable():
+	if _ghost_timer <= 0.0 and player.invulnerability.is_invulnerable():
 		_ghost_timer = 0.03
 		player.spawn_afterimage(Color(0.8, 0.6, 1.0, 0.5))
 
@@ -35,7 +35,7 @@ func physics_update(delta: float) -> void:
 	player.move_body()
 
 	if player.input_buffer.consume("attack"):
-		state_machine.transition_to("attack", {"data": player.resume_attack()})
+		state_machine.transition_to("attack", {"data": player.combo.resume(player.first_attack)})
 		return
 	if player.can_dash() and player.input_buffer.consume("dash"):
 		state_machine.transition_to("dash")

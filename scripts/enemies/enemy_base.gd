@@ -1,5 +1,5 @@
 class_name Enemy
-extends CharacterBody2D
+extends Combatant
 
 # Base des ennemis : gravité, réception des hits, flash et knockback.
 # Les sous-classes ajoutent leur IA et leur hitbox.

@@ -143,7 +143,7 @@ func _scan() -> void:
 
 
 func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
-	var defender := hurtbox.get_defender()
+	var defender := hurtbox.get_defender() as Combatant
 	if defender == null or defender == attacker:
 		return
 	var key := "%d:%d" % [hurtbox.get_instance_id(), frame.hit_group]
@@ -161,8 +161,6 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 
 
 func _draw() -> void:
-	if not OS.is_debug_build():
-		return
 	for slot in _slots:
 		if slot.frame != null:
-			draw_rect(slot.frame.rect, Color(1, 0.2, 0.2, 0.9), false, 1.0)
+			DebugDraw.rect(self, slot.frame.rect, Color(1, 0.2, 0.2, 0.9))

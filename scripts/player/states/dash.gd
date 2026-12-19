@@ -32,7 +32,7 @@ func physics_update(delta: float) -> void:
 	player.move_body()
 
 	if player.input_buffer.consume("attack"):
-		state_machine.transition_to("attack", {"data": player.resume_attack()})
+		state_machine.transition_to("attack", {"data": player.combo.resume(player.first_attack)})
 		return
 	if player.can_dodge() and player.input_buffer.consume("dodge"):
 		state_machine.transition_to("dodge")

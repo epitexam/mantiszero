@@ -1,13 +1,12 @@
 class_name Player
-extends CharacterBody2D
+extends Combatant
 
 # Joueur : mouvement plateforme + socle de combat.
 # Les i-frames ne désactivent jamais la hurtbox : c'est l'invulnérabilité qui
-# filtre les hits, pour pouvoir détecter un perfect dodge (Witch Time viendra).
+# filtre les hits, pour pouvoir détecter un perfect dodge.
+# Composants : Invulnerability (i-frames / perfect), ComboTracker (dodge offset).
 
 signal attack_dodged(hit: Node)
-
-const COMBO_WINDOW := 0.5
 
 @export var movement: MovementData
 @export var first_attack: AttackData
@@ -17,18 +16,17 @@ const COMBO_WINDOW := 0.5
 @onready var state_machine: StateMachine = $StateMachine
 @onready var input_buffer: InputBuffer = $InputBuffer
 @onready var visual: ColorRect = $VisualPivot/Visual
-
 @onready var facing: Facing = $Facing
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var attack_hitbox: Hitbox = $HitboxPivot/AttackHitbox
 @onready var health: Health = $Health
+@onready var invulnerability: Invulnerability = $Invulnerability
+@onready var combo: ComboTracker = $ComboTracker
 
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
 var dodge_cooldown_timer := 0.0
-var combo_attack: AttackData
-var combo_timer := 0.0
 var air_jumps_left := 0
 var air_dashes_left := 0
 
@@ -43,8 +41,6 @@ var wall_min_jump_timer := 0.0
 var jump_peak := 0.0
 var jump_distance := 0.0
 
-var _invulnerable_timer := 0.0
-var _perfect_dodge_timer := 0.0
 var _crouched := false
 var _air_start := Vector2.ZERO
 var _was_on_floor := true
@@ -80,21 +76,14 @@ func _physics_process(delta: float) -> void:
 		air_jumps_left = abilities.max_air_jumps
 		air_dashes_left = abilities.max_air_dashes
 
-	_invulnerable_timer = maxf(_invulnerable_timer - dt, 0.0)
-	_perfect_dodge_timer = maxf(_perfect_dodge_timer - dt, 0.0)
 	dash_cooldown_timer = maxf(dash_cooldown_timer - dt, 0.0)
 	dodge_cooldown_timer = maxf(dodge_cooldown_timer - dt, 0.0)
 	wall_coyote_timer = maxf(wall_coyote_timer - dt, 0.0)
 	wall_lock_timer = maxf(wall_lock_timer - dt, 0.0)
 	wall_min_jump_timer = maxf(wall_min_jump_timer - dt, 0.0)
 
-	if combo_timer > 0.0:
-		combo_timer -= dt
-		if combo_timer <= 0.0:
-			combo_attack = null
-
 	_track_air_metrics()
-	visual.modulate = Color(0.7, 0.9, 1.0, 0.8) if is_invulnerable() else Color.WHITE
+	visual.modulate = Color(0.7, 0.9, 1.0, 0.8) if invulnerability.is_invulnerable() else Color.WHITE
 
 
 func _track_air_metrics() -> void:
@@ -157,26 +146,14 @@ func can_wall_jump() -> bool:
 	return input_buffer.is_buffered("jump") and wall_coyote_timer > 0.0
 
 
+# --- Interface Combatant ---
+
 func is_invulnerable() -> bool:
-	return _invulnerable_timer > 0.0
-
-
-func get_invulnerability_remaining() -> float:
-	return _invulnerable_timer
-
-
-func start_invulnerability(duration: float) -> void:
-	_invulnerable_timer = maxf(_invulnerable_timer, duration)
-
-
-# Fenêtre pendant laquelle un hit évité compte comme perfect dodge.
-# Distincte des simples i-frames (post-hit par exemple).
-func start_perfect_dodge_window(duration: float) -> void:
-	_perfect_dodge_timer = maxf(_perfect_dodge_timer, duration)
+	return invulnerability.is_invulnerable()
 
 
 func can_perfect_dodge() -> bool:
-	return _perfect_dodge_timer > 0.0
+	return invulnerability.can_perfect_dodge()
 
 
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
@@ -199,17 +176,7 @@ func _on_died() -> void:
 		tree.reload_current_scene()
 
 
-# Reprise du combo après un dash/dodge (dodge offset).
-func resume_attack() -> AttackData:
-	if combo_attack and combo_attack.next_attack:
-		return combo_attack.next_attack
-	return first_attack
-
-
-func register_attack(data: AttackData) -> void:
-	combo_attack = data
-	combo_timer = COMBO_WINDOW
-
+# --- Visuel / utilitaires ---
 
 func spawn_afterimage(tint: Color) -> void:
 	var ghost := visual.duplicate() as ColorRect
@@ -258,6 +225,8 @@ func can_stand() -> bool:
 	query.collision_mask = 1
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
+
+# --- Physique compensate pour le bullet time ---
 
 func apply_horizontal(delta: float) -> void:
 	if wall_lock_timer > 0.0:

@@ -31,7 +31,7 @@ func physics_update(delta: float) -> void:
 	player.move_body()
 
 	if player.input_buffer.consume("attack"):
-		state_machine.transition_to("attack", {"data": player.resume_attack()})
+		state_machine.transition_to("attack", {"data": player.combo.resume(player.first_attack)})
 		return
 	if _timer <= 0.0:
 		state_machine.transition_to("fall")

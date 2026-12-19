@@ -58,7 +58,7 @@ func _process(_delta: float) -> void:
 	var zoom_text := "-"
 	if _camera:
 		zoom_text = "%.2f" % _camera.zoom.x
-	var combo_text := player.combo_attack.display_name if player.combo_attack else "-"
+	var combo_text := player.combo.attack.display_name if player.combo.attack else "-"
 	label.text = "État : %s\nVitesse : (%.0f, %.0f)\nSol : %s\nBuffer : %s\nCoyote : %.2f  i-frames : %.2f\nMur : côté %d  coyote %.2f  lock %.2f\nFacing : %d\nAir : %d sauts  %d dashes\nSaut : pic %.0f px  dist %.0f px\nDash CD : %.2f  Dodge CD : %.2f\nCombo : %s\nZoom : %s  Timescale : %.2f\n[F3] overlay" % [
 		state_name,
 		player.velocity.x,
@@ -66,7 +66,7 @@ func _process(_delta: float) -> void:
 		player.is_on_floor(),
 		player.input_buffer.debug_text(),
 		player.coyote_timer,
-		player.get_invulnerability_remaining(),
+		player.invulnerability.get_remaining(),
 		player.wall_dir,
 		player.wall_coyote_timer,
 		player.wall_lock_timer,

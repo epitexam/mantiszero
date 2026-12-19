@@ -37,7 +37,7 @@ func _start_attack(data: AttackData) -> void:
 	_data = data if data != null else player.first_attack
 	_elapsed = 0.0
 	_motion_index = 0
-	player.register_attack(_data)
+	player.combo.register(_data)
 	player.punch_visual()
 	player.velocity.x *= 0.4
 	player.attack_hitbox.play(_data)

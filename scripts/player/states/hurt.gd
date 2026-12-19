@@ -13,7 +13,7 @@ func enter(msg: Dictionary = {}) -> void:
 	var direction: int = result.direction if result else 1
 	var knockback := frame.knockback if frame else Vector2(200, -100)
 	player.velocity = Vector2(direction * knockback.x, knockback.y)
-	player.start_invulnerability(0.6)
+	player.invulnerability.start(0.6)
 
 
 func physics_update(delta: float) -> void:

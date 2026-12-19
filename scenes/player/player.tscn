@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -22,6 +22,8 @@
 [ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="22_hitbox"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="23_hurtbox"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="24_health"]
+[ext_resource type="Script" path="res://scripts/components/invulnerability.gd" id="25_invulnerability"]
+[ext_resource type="Script" path="res://scripts/components/combo_tracker.gd" id="26_combo_tracker"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
 [ext_resource type="Resource" path="res://data/movement/player_abilities.tres" id="18_abilities"]
 
@@ -51,6 +53,12 @@ disabled = true
 
 [node name="Facing" type="Node" parent="."]
 script = ExtResource("20_facing")
+
+[node name="Invulnerability" type="Node" parent="."]
+script = ExtResource("25_invulnerability")
+
+[node name="ComboTracker" type="Node" parent="."]
+script = ExtResource("26_combo_tracker")
 
 [node name="VisualPivot" type="Node2D" parent="."]
 
