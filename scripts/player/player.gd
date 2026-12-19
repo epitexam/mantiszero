@@ -44,6 +44,7 @@ var jump_peak := 0.0
 var jump_distance := 0.0
 
 var _invulnerable_timer := 0.0
+var _perfect_dodge_timer := 0.0
 var _crouched := false
 var _air_start := Vector2.ZERO
 var _was_on_floor := true
@@ -79,6 +80,7 @@ func _physics_process(delta: float) -> void:
 		air_dashes_left = abilities.max_air_dashes
 
 	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
+	_perfect_dodge_timer = maxf(_perfect_dodge_timer - delta, 0.0)
 	dash_cooldown_timer = maxf(dash_cooldown_timer - delta, 0.0)
 	dodge_cooldown_timer = maxf(dodge_cooldown_timer - delta, 0.0)
 	wall_coyote_timer = maxf(wall_coyote_timer - delta, 0.0)
@@ -166,9 +168,21 @@ func start_invulnerability(duration: float) -> void:
 	_invulnerable_timer = maxf(_invulnerable_timer, duration)
 
 
+# Fenêtre pendant laquelle un hit évité compte comme perfect dodge.
+# Distincte des simples i-frames (post-hit par exemple).
+func start_perfect_dodge_window(duration: float) -> void:
+	_perfect_dodge_timer = maxf(_perfect_dodge_timer, duration)
+
+
+func can_perfect_dodge() -> bool:
+	return _perfect_dodge_timer > 0.0
+
+
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
 func notify_dodged_hit(result: HitResult) -> void:
 	attack_dodged.emit(result)
+	EventBus.perfect_dodge.emit(result)
+	TimeWarp.warp()
 
 
 # Appelé par Combat quand un hit touche le joueur sans invulnérabilité.

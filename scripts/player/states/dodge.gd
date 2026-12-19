@@ -18,6 +18,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	_ghost_timer = 0.0
 	player.dodge_cooldown_timer = player.movement.dodge_cooldown
 	player.start_invulnerability(player.movement.dodge_iframes)
+	player.start_perfect_dodge_window(player.movement.dodge_iframes)
 	player.velocity = Vector2(_direction * player.movement.dodge_speed, 0.0)
 
 

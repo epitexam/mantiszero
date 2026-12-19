@@ -14,6 +14,9 @@ signal hit_landed(result: HitResult)
 @export var collision_mask_bits := 0
 @export var slot_count := 2
 
+## Multiplicateur d'horloge de la timeline (ex. Witch Time sur un ennemi).
+@export var speed_scale := 1.0
+
 var attack_instance_id := 0
 
 var _data: AttackData
@@ -70,7 +73,7 @@ func stop() -> void:
 func _physics_process(delta: float) -> void:
 	if not _playing or _data == null:
 		return
-	_elapsed_frames += delta * 60.0
+	_elapsed_frames += delta * 60.0 * speed_scale
 	var index := int(_elapsed_frames)
 	_update_slots(_active_frames(index))
 	_scan()

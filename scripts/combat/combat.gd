@@ -12,7 +12,10 @@ func resolve(result: HitResult) -> void:
 
 	# Les i-frames filtrent ici, pas en désactivant la hurtbox.
 	if defender.has_method("is_invulnerable") and defender.is_invulnerable():
-		if defender.has_method("notify_dodged_hit"):
+		# Seule la fenêtre perfect du dodge déclenche la récompense :
+		# les i-frames post-hit ne comptent pas.
+		if (defender.has_method("can_perfect_dodge") and defender.can_perfect_dodge()
+				and defender.has_method("notify_dodged_hit")):
 			defender.notify_dodged_hit(result)
 		return
 

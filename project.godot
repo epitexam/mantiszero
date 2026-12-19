@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 EventBus="*res://scripts/autoload/event_bus.gd"
 Hitstop="*res://scripts/autoload/hitstop.gd"
+TimeWarp="*res://scripts/autoload/time_warp.gd"
 Combat="*res://scripts/combat/combat.gd"
 
 [display]
