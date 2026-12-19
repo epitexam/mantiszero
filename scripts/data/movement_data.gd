@@ -41,8 +41,10 @@ extends Resource
 @export var dodge_speed := 420.0
 ## Durée totale de l'esquive (s).
 @export var dodge_duration := 0.3
-## Fenêtre d'invulnérabilité (et de perfect dodge) en début d'esquive (s).
+## Fenêtre d'invulnérabilité en début d'esquive (s).
 @export var dodge_iframes := 0.15
+## Grâce après les i-frames pendant laquelle un hit compte encore comme perfect dodge (s).
+@export var perfect_dodge_grace := 0.1
 ## Délai entre deux esquives (s).
 @export var dodge_cooldown := 0.4
 

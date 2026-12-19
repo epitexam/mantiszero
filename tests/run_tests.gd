@@ -148,7 +148,16 @@ func _run() -> void:
 	_combat.resolve(HitResult.new(null, _player))
 	_check("i-frames seules : pas de perfect", dodged[0] == before)
 
-	await _wait(100)
+	# --- Near-miss : fenêtre perfect encore active après la fin des i-frames
+	await _wait(70)
+	_player.invulnerability.start_perfect_window(0.5)
+	var before_near: int = dodged[0]
+	var hp_near: int = _player.get_node("Health").current
+	_combat.resolve(HitResult.new(null, _player))
+	_check("near-miss : perfect après i-frames", dodged[0] == before_near + 1)
+	_check("near-miss : hit ignoré (pas de dégât)", _player.get_node("Health").current == hp_near)
+
+	await _wait(120)
 	_check("timescale revenu à 1", is_equal_approx(Engine.time_scale, 1.0))
 
 	print("=======================")
