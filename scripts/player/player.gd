@@ -20,6 +20,8 @@ const COMBO_WINDOW := 0.5
 @onready var facing: Facing = $Facing
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
+@onready var attack_hitbox: Hitbox = $HitboxPivot/AttackHitbox
+@onready var health: Health = $Health
 
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
@@ -50,6 +52,8 @@ func _ready() -> void:
 	visual.pivot_offset = visual.size * 0.5
 	facing.changed.connect(_on_facing_changed)
 	_on_facing_changed(facing.direction)
+	attack_hitbox.attacker = self
+	health.died.connect(_on_died)
 	if abilities:
 		air_jumps_left = abilities.max_air_jumps
 		air_dashes_left = abilities.max_air_dashes
@@ -161,13 +165,22 @@ func start_invulnerability(duration: float) -> void:
 	_invulnerable_timer = maxf(_invulnerable_timer, duration)
 
 
-# Appelé par la hurtbox quand une hitbox ennemie touche le joueur.
-# Pendant les i-frames, c'est un perfect dodge.
-func notify_incoming_hit(hit: Node) -> void:
-	if is_invulnerable():
-		attack_dodged.emit(hit)
-		return
-	# TODO: dégâts, hitstun, transition vers l'état Hurt.
+# Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
+func notify_dodged_hit(result: HitResult) -> void:
+	attack_dodged.emit(result)
+
+
+# Appelé par Combat quand un hit touche le joueur sans invulnérabilité.
+func take_hit(result: HitResult) -> void:
+	if result.attack_data:
+		health.damage(result.attack_data.damage)
+	state_machine.transition_to("hurt", {"result": result})
+
+
+func _on_died() -> void:
+	var tree := get_tree()
+	if tree.current_scene:
+		tree.reload_current_scene()
 
 
 # Reprise du combo après un dash/dodge (dodge offset).

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1_attack_data"]
+
+[resource]
+script = ExtResource("1_attack_data")
+display_name = "Fauchage"
+duration = 0.3
+cancel_window = 0.3
+dash_cancelable = false
+dodge_cancelable = false
+damage = 8
+hitstun = 0.3
+knockback = Vector2(260, -140)
+hitstop = 0.05

@@ -7,3 +7,4 @@ extends Node
 signal enemy_died(enemy: Node)
 signal combo_changed(count: int)
 signal style_rank_changed(rank: int)
+signal hit_landed(result: HitResult)
