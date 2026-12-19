@@ -1,7 +1,8 @@
 class_name PlayerCamera
 extends Camera2D
 
-# Caméra du joueur : suivi avec look-ahead + profils de zoom (CameraProfile).
+# Caméra du joueur : suivi avec look-ahead, profils de zoom (CameraProfile)
+# et zoom plancher pour ne jamais montrer hors des limites de la salle.
 # La caméra suit le joueur car elle est enfant de player.tscn ; les limites
 # par salle sont appliquées par le LevelManager.
 
@@ -10,6 +11,7 @@ extends Camera2D
 
 var _default_zoom: Vector2
 var _default_look_ahead: float
+var _requested_zoom: Vector2
 var _zoom_tween: Tween
 
 @onready var player: Player = get_parent() as Player
@@ -18,6 +20,8 @@ var _zoom_tween: Tween
 func _ready() -> void:
 	_default_zoom = zoom
 	_default_look_ahead = look_ahead
+	_requested_zoom = zoom
+	get_window().size_changed.connect(_on_window_size_changed)
 
 
 func _process(delta: float) -> void:
@@ -42,12 +46,38 @@ func apply_profile(profile: CameraProfile, duration := 0.3) -> void:
 	if profile == null:
 		return
 	look_ahead = profile.look_ahead
-	_tween_zoom(profile.zoom, duration)
+	_requested_zoom = profile.zoom
+	_tween_zoom(_effective_zoom(), duration)
 
 
 func restore_default(duration := 0.3) -> void:
 	look_ahead = _default_look_ahead
-	_tween_zoom(_default_zoom, duration)
+	_requested_zoom = _default_zoom
+	_tween_zoom(_effective_zoom(), duration)
+
+
+# Zoom minimal pour que la zone visible ne dépasse jamais la salle :
+# visible = viewport / zoom <= salle  =>  zoom >= viewport / salle.
+func _effective_zoom() -> Vector2:
+	var viewport_size := get_viewport_rect().size
+	var room_size := Vector2(limit_right - limit_left, limit_bottom - limit_top)
+	if room_size.x <= 0.0 or room_size.y <= 0.0:
+		return _requested_zoom
+	var floor_factor := maxf(viewport_size.x / room_size.x, viewport_size.y / room_size.y)
+	var factor := maxf(_requested_zoom.x, floor_factor)
+	return Vector2(factor, factor)
+
+
+func _on_window_size_changed() -> void:
+	if not is_inside_tree():
+		return
+	_reapply_zoom_floor.call_deferred()
+
+
+func _reapply_zoom_floor() -> void:
+	var target := _effective_zoom()
+	if not zoom.is_equal_approx(target):
+		_tween_zoom(target, 0.2)
 
 
 func _tween_zoom(target: Vector2, duration: float) -> void:
