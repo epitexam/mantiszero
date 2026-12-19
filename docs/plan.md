@@ -221,7 +221,7 @@ Décisions verrouillées :
 - **Vue de côté** (sidescroll), gravité classique.
 - **Kit hybride** : base complète dès le départ + bonus optionnels à trouver.
 - **Parkour + magie légère** : mouvements crédibles, touches surnaturelles discrètes.
-- **Échelle de référence** : perso 40×96 px, zoom caméra 1,5 (zone visible ~853×480), look-ahead caméra ~56 px.
+- **Échelle de référence** : perso 28×64 px, zoom caméra 1,5 (zone visible ~853×480), look-ahead caméra ~56 px.
 
 ### 7.2 Kit de base (dès le départ)
 
@@ -258,7 +258,7 @@ Les états `DoubleJump`, `AirDash`, `Grapple`, `WallCling` ne s'activent que si 
 
 ### 7.5 Paramètres (MovementData, en Resource)
 
-Valeurs de départ indicatives pour un perso de 96 px de haut (zoom caméra 2,0), à tuner manette en main :
+Valeurs de départ indicatives pour un perso de 64 px de haut (zoom caméra 1,5), à tuner manette en main :
 
 | Paramètre | Départ | Note |
 |---|---|---|
