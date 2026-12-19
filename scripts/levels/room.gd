@@ -19,12 +19,19 @@ var cell := Vector2i.ZERO
 
 
 func _ready() -> void:
-	var exits := get_node_or_null("Exits")
-	if exits == null:
-		return
-	for child in exits.get_children():
+	for exit in get_exits():
+		exit.exit_requested.connect(_on_exit_requested)
+
+
+func get_exits() -> Array[RoomExit]:
+	var exits: Array[RoomExit] = []
+	var container := get_node_or_null("Exits")
+	if container == null:
+		return exits
+	for child in container.get_children():
 		if child is RoomExit:
-			child.exit_requested.connect(_on_exit_requested)
+			exits.append(child)
+	return exits
 
 
 func _on_exit_requested(exit: RoomExit) -> void:

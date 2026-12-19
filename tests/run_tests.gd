@@ -212,6 +212,10 @@ func _run() -> void:
 	await _wait(60)
 	_check("Retour -> level_01", game_state.level_id == "level_01")
 
+	# --- Cache de salles borné
+	_check("salles mises en cache", not level._room_cache.is_empty())
+	_check("cache de salles borné", level._room_cache.size() <= 5)
+
 	print("=======================")
 	if _failures == 0:
 		print("TOUS LES TESTS PASSENT")

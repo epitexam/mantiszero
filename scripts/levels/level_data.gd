@@ -8,5 +8,5 @@ extends Resource
 @export var level_id := "level_01"
 @export var start_cell := Vector2i.ZERO
 
-## Dictionary[Vector2i, PackedScene] : la carte logique du niveau.
-@export var rooms: Dictionary[Vector2i, PackedScene] = {}
+## Dictionary[Vector2i, String] : la carte logique du niveau (chemins de scènes).
+@export var rooms: Dictionary[Vector2i, String] = {}

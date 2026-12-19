@@ -1,30 +1,20 @@
-[gd_resource type="Resource" script_class="LevelData" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="LevelData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/level_data.gd" id="1_level_data"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_00.tscn" id="2_room_00"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_10.tscn" id="3_room_10"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_20.tscn" id="4_room_20"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_30.tscn" id="5_room_30"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_01.tscn" id="6_room_01"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_21.tscn" id="7_room_21"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_31.tscn" id="8_room_31"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_02.tscn" id="9_room_02"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_12.tscn" id="10_room_12"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_32.tscn" id="11_room_32"]
 
 [resource]
 script = ExtResource("1_level_data")
 display_name = "Paris - Sous-sol"
 level_id = "level_01"
-rooms = Dictionary[Vector2i, PackedScene]({
-Vector2i(0, 0): ExtResource("2_room_00"),
-Vector2i(1, 0): ExtResource("3_room_10"),
-Vector2i(2, 0): ExtResource("4_room_20"),
-Vector2i(3, 0): ExtResource("5_room_30"),
-Vector2i(0, 1): ExtResource("6_room_01"),
-Vector2i(2, 1): ExtResource("7_room_21"),
-Vector2i(3, 1): ExtResource("8_room_31"),
-Vector2i(0, 2): ExtResource("9_room_02"),
-Vector2i(1, 2): ExtResource("10_room_12"),
-Vector2i(3, 2): ExtResource("11_room_32")
+rooms = Dictionary[Vector2i, String]({
+Vector2i(0, 0): "res://scenes/rooms/room_00.tscn",
+Vector2i(1, 0): "res://scenes/rooms/room_10.tscn",
+Vector2i(2, 0): "res://scenes/rooms/room_20.tscn",
+Vector2i(3, 0): "res://scenes/rooms/room_30.tscn",
+Vector2i(0, 1): "res://scenes/rooms/room_01.tscn",
+Vector2i(2, 1): "res://scenes/rooms/room_21.tscn",
+Vector2i(3, 1): "res://scenes/rooms/room_31.tscn",
+Vector2i(0, 2): "res://scenes/rooms/room_02.tscn",
+Vector2i(1, 2): "res://scenes/rooms/room_12.tscn",
+Vector2i(3, 2): "res://scenes/rooms/room_32.tscn"
 })
