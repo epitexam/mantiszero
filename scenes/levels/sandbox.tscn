@@ -46,7 +46,7 @@ limit_top = 0
 limit_right = 1280
 limit_bottom = 720
 position_smoothing_enabled = true
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(1.35, 1.35)
 script = ExtResource("3_camera")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]

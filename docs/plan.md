@@ -221,7 +221,7 @@ Décisions verrouillées :
 - **Vue de côté** (sidescroll), gravité classique.
 - **Kit hybride** : base complète dès le départ + bonus optionnels à trouver.
 - **Parkour + magie légère** : mouvements crédibles, touches surnaturelles discrètes.
-- **Échelle de référence** : perso 28×64 px, zoom caméra 1,5 (zone visible ~853×480), look-ahead caméra ~56 px.
+- **Échelle de référence** : perso 28×64 px, zoom caméra 1,35 (zone visible ~948×533), look-ahead caméra ~56 px.
 
 ### 7.2 Kit de base (dès le départ)
 
