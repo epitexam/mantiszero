@@ -32,8 +32,8 @@ func _physics_process(delta: float) -> void:
 	var target := player.facing.direction * look_ahead
 	# Borne le look-ahead pour ne pas montrer hors des limites de la salle :
 	# d'après la doc Camera2D, l'offset peut dépasser les limites.
-	var visible := get_viewport_rect().size / zoom
-	var half := visible * 0.5
+	var visible_size := get_viewport_rect().size / zoom
+	var half := visible_size * 0.5
 	var min_center := Vector2(limit_left, limit_top) + half
 	var max_center := Vector2(limit_right, limit_bottom) - half
 	if min_center.x > max_center.x:
