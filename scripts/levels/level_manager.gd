@@ -1,0 +1,32 @@
+extends Node2D
+
+# Version minimale du LevelManager : applique les bornes et le profil caméra
+# de la salle courante. Sera étendu pour charger les salles via un Dictionary.
+#
+# Les références sont résolues par chemin (@onready) plutôt que par export de
+# nœud : les exports de nœuds stockés en NodePath ne se résolvent pas de façon
+# fiable à l'instanciation (voir l'historique du projet).
+
+@export var limit_smoothed := true
+
+@onready var room: Room = $Room
+@onready var player_camera: PlayerCamera = $Player/Camera2D
+
+
+func _ready() -> void:
+	apply_room(room)
+
+
+func apply_room(new_room: Room) -> void:
+	room = new_room
+	if room == null or player_camera == null:
+		return
+	var bounds := room.camera_bounds
+	player_camera.limit_left = int(bounds.position.x)
+	player_camera.limit_top = int(bounds.position.y)
+	player_camera.limit_right = int(bounds.end.x)
+	player_camera.limit_bottom = int(bounds.end.y)
+	player_camera.limit_smoothed = limit_smoothed
+	if room.camera_profile:
+		player_camera.apply_profile(room.camera_profile, 0.0)
+	player_camera.reset_smoothing()
