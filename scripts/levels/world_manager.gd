@@ -122,7 +122,10 @@ func _spawn_player(arrival_side: int) -> void:
 	var spawn: Marker2D = (
 		current_room.get_start_marker() if arrival_side == NO_SIDE
 		else current_room.get_entry(arrival_side))
-	_last_spawn = spawn.global_position if spawn else current_room.global_position
+	if spawn == null:
+		push_warning("WorldManager : entrée manquante côté %d en %s" % [arrival_side, current_cell])
+		spawn = current_room.get_start_marker()
+	_last_spawn = spawn.global_position if spawn else current_room.global_position + Vector2(640, 360)
 	player.global_position = _last_spawn
 	player.velocity = Vector2.ZERO
 	# Le Facing est horizontal : on ne l'oriente que pour les arrivées latérales.

@@ -128,7 +128,7 @@ func _set_slot_frame(slot: Slot, frame: HitboxFrame) -> void:
 		slot.area.set_deferred("monitoring", false)
 		queue_redraw()
 		return
-	slot.shape.size = frame.rect.size
+	slot.shape.set_deferred("size", frame.rect.size)
 	slot.shape_node.position = frame.rect.position + frame.rect.size * 0.5
 	slot.area.set_deferred("monitoring", true)
 	queue_redraw()

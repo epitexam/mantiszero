@@ -38,6 +38,8 @@ func persistence_key(id: String, suffix: String) -> String:
 
 # Côté de la salle où le joueur apparaît (RoomExit.Direction).
 func get_entry(side: int) -> Marker2D:
+	if side < 0 or side > 3:
+		return null
 	var entry_name: String = ["Entry_Left", "Entry_Right", "Entry_Top", "Entry_Bottom"][side]
 	return get_node_or_null("Entries/%s" % entry_name) as Marker2D
 

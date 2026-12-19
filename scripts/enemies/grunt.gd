@@ -78,7 +78,12 @@ func _set_phase(phase: Phase) -> void:
 	_phase = phase
 	_timer = 0.0
 	alert.visible = phase == Phase.WINDUP
-	if phase == Phase.ACTIVE:
+	if phase == Phase.WINDUP:
+		# Le clignotement de windup possède la couleur : on coupe le tween de flash.
+		if _flash_tween and _flash_tween.is_valid():
+			_flash_tween.kill()
+	elif phase == Phase.ACTIVE:
+		visual.color = _base_color
 		hitbox.play(attack_data)
 	elif phase == Phase.IDLE:
 		visual.color = _base_color

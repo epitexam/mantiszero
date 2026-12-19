@@ -8,8 +8,9 @@ extends RefCounted
 
 
 static func key(id: String, suffix: String, room: Room) -> String:
-	var cell: Vector2i = room.cell if room else GameState.room_cell
-	return "%s/(%d,%d)/%s/%s" % [GameState.level_id, cell.x, cell.y, id, suffix]
+	if room:
+		return "%s/(%d,%d)/%s/%s" % [GameState.level_id, room.cell.x, room.cell.y, id, suffix]
+	return "%s/hors-salle/%s/%s" % [GameState.level_id, id, suffix]
 
 
 static func has(id: String, suffix: String, room: Room) -> bool:

@@ -5,7 +5,11 @@ extends Node
 
 signal died
 
-@export var max_health := 100
+@export var max_health := 100:
+	set(value):
+		max_health = maxi(value, 0)
+		if current > max_health:
+			current = max_health
 
 var current: int
 

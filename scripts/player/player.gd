@@ -236,6 +236,11 @@ func move_body() -> void:
 	if time_scale <= 0.0 or time_scale >= 1.0:
 		move_and_slide()
 		return
+	var original := velocity
 	velocity /= time_scale
-	move_and_slide()
-	velocity *= time_scale
+	var collided := move_and_slide()
+	if collided:
+		# move_and_slide a modifié velocity (slide) : on la ramène en unités réelles.
+		velocity *= time_scale
+	else:
+		velocity = original

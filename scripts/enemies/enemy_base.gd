@@ -15,6 +15,7 @@ extends Combatant
 @export var persistence_id := ""
 
 var _base_color := Color.WHITE
+var _flash_tween: Tween
 var _gravity := float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0))
 
 
@@ -58,6 +59,8 @@ func take_hit(result: HitResult) -> void:
 
 
 func flash() -> void:
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
 	visual.color = Color.WHITE
-	var tween := create_tween()
-	tween.tween_property(visual, "color", _base_color, 0.12)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(visual, "color", _base_color, 0.12)
