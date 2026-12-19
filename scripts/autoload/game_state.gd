@@ -3,27 +3,21 @@ extends Node
 # Autoload "GameState" : mémoire persistante du monde.
 # Flags (ennemis tués, portes, objets), position du joueur, progression.
 # Sérialisable en JSON pour la sauvegarde.
-
-signal flag_changed(key: String, value: Variant)
+# Les flags stockent des Variant : has_flag teste la véracité (== true).
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 1
 
 var level_id := "level_01"
 var room_cell := Vector2i.ZERO
-var flags: Dictionary = {}
+var flags: Dictionary[String, Variant] = {}
 
 
 func set_flag(key: String, value: Variant = true) -> void:
 	if value == null:
-		if not flags.has(key):
-			return
 		flags.erase(key)
-	elif flags.get(key) == value:
-		return
 	else:
 		flags[key] = value
-	flag_changed.emit(key, value)
 
 
 func get_flag(key: String, default: Variant = null) -> Variant:
@@ -60,7 +54,7 @@ func load_from(path := SAVE_PATH) -> bool:
 	level_id = str(parsed.get("level_id", "level_01"))
 	var cell: Array = parsed.get("room_cell", [0, 0])
 	room_cell = Vector2i(int(cell[0]), int(cell[1]))
-	flags = parsed.get("flags", {})
+	flags = _normalize_flags(parsed.get("flags", {}))
 	return true
 
 
@@ -68,3 +62,14 @@ func reset() -> void:
 	level_id = "level_01"
 	room_cell = Vector2i.ZERO
 	flags.clear()
+
+
+# JSON ne distingue pas int et float : on restaure les entiers au chargement.
+func _normalize_flags(raw: Dictionary) -> Dictionary[String, Variant]:
+	var normalized: Dictionary[String, Variant] = {}
+	for key in raw:
+		var value: Variant = raw[key]
+		if value is float and value == floorf(value):
+			value = int(value)
+		normalized[str(key)] = value
+	return normalized

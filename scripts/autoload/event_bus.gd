@@ -5,5 +5,4 @@ extends Node
 # plutôt que de coupler directement les nœuds entre eux.
 
 signal enemy_died(enemy: Node)
-signal hit_landed(result: HitResult)
 signal perfect_dodge_performed(result: HitResult)

@@ -28,6 +28,8 @@ var _player: Node2D
 
 func _ready() -> void:
 	super()
+	if is_queued_for_deletion():
+		return
 	hitbox.attacker = self
 	facing.direction_changed.connect(_on_facing_direction_changed)
 	_on_facing_direction_changed(facing.direction)

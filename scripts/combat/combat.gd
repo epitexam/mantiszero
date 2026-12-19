@@ -23,5 +23,3 @@ func resolve(result: HitResult) -> void:
 
 	if result.hit_frame and result.hit_frame.hitstop > 0.0:
 		TimeDirector.freeze(result.hit_frame.hitstop)
-
-	EventBus.hit_landed.emit(result)

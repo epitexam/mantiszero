@@ -36,13 +36,6 @@ func face_toward(target_x: float) -> void:
 	set_direction(int(signf(target_x - parent.global_position.x)))
 
 
-func face_away_from(target_x: float) -> void:
-	var parent := get_parent() as Node2D
-	if locked or parent == null:
-		return
-	set_direction(-int(signf(target_x - parent.global_position.x)))
-
-
 # Se tourne vers le membre du groupe le plus proche dans la portée.
 # Retourne la cible trouvée, ou null.
 func face_nearest(group_name: StringName, max_distance: float) -> Node2D:
@@ -62,7 +55,3 @@ func face_nearest(group_name: StringName, max_distance: float) -> Node2D:
 	if nearest:
 		set_direction(int(signf(nearest.global_position.x - parent.global_position.x)))
 	return nearest
-
-
-func get_vector() -> Vector2:
-	return Vector2(direction, 0)

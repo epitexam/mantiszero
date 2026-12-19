@@ -9,4 +9,4 @@ extends Resource
 @export var start_cell := Vector2i.ZERO
 
 ## Dictionary[Vector2i, PackedScene] : la carte logique du niveau.
-@export var rooms: Dictionary = {}
+@export var rooms: Dictionary[Vector2i, PackedScene] = {}

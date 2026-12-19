@@ -4,8 +4,6 @@ extends Node
 # Chaîne de combo en cours. Survit aux dash/dodge (dodge offset) jusqu'à
 # COMBO_WINDOW secondes après la dernière attaque.
 
-signal attack_registered(data: AttackData)
-
 const COMBO_WINDOW := 0.5
 
 var attack: AttackData
@@ -24,7 +22,6 @@ func _physics_process(delta: float) -> void:
 func register(data: AttackData) -> void:
 	attack = data
 	_timer = COMBO_WINDOW
-	attack_registered.emit(data)
 
 
 # Attaque suivante de la chaîne (reprise après dash/dodge).

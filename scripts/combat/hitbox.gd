@@ -7,8 +7,6 @@ extends Node2D
 # Chaque segment a son groupe : une cible ne peut être touchée qu'une fois
 # par groupe et par swing.
 
-signal hit_landed(result: HitResult)
-
 ## Emplacement du pool : une Area2D avec son AABB et le segment en cours.
 class Slot:
 	var area: Area2D
@@ -159,7 +157,6 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 	var dx: float = hurtbox.global_position.x - global_position.x
 	result.direction = int(signf(dx)) if not is_zero_approx(dx) else 1
 
-	hit_landed.emit(result)
 	Combat.resolve(result)
 
 
