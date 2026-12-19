@@ -32,7 +32,7 @@ color = Color(0.459, 0.729, 0.392, 1)
 
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("3_state_machine")
-initial_state = NodePath("Idle")
+initial_state_name = &"idle"
 
 [node name="Idle" type="Node" parent="StateMachine"]
 script = ExtResource("4_idle")

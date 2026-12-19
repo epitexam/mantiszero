@@ -4,7 +4,7 @@ extends Node
 # Machine à états générique : chaque enfant de type State est un état possible.
 # Réutilisable pour le joueur, les ennemis, les boss et le flow du jeu.
 
-@export var initial_state: State
+@export var initial_state_name: StringName = &"idle"
 
 var current_state: State
 var states: Dictionary = {}
@@ -16,8 +16,10 @@ func _ready() -> void:
 			states[String(child.name).to_lower()] = child
 			child.actor = owner
 			child.state_machine = self
-	if initial_state:
-		current_state = initial_state
+	current_state = states.get(String(initial_state_name).to_lower())
+	if current_state == null and not states.is_empty():
+		current_state = states.values()[0]
+	if current_state:
 		current_state.enter()
 
 
