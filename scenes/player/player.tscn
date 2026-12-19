@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -7,6 +7,11 @@
 [ext_resource type="Script" path="res://scripts/player/states/run.gd" id="5_run"]
 [ext_resource type="Script" path="res://scripts/player/states/jump.gd" id="6_jump"]
 [ext_resource type="Script" path="res://scripts/player/states/fall.gd" id="7_fall"]
+[ext_resource type="Script" path="res://scripts/player/input_buffer.gd" id="8_input_buffer"]
+[ext_resource type="Script" path="res://scripts/player/states/attack.gd" id="9_attack"]
+[ext_resource type="Script" path="res://scripts/player/states/dash.gd" id="10_dash"]
+[ext_resource type="Script" path="res://scripts/player/states/dodge.gd" id="11_dodge"]
+[ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(28, 64)
@@ -17,6 +22,7 @@ collision_mask = 1
 floor_snap_length = 8.0
 script = ExtResource("1_player")
 movement = ExtResource("2_movement")
+first_attack = ExtResource("12_attack_1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -32)
@@ -29,6 +35,9 @@ offset_right = 14.0
 offset_bottom = 0.0
 mouse_filter = 2
 color = Color(0.459, 0.729, 0.392, 1)
+
+[node name="InputBuffer" type="Node" parent="."]
+script = ExtResource("8_input_buffer")
 
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("3_state_machine")
@@ -45,3 +54,12 @@ script = ExtResource("6_jump")
 
 [node name="Fall" type="Node" parent="StateMachine"]
 script = ExtResource("7_fall")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("9_attack")
+
+[node name="Dash" type="Node" parent="StateMachine"]
+script = ExtResource("10_dash")
+
+[node name="Dodge" type="Node" parent="StateMachine"]
+script = ExtResource("11_dodge")

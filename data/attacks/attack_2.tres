@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1_attack_data"]
+[ext_resource type="Resource" path="res://data/attacks/attack_3.tres" id="2_next"]
+
+[resource]
+script = ExtResource("1_attack_data")
+display_name = "Attaque 2"
+duration = 0.3
+cancel_window = 0.15
+next_attack = ExtResource("2_next")

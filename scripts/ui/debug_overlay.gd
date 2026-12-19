@@ -1,8 +1,8 @@
 extends CanvasLayer
 
 # Overlay de debug :
-# - état du joueur, vitesse, sol, buffer, coyote, zoom caméra
-# - boutons de profils caméra (touches 1-4)
+# - état, vitesse, sol, buffer, coyote, i-frames, cooldowns, combo
+# - boutons de profils caméra (touches 1-5)
 # F3 pour afficher / masquer.
 
 @export var camera_profiles: Array = []
@@ -58,12 +58,17 @@ func _process(_delta: float) -> void:
 	var zoom_text := "-"
 	if _camera:
 		zoom_text = "%.2f" % _camera.zoom.x
-	label.text = "État : %s\nVitesse : (%.0f, %.0f)\nSol : %s\nBuffer : %.2f  Coyote : %.2f\nZoom : %s\n[F3] overlay" % [
+	var combo_text := player.combo_attack.display_name if player.combo_attack else "-"
+	label.text = "État : %s\nVitesse : (%.0f, %.0f)\nSol : %s\nBuffer : %s\nCoyote : %.2f  i-frames : %.2f\nDash CD : %.2f  Dodge CD : %.2f\nCombo : %s\nZoom : %s\n[F3] overlay" % [
 		state_name,
 		player.velocity.x,
 		player.velocity.y,
 		player.is_on_floor(),
-		player.jump_buffer_timer,
+		player.input_buffer.debug_text(),
 		player.coyote_timer,
+		player.get_invulnerability_remaining(),
+		player.dash_cooldown_timer,
+		player.dodge_cooldown_timer,
+		combo_text,
 		zoom_text,
 	]

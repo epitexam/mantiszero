@@ -17,7 +17,17 @@ extends Resource
 @export var max_fall_speed := 900.0
 @export_range(0.0, 1.0) var jump_cut_factor := 0.5
 @export var coyote_time := 0.1
-@export var jump_buffer := 0.15
+
+@export_group("Dash (mobilité)")
+@export var dash_speed := 600.0
+@export var dash_duration := 0.12
+@export var dash_cooldown := 0.35
+
+@export_group("Dodge (défensif)")
+@export var dodge_speed := 420.0
+@export var dodge_duration := 0.3
+@export var dodge_iframes := 0.15
+@export var dodge_cooldown := 0.4
 
 @export_group("Chute rapide")
 @export var fast_fall_multiplier := 1.5
