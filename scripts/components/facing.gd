@@ -19,7 +19,7 @@ func set_direction(value: int) -> void:
 	value = signi(value)
 	if value == 0 or value == direction:
 		return
-	direction = value
+	direction = value as Direction
 	direction_changed.emit(direction)
 
 
