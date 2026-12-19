@@ -76,6 +76,7 @@ color = Color(0.459, 0.729, 0.392, 1)
 script = ExtResource("22_hitbox")
 collision_layer_bits = 16
 collision_mask_bits = 32
+real_time = true
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 8

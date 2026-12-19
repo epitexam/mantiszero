@@ -185,6 +185,7 @@ func spawn_afterimage(tint: Color) -> void:
 	ghost.global_position = visual.global_position
 	ghost.scale = visual.scale
 	var tween := ghost.create_tween()
+	tween.set_ignore_time_scale(true)
 	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
 	tween.tween_callback(ghost.queue_free)
 
@@ -196,12 +197,14 @@ func spawn_ghost_platform() -> void:
 	get_parent().add_child(platform)
 	platform.global_position = global_position + Vector2(-24, 4)
 	var tween := platform.create_tween()
+	tween.set_ignore_time_scale(true)
 	tween.tween_property(platform, "modulate:a", 0.0, 0.25)
 	tween.tween_callback(platform.queue_free)
 
 
 func punch_visual() -> void:
 	var tween := create_tween()
+	tween.set_ignore_time_scale(true)
 	tween.tween_property(visual, "scale", Vector2(1.2, 0.85), 0.05)
 	tween.tween_property(visual, "scale", Vector2.ONE, 0.1)
 

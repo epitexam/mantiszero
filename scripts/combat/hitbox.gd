@@ -20,6 +20,9 @@ class Slot:
 @export var collision_layer_bits := 0
 @export var collision_mask_bits := 0
 @export var slot_count := 2
+## true = la timeline tourne en temps réel, insensible au bullet time
+## (les hitboxes appartenant au joueur, qui n'est jamais ralenti).
+@export var real_time := false
 
 var attack_instance_id := 0
 
@@ -78,7 +81,7 @@ func stop() -> void:
 func _physics_process(delta: float) -> void:
 	if not _playing or _data == null:
 		return
-	_elapsed_frames += delta * 60.0
+	_elapsed_frames += (TimeDirector.real_delta(delta) if real_time else delta) * 60.0
 	var index := int(_elapsed_frames)
 	_update_slots(_active_frames(index))
 	_scan()
