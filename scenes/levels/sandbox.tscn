@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/ui/debug_overlay.gd" id="2_debug_overlay"]
@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://scripts/levels/room.gd" id="10_room"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/grunt.tscn" id="12_grunt"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="13_hud"]
+[ext_resource type="Resource" path="res://data/camera/camera_dialogue.tres" id="14_dialogue"]
+[ext_resource type="Resource" path="res://data/camera/camera_dialogue_group.tres" id="15_dialogue_group"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground_left"]
 size = Vector2(460, 64)
@@ -141,6 +143,30 @@ position = Vector2(420, 656)
 
 [node name="HUD" parent="." instance=ExtResource("13_hud")]
 
+[node name="NpcA" type="ColorRect" parent="Room" groups=["dialogue_focus"]]
+offset_left = 604.0
+offset_top = 560.0
+offset_right = 636.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(0.35, 0.45, 0.9, 1)
+
+[node name="NpcB" type="ColorRect" parent="Room" groups=["dialogue_focus"]]
+offset_left = 744.0
+offset_top = 520.0
+offset_right = 776.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(0.45, 0.35, 0.9, 1)
+
+[node name="NpcC" type="ColorRect" parent="Room" groups=["dialogue_focus"]]
+offset_left = 864.0
+offset_top = 576.0
+offset_right = 896.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(0.55, 0.35, 0.9, 1)
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(200, 656)
 
@@ -152,7 +178,7 @@ script = ExtResource("3_camera")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 script = ExtResource("2_debug_overlay")
-camera_profiles = [ExtResource("4_camera_default"), ExtResource("5_camera_combat"), ExtResource("6_camera_wide"), ExtResource("7_camera_closeup"), ExtResource("8_camera_overview")]
+camera_profiles = [ExtResource("4_camera_default"), ExtResource("5_camera_combat"), ExtResource("6_camera_wide"), ExtResource("7_camera_closeup"), ExtResource("8_camera_overview"), ExtResource("14_dialogue"), ExtResource("15_dialogue_group")]
 
 [node name="Label" type="Label" parent="DebugOverlay"]
 offset_left = 16.0
@@ -174,4 +200,4 @@ grow_horizontal = 0
 theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="DebugOverlay/CameraPanel/ProfileList"]
-text = "Caméra [1-5]"
+text = "Caméra [1-7]"

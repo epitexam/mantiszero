@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CameraProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/camera_profile.gd" id="1_camera_profile"]
+
+[resource]
+script = ExtResource("1_camera_profile")
+display_name = "Dialogue groupe"
+zoom = Vector2(2, 2)
+look_ahead = 0.0
+focus_group = &"dialogue_focus"
+fit_to_group = true
+fit_padding = Vector2(100, 80)
+ignore_limits = true

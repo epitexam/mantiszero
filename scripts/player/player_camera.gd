@@ -3,6 +3,7 @@ extends Camera2D
 
 # Caméra du joueur : suivi avec look-ahead, profils de zoom (CameraProfile)
 # et zoom plancher pour ne jamais montrer hors des limites de la salle.
+# Les profils cinématiques peuvent ignorer les limites et cadrer un groupe.
 # La caméra suit le joueur car elle est enfant de player.tscn ; les limites
 # par salle sont appliquées par le LevelManager.
 
@@ -13,6 +14,7 @@ var _default_zoom: Vector2
 var _default_look_ahead: float
 var _requested_zoom: Vector2
 var _zoom_tween: Tween
+var _cinematic := false
 
 @onready var player: Player = get_parent() as Player
 
@@ -25,7 +27,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if player == null:
+	if player == null or _cinematic:
 		return
 	var target := player.facing.direction * look_ahead
 	# Borne le look-ahead pour ne pas montrer hors des limites de la salle :
@@ -39,7 +41,9 @@ func _process(delta: float) -> void:
 	else:
 		var center_x := clampf(player.global_position.x, min_center.x, max_center.x)
 		target = clampf(target, min_center.x - center_x, max_center.x - center_x)
-	offset.x = lerpf(offset.x, target, 1.0 - exp(-smoothing * delta))
+	var weight := 1.0 - exp(-smoothing * delta)
+	offset.x = lerpf(offset.x, target, weight)
+	offset.y = lerpf(offset.y, 0.0, weight)
 
 
 func apply_profile(profile: CameraProfile, duration := 0.3) -> void:
@@ -47,13 +51,50 @@ func apply_profile(profile: CameraProfile, duration := 0.3) -> void:
 		return
 	look_ahead = profile.look_ahead
 	_requested_zoom = profile.zoom
+	_cinematic = profile.ignore_limits or profile.fit_to_group
+	limit_enabled = not profile.ignore_limits
+	if profile.fit_to_group:
+		_fit_group(profile)
+	else:
+		offset = Vector2.ZERO
 	_tween_zoom(_effective_zoom(), duration)
 
 
 func restore_default(duration := 0.3) -> void:
+	_cinematic = false
+	limit_enabled = true
 	look_ahead = _default_look_ahead
 	_requested_zoom = _default_zoom
 	_tween_zoom(_effective_zoom(), duration)
+
+
+# Cadre le groupe : centre = milieu du groupe, zoom = meilleur ajustement.
+func _fit_group(profile: CameraProfile) -> void:
+	var members := get_tree().get_nodes_in_group(profile.focus_group)
+	if members.is_empty():
+		return
+	var bounds := Rect2()
+	var first := true
+	for node in members:
+		var item := node as CanvasItem
+		if item == null:
+			continue
+		var point := item.get_global_transform().origin
+		bounds = Rect2(point, Vector2.ZERO) if first else bounds.expand(point)
+		first = false
+	if first:
+		return
+	bounds = bounds.grow_individual(
+		profile.fit_padding.x, profile.fit_padding.y,
+		profile.fit_padding.x, profile.fit_padding.y)
+	var viewport_size := get_viewport_rect().size
+	var fit := Vector2(
+		viewport_size.x / maxf(bounds.size.x, 1.0),
+		viewport_size.y / maxf(bounds.size.y, 1.0))
+	var factor := clampf(minf(fit.x, fit.y), 0.1, profile.max_zoom)
+	_requested_zoom = Vector2(factor, factor)
+	if player:
+		offset = bounds.get_center() - player.global_position
 
 
 # Zoom minimal pour que la zone visible ne dépasse jamais la salle :
