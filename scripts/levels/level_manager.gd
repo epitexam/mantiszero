@@ -14,6 +14,7 @@ extends Node2D
 
 
 func _ready() -> void:
+	get_window().min_size = Vector2i(640, 360)
 	apply_room(room)
 
 
