@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/ui/debug_overlay.gd" id="2_debug_overlay"]
@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/camera/camera_combat.tres" id="5_camera_combat"]
 [ext_resource type="Resource" path="res://data/camera/camera_wide.tres" id="6_camera_wide"]
 [ext_resource type="Resource" path="res://data/camera/camera_closeup.tres" id="7_camera_closeup"]
+[ext_resource type="Resource" path="res://data/camera/camera_overview.tres" id="8_camera_overview"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(1280, 64)
@@ -55,7 +56,7 @@ script = ExtResource("3_camera")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 script = ExtResource("2_debug_overlay")
-camera_profiles = [ExtResource("4_camera_default"), ExtResource("5_camera_combat"), ExtResource("6_camera_wide"), ExtResource("7_camera_closeup")]
+camera_profiles = [ExtResource("4_camera_default"), ExtResource("5_camera_combat"), ExtResource("6_camera_wide"), ExtResource("7_camera_closeup"), ExtResource("8_camera_overview")]
 
 [node name="Label" type="Label" parent="DebugOverlay"]
 offset_left = 16.0
@@ -77,7 +78,7 @@ grow_horizontal = 0
 theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="DebugOverlay/CameraPanel/ProfileList"]
-text = "Caméra [1-4]"
+text = "Caméra [1-5]"
 
 [node name="WallLeft" type="StaticBody2D" parent="."]
 collision_layer = 1
