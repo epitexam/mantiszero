@@ -28,6 +28,8 @@ var _loading: Dictionary[String, bool] = {}
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(640, 360)
+	get_window().grab_focus()
+	fade_rect.visible = true
 	fade_rect.modulate.a = 1.0
 	var level := levels.get(start_level) as LevelData
 	await travel_to(start_level, level.start_cell if level else Vector2i.ZERO)
@@ -221,6 +223,10 @@ func _set_player_locked(locked: bool) -> void:
 
 
 func _fade(target_alpha: float) -> void:
+	if target_alpha > 0.0:
+		fade_rect.visible = true
 	var tween := create_tween()
 	tween.tween_property(fade_rect, "modulate:a", target_alpha, fade_duration)
 	await tween.finished
+	if target_alpha <= 0.0:
+		fade_rect.visible = false

@@ -14,6 +14,7 @@ var _spawn_point := Vector2.ZERO
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(640, 360)
+	get_window().grab_focus()
 	_spawn_point = player.global_position
 	CameraRig.apply(room, player_camera, limit_smoothed)
 
