@@ -46,5 +46,5 @@ script = ExtResource("1_attack_data")
 display_name = "Attaque 3 (uppercut)"
 duration = 0.4
 cancel_window = 0.2
-hitbox_frames = [SubResource("Resource_hit_1"), SubResource("Resource_hit_2"), SubResource("Resource_hit_3")]
-motion_frames = [SubResource("Resource_motion_1")]
+hitbox_frames = Array[ExtResource("2_hitbox_frame")]([SubResource("Resource_hit_1"), SubResource("Resource_hit_2"), SubResource("Resource_hit_3")])
+motion_frames = Array[ExtResource("3_motion_frame")]([SubResource("Resource_motion_1")])

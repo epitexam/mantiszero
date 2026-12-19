@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://scripts/components/invulnerability.gd" id="25_invulnerability"]
 [ext_resource type="Script" path="res://scripts/components/combo_tracker.gd" id="26_combo_tracker"]
 [ext_resource type="Script" path="res://scripts/player/player_camera.gd" id="27_camera"]
+[ext_resource type="Script" path="res://scripts/components/player_fx.gd" id="28_player_fx"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
 [ext_resource type="Resource" path="res://data/movement/player_abilities.tres" id="18_abilities"]
 
@@ -60,6 +61,9 @@ script = ExtResource("25_invulnerability")
 
 [node name="ComboTracker" type="Node" parent="."]
 script = ExtResource("26_combo_tracker")
+
+[node name="PlayerFx" type="Node" parent="."]
+script = ExtResource("28_player_fx")
 
 [node name="VisualPivot" type="Node2D" parent="."]
 

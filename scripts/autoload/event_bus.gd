@@ -4,5 +4,4 @@ extends Node
 # Déclarer ici les signaux partagés (HUD, audio, score, caméra...)
 # plutôt que de coupler directement les nœuds entre eux.
 
-signal enemy_died(enemy: Node)
 signal perfect_dodge_performed(result: HitResult)

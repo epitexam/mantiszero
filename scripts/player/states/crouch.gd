@@ -15,7 +15,7 @@ func physics_update(delta: float) -> void:
 	var player := actor as Player
 	player.apply_gravity(delta)
 
-	var direction := Input.get_axis("move_left", "move_right")
+	var direction := Input.get_axis(&"move_left", &"move_right")
 	player.velocity.x = move_toward(
 		player.velocity.x, direction * player.movement.crawl_speed, player.movement.friction * player.real_delta(delta))
 	if not is_zero_approx(direction):
@@ -35,5 +35,5 @@ func physics_update(delta: float) -> void:
 	if not player.is_on_floor():
 		state_machine.transition_to("fall")
 		return
-	if not Input.is_action_pressed("move_down") and player.can_stand():
+	if not Input.is_action_pressed(&"move_down") and player.can_stand():
 		state_machine.transition_to("run" if not is_zero_approx(direction) else "idle")

@@ -17,10 +17,10 @@ func physics_update(delta: float) -> void:
 	if player.input_buffer.consume("attack"):
 		state_machine.transition_to("attack")
 		return
-	if Input.is_action_pressed("move_down") and player.input_buffer.consume("dash"):
+	if Input.is_action_pressed(&"move_down") and player.input_buffer.consume("dash"):
 		state_machine.transition_to("slide")
 		return
-	if Input.is_action_pressed("move_down"):
+	if Input.is_action_pressed(&"move_down"):
 		state_machine.transition_to("crouch")
 		return
 	if player.can_dodge() and player.input_buffer.consume("dodge"):
@@ -29,7 +29,7 @@ func physics_update(delta: float) -> void:
 	if player.can_dash() and player.input_buffer.consume("dash"):
 		state_machine.transition_to("dash")
 		return
-	if not is_zero_approx(Input.get_axis("move_left", "move_right")):
+	if not is_zero_approx(Input.get_axis(&"move_left", &"move_right")):
 		state_machine.transition_to("run")
 
 	player.move_body()

@@ -45,5 +45,5 @@ display_name = "Attaque 2"
 duration = 0.3
 cancel_window = 0.15
 next_attack = ExtResource("2_next")
-hitbox_frames = [SubResource("Resource_hit_1"), SubResource("Resource_hit_2"), SubResource("Resource_hit_3")]
+hitbox_frames = Array[ExtResource("3_hitbox_frame")]([SubResource("Resource_hit_1"), SubResource("Resource_hit_2"), SubResource("Resource_hit_3")])
 motion_frames = [SubResource("Resource_motion_1")]

@@ -1,6 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/debug_overlay.gd" id="1_overlay"]
+[ext_resource type="Script" path="res://scripts/data/camera_profile.gd" id="9_camera_profile"]
 [ext_resource type="Resource" path="res://data/camera/camera_default.tres" id="2_camera_default"]
 [ext_resource type="Resource" path="res://data/camera/camera_combat.tres" id="3_camera_combat"]
 [ext_resource type="Resource" path="res://data/camera/camera_wide.tres" id="4_camera_wide"]
@@ -11,7 +12,7 @@
 
 [node name="DebugOverlay" type="CanvasLayer"]
 script = ExtResource("1_overlay")
-camera_profiles = [ExtResource("2_camera_default"), ExtResource("3_camera_combat"), ExtResource("4_camera_wide"), ExtResource("5_camera_closeup"), ExtResource("6_camera_overview"), ExtResource("7_camera_dialogue"), ExtResource("8_camera_dialogue_group")]
+camera_profiles = Array[ExtResource("9_camera_profile")]([ExtResource("2_camera_default"), ExtResource("3_camera_combat"), ExtResource("4_camera_wide"), ExtResource("5_camera_closeup"), ExtResource("6_camera_overview"), ExtResource("7_camera_dialogue"), ExtResource("8_camera_dialogue_group")])
 
 [node name="Label" type="Label" parent="."]
 offset_left = 16.0

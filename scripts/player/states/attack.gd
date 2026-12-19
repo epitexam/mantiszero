@@ -19,7 +19,7 @@ func enter(msg: Dictionary = {}) -> void:
 
 # Priorité : input pressé > ennemi le plus proche > facing courant.
 func _auto_face(player: Player) -> void:
-	var axis := Input.get_axis("move_left", "move_right")
+	var axis := Input.get_axis(&"move_left", &"move_right")
 	if not is_zero_approx(axis):
 		player.facing.set_direction(int(signf(axis)))
 		return
@@ -38,7 +38,7 @@ func _start_attack(data: AttackData) -> void:
 	_elapsed = 0.0
 	_motion_index = 0
 	player.combo.register(_data)
-	player.punch_visual()
+	player.fx.punch_visual()
 	player.velocity.x *= 0.4
 	player.attack_hitbox.play(_data)
 

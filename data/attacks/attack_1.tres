@@ -29,4 +29,4 @@ display_name = "Attaque 1"
 duration = 0.3
 cancel_window = 0.15
 next_attack = ExtResource("2_next")
-hitbox_frames = [SubResource("Resource_hit_1"), SubResource("Resource_hit_2")]
+hitbox_frames = Array[ExtResource("3_hitbox_frame")]([SubResource("Resource_hit_1"), SubResource("Resource_hit_2")])

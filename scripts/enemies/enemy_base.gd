@@ -27,7 +27,6 @@ func _ready() -> void:
 
 func _on_died() -> void:
 	Persistent.set_value(persistence_id, "dead", find_room())
-	EventBus.enemy_died.emit(self)
 	queue_free()
 
 

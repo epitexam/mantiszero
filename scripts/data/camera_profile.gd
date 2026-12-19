@@ -6,7 +6,9 @@ extends Resource
 # cinématiques (cadrage d'un groupe, hors limites de salle).
 
 @export var display_name := "Profil"
+## Zoom (garder x = y pour ne pas déformer).
 @export var zoom := Vector2(1.35, 1.35)
+## Décalage de la caméra dans la direction du regard (px monde).
 @export var look_ahead := 56.0
 
 @export_group("Cinématique")

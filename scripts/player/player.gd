@@ -23,6 +23,7 @@ signal attack_dodged(hit: Node)
 @onready var health: Health = $Health
 @onready var invulnerability: Invulnerability = $Invulnerability
 @onready var combo: ComboTracker = $ComboTracker
+@onready var fx: PlayerFx = $PlayerFx
 
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
@@ -138,7 +139,7 @@ func can_wall_slide() -> bool:
 	var side := wall_side()
 	if side == 0 or side == wall_jump_side:
 		return false
-	var input_dir := Input.get_axis("move_left", "move_right")
+	var input_dir := Input.get_axis(&"move_left", &"move_right")
 	return not is_zero_approx(input_dir) and int(signf(input_dir)) == side
 
 
@@ -178,37 +179,6 @@ func _on_died() -> void:
 
 # --- Visuel / utilitaires ---
 
-func spawn_afterimage(tint: Color) -> void:
-	var ghost := visual.duplicate() as ColorRect
-	ghost.modulate = tint
-	get_parent().add_child(ghost)
-	ghost.global_position = visual.global_position
-	ghost.scale = visual.scale
-	var tween := ghost.create_tween()
-	tween.set_ignore_time_scale(true)
-	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
-	tween.tween_callback(ghost.queue_free)
-
-
-func spawn_ghost_platform() -> void:
-	var platform := ColorRect.new()
-	platform.color = Color(0.6, 0.9, 1.0, 0.5)
-	platform.size = Vector2(48, 6)
-	get_parent().add_child(platform)
-	platform.global_position = global_position + Vector2(-24, 4)
-	var tween := platform.create_tween()
-	tween.set_ignore_time_scale(true)
-	tween.tween_property(platform, "modulate:a", 0.0, 0.25)
-	tween.tween_callback(platform.queue_free)
-
-
-func punch_visual() -> void:
-	var tween := create_tween()
-	tween.set_ignore_time_scale(true)
-	tween.tween_property(visual, "scale", Vector2(1.2, 0.85), 0.05)
-	tween.tween_property(visual, "scale", Vector2.ONE, 0.1)
-
-
 func set_crouched(crouched: bool) -> void:
 	if _crouched == crouched:
 		return
@@ -235,7 +205,7 @@ func apply_horizontal(delta: float) -> void:
 	if wall_lock_timer > 0.0:
 		return
 	var dt := real_delta(delta)
-	var direction := Input.get_axis("move_left", "move_right")
+	var direction := Input.get_axis(&"move_left", &"move_right")
 	var target := direction * movement.max_speed
 	var rate := movement.acceleration if not is_zero_approx(direction) else movement.friction
 	if not is_on_floor():
@@ -248,7 +218,7 @@ func apply_gravity(delta: float) -> void:
 	var dt := real_delta(delta)
 	var gravity := movement.gravity_fall if velocity.y > 0.0 else movement.gravity_rise
 	var terminal := movement.max_fall_speed
-	if Input.is_action_pressed("move_down") and velocity.y > 0.0:
+	if Input.is_action_pressed(&"move_down") and velocity.y > 0.0:
 		terminal *= movement.fast_fall_multiplier
 	velocity.y = minf(velocity.y + gravity * dt, terminal)
 

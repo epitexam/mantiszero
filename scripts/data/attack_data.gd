@@ -6,20 +6,25 @@ extends Resource
 # Les propriétés de chaque coup (dégâts, knockback...) vivent dans les
 # HitboxFrame de la timeline.
 
+## Nom affiché dans le debug.
 @export var display_name := "Attaque"
+## Durée totale de l'attaque (s).
 @export var duration := 0.3
 
 ## Temps écoulé (s) avant que le prochain coup du combo soit accepté.
 @export var cancel_window := 0.15
 
+## L'attaque peut être annulée par un dash.
 @export var dash_cancelable := true
+## L'attaque peut être annulée par une esquive.
 @export var dodge_cancelable := true
+## Coup suivant de la chaîne de combo.
 @export var next_attack: AttackData
 
 @export_group("Hitbox")
-## Segments de hitbox (HitboxFrame), indexés en frames à 60 fps.
-@export var hitbox_frames: Array = []
+## Segments de hitbox, indexés en frames à 60 fps.
+@export var hitbox_frames: Array[HitboxFrame] = []
 
 @export_group("Mouvement")
-## Impulsions de mouvement de l'attaquant (MotionFrame), en frames à 60 fps.
-@export var motion_frames: Array = []
+## Impulsions de mouvement de l'attaquant, en frames à 60 fps.
+@export var motion_frames: Array[MotionFrame] = []

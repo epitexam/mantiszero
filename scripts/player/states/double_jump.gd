@@ -7,7 +7,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	player.air_jumps_left -= 1
 	player.velocity.y = player.movement.jump_velocity * player.movement.double_jump_factor
 	player.input_buffer.consume("jump")
-	player.spawn_ghost_platform()
+	player.fx.spawn_ghost_platform()
 
 
 func physics_update(delta: float) -> void:
@@ -15,7 +15,7 @@ func physics_update(delta: float) -> void:
 	player.apply_horizontal(delta)
 	player.apply_gravity(delta)
 
-	if Input.is_action_just_released("jump") and player.velocity.y < 0.0:
+	if Input.is_action_just_released(&"jump") and player.velocity.y < 0.0:
 		player.velocity.y *= player.movement.jump_cut_factor
 
 	if player.can_air_dash():

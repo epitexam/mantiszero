@@ -5,7 +5,7 @@ extends CanvasLayer
 # - boutons de profils caméra (touches 1-5)
 # F3 pour afficher / masquer.
 
-@export var camera_profiles: Array = []
+@export var camera_profiles: Array[CameraProfile] = []
 
 @onready var label: Label = $Label
 @onready var profile_list: VBoxContainer = $CameraPanel/ProfileList
@@ -37,7 +37,7 @@ func _apply_profile(index: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("debug_toggle"):
+	if event.is_action_pressed(&"debug_toggle"):
 		visible = not visible
 		return
 	if not visible:
