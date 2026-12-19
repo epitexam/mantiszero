@@ -5,10 +5,12 @@ extends CharacterBody2D
 
 enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 
-@export var attack_period := 1.6
+@export var attack_period := 1.2
 @export var windup_time := 0.45
 @export var active_time := 0.12
 @export var recovery_time := 0.35
+@export var chase_speed := 90.0
+@export var attack_range := 48.0
 @export var attack_data: AttackData
 
 @onready var visual: ColorRect = $VisualPivot/Visual
@@ -20,6 +22,7 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 var _phase: Phase = Phase.IDLE
 var _timer := 0.0
 var _base_color := Color.WHITE
+var _player: Node2D
 
 
 func _ready() -> void:
@@ -36,10 +39,11 @@ func _physics_process(delta: float) -> void:
 	_timer += delta
 	match _phase:
 		Phase.IDLE:
-			if _timer >= attack_period:
+			_chase()
+			if _timer >= attack_period and _player_in_range():
 				_set_phase(Phase.WINDUP)
 		Phase.WINDUP:
-			_face_player()
+			_update_facing()
 			visual.color = Color(1, 0.4, 0.4) if fmod(_timer, 0.16) < 0.08 else _base_color
 			if _timer >= windup_time:
 				_set_phase(Phase.ACTIVE)
@@ -62,15 +66,40 @@ func _set_phase(phase: Phase) -> void:
 		visual.color = _base_color
 
 
-func _face_player() -> void:
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null:
+func _update_facing() -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node2D
+	if _player == null:
 		return
-	var direction := signi(player.global_position.x - global_position.x)
+	var direction := signi(_player.global_position.x - global_position.x)
 	if direction == 0:
 		return
 	visual_pivot.scale.x = direction
 	hitbox_pivot.scale.x = direction
+
+
+func _chase() -> void:
+	_update_facing()
+	if _player == null:
+		return
+	var diff := _player.global_position.x - global_position.x
+	if absf(diff) > attack_range and _has_floor_ahead(signi(diff)):
+		velocity.x = signi(diff) * chase_speed
+
+
+func _player_in_range() -> bool:
+	return _player != null and absf(_player.global_position.x - global_position.x) <= attack_range
+
+
+# Évite que le grunt se jette dans un fossé en poursuivant le joueur.
+func _has_floor_ahead(direction: int) -> bool:
+	var query := PhysicsShapeQueryParameters2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(4, 8)
+	query.shape = shape
+	query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
+	query.collision_mask = 1
+	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func take_hit(result: HitResult) -> void:

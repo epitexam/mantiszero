@@ -140,7 +140,7 @@ color = Color(0.25, 0.25, 0.3, 1)
 position = Vector2(350, 656)
 
 [node name="Grunt" parent="." instance=ExtResource("12_grunt")]
-position = Vector2(1240, 656)
+position = Vector2(420, 656)
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(200, 656)
