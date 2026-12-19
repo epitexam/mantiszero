@@ -59,7 +59,7 @@ func _process(_delta: float) -> void:
 	if _camera:
 		zoom_text = "%.2f" % _camera.zoom.x
 	var combo_text := player.combo_attack.display_name if player.combo_attack else "-"
-	label.text = "État : %s\nVitesse : (%.0f, %.0f)\nSol : %s\nBuffer : %s\nCoyote : %.2f  i-frames : %.2f\nMur : côté %d  coyote %.2f  lock %.2f\nAir : %d sauts  %d dashes\nSaut : pic %.0f px  dist %.0f px\nDash CD : %.2f  Dodge CD : %.2f\nCombo : %s\nZoom : %s\n[F3] overlay" % [
+	label.text = "État : %s\nVitesse : (%.0f, %.0f)\nSol : %s\nBuffer : %s\nCoyote : %.2f  i-frames : %.2f\nMur : côté %d  coyote %.2f  lock %.2f\nFacing : %d\nAir : %d sauts  %d dashes\nSaut : pic %.0f px  dist %.0f px\nDash CD : %.2f  Dodge CD : %.2f\nCombo : %s\nZoom : %s\n[F3] overlay" % [
 		state_name,
 		player.velocity.x,
 		player.velocity.y,
@@ -70,6 +70,7 @@ func _process(_delta: float) -> void:
 		player.wall_dir,
 		player.wall_coyote_timer,
 		player.wall_lock_timer,
+		player.facing.direction,
 		player.air_jumps_left,
 		player.air_dashes_left,
 		player.jump_peak,

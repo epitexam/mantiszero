@@ -13,7 +13,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	var player := actor as Player
 	var input_dir := Input.get_axis("move_left", "move_right")
 	# Sans direction, on esquive en arrière ; sinon dans la direction pressée.
-	_direction = signi(input_dir) if not is_zero_approx(input_dir) else -player.facing
+	_direction = signi(input_dir) if not is_zero_approx(input_dir) else -player.facing.direction
 	_timer = player.movement.dodge_duration
 	_ghost_timer = 0.0
 	player.dodge_cooldown_timer = player.movement.dodge_cooldown

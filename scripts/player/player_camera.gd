@@ -27,7 +27,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	var target := player.facing * look_ahead
+	var target := player.facing.direction * look_ahead
 	# Borne le look-ahead pour ne pas montrer hors des limites de la salle :
 	# d'après la doc Camera2D, l'offset peut dépasser les limites.
 	var visible := get_viewport_rect().size / zoom

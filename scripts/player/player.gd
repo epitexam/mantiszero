@@ -15,9 +15,12 @@ const COMBO_WINDOW := 0.5
 
 @onready var state_machine: StateMachine = $StateMachine
 @onready var input_buffer: InputBuffer = $InputBuffer
-@onready var visual: ColorRect = $Visual
+@onready var visual: ColorRect = $VisualPivot/Visual
 
-var facing := 1
+@onready var facing: Facing = $Facing
+@onready var visual_pivot: Node2D = $VisualPivot
+@onready var hitbox_pivot: Node2D = $HitboxPivot
+
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
 var dodge_cooldown_timer := 0.0
@@ -45,9 +48,17 @@ var _was_on_floor := true
 
 func _ready() -> void:
 	visual.pivot_offset = visual.size * 0.5
+	facing.changed.connect(_on_facing_changed)
+	_on_facing_changed(facing.direction)
 	if abilities:
 		air_jumps_left = abilities.max_air_jumps
 		air_dashes_left = abilities.max_air_dashes
+
+
+func _on_facing_changed(direction: int) -> void:
+	# Le corps physique n'est jamais mirroré : seuls les pivots le sont.
+	visual_pivot.scale.x = direction
+	hitbox_pivot.scale.x = direction
 
 
 func _physics_process(delta: float) -> void:
@@ -228,8 +239,7 @@ func apply_horizontal(delta: float) -> void:
 	if not is_on_floor():
 		rate *= movement.air_control
 	velocity.x = move_toward(velocity.x, target, rate * delta)
-	if not is_zero_approx(direction):
-		facing = signi(direction)
+	facing.face_input(direction)
 
 
 func apply_gravity(delta: float) -> void:

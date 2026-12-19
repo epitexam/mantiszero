@@ -8,7 +8,12 @@ var _elapsed := 0.0
 
 
 func enter(msg: Dictionary = {}) -> void:
+	(actor as Player).facing.locked = true
 	_start_attack(msg.get("data") as AttackData)
+
+
+func exit() -> void:
+	(actor as Player).facing.locked = false
 
 
 func _start_attack(data: AttackData) -> void:

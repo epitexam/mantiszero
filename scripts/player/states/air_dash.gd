@@ -10,8 +10,8 @@ var _ghost_timer := 0.0
 func enter(_msg: Dictionary = {}) -> void:
 	var player := actor as Player
 	var input_dir := Input.get_axis("move_left", "move_right")
-	_direction = signi(input_dir) if not is_zero_approx(input_dir) else player.facing
-	player.facing = _direction
+	_direction = signi(input_dir) if not is_zero_approx(input_dir) else player.facing.direction
+	player.facing.set_direction(_direction)
 	player.air_dashes_left -= 1
 	player.dash_cooldown_timer = player.movement.dash_cooldown
 	_timer = player.movement.air_dash_duration

@@ -19,7 +19,7 @@ func physics_update(delta: float) -> void:
 	player.velocity.x = move_toward(
 		player.velocity.x, direction * player.movement.crawl_speed, player.movement.friction * delta)
 	if not is_zero_approx(direction):
-		player.facing = signi(direction)
+		player.facing.face_input(direction)
 
 	player.move_and_slide()
 

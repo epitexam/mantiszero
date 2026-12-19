@@ -7,7 +7,7 @@ extends State
 func enter(_msg: Dictionary = {}) -> void:
 	var player := actor as Player
 	player.wall_dir = player.wall_side()
-	player.facing = player.wall_dir
+	player.facing.set_direction(player.wall_dir)
 	player.wall_coyote_timer = player.movement.wall_coyote_time
 	player.velocity.y = minf(player.velocity.y, player.movement.wall_slide_speed)
 

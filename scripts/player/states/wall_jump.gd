@@ -9,7 +9,7 @@ func enter(_msg: Dictionary = {}) -> void:
 		-player.wall_dir * player.movement.wall_jump_push,
 		player.movement.wall_jump_velocity
 	)
-	player.facing = -player.wall_dir
+	player.facing.set_direction(-player.wall_dir)
 	player.wall_jump_side = player.wall_dir
 	player.wall_lock_timer = player.movement.wall_jump_lock_time
 	player.wall_min_jump_timer = player.movement.wall_min_jump_time

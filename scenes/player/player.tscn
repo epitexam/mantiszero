@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/player/states/double_jump.gd" id="16_double_jump"]
 [ext_resource type="Script" path="res://scripts/player/states/air_dash.gd" id="17_air_dash"]
 [ext_resource type="Script" path="res://scripts/player/states/crouch.gd" id="19_crouch"]
+[ext_resource type="Script" path="res://scripts/components/facing.gd" id="20_facing"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
 [ext_resource type="Resource" path="res://data/movement/player_abilities.tres" id="18_abilities"]
 
@@ -44,13 +45,20 @@ position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_slide")
 disabled = true
 
-[node name="Visual" type="ColorRect" parent="."]
+[node name="Facing" type="Node" parent="."]
+script = ExtResource("20_facing")
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Visual" type="ColorRect" parent="VisualPivot"]
 offset_left = -14.0
 offset_top = -64.0
 offset_right = 14.0
 offset_bottom = 0.0
 mouse_filter = 2
 color = Color(0.459, 0.729, 0.392, 1)
+
+[node name="HitboxPivot" type="Node2D" parent="."]
 
 [node name="InputBuffer" type="Node" parent="."]
 script = ExtResource("8_input_buffer")
