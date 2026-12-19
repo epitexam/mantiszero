@@ -1,0 +1,47 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
+[ext_resource type="Script" path="res://scripts/state_machine/state_machine.gd" id="3_state_machine"]
+[ext_resource type="Script" path="res://scripts/player/states/idle.gd" id="4_idle"]
+[ext_resource type="Script" path="res://scripts/player/states/run.gd" id="5_run"]
+[ext_resource type="Script" path="res://scripts/player/states/jump.gd" id="6_jump"]
+[ext_resource type="Script" path="res://scripts/player/states/fall.gd" id="7_fall"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(24, 48)
+
+[node name="Player" type="CharacterBody2D" groups=["player"]]
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 8.0
+script = ExtResource("1_player")
+movement = ExtResource("2_movement")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Visual" type="ColorRect" parent="."]
+offset_left = -12.0
+offset_top = -48.0
+offset_right = 12.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0.459, 0.729, 0.392, 1)
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("3_state_machine")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("4_idle")
+
+[node name="Run" type="Node" parent="StateMachine"]
+script = ExtResource("5_run")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("6_jump")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("7_fall")
