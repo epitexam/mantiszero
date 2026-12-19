@@ -20,6 +20,18 @@ attack_data = ExtResource("5_swipe")
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_body")
 
+[node name="Alert" type="Label" parent="."]
+visible = false
+offset_left = -16.0
+offset_top = -104.0
+offset_right = 16.0
+offset_bottom = -72.0
+pivot_offset = Vector2(16, 16)
+theme_override_font_sizes/font_size = 28
+text = "!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Facing" type="Node" parent="."]
 script = ExtResource("6_facing")
 

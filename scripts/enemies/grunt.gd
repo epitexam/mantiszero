@@ -11,9 +11,12 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @export var recovery_time := 0.35
 @export var chase_speed := 90.0
 @export var attack_range := 48.0
+## Durée avant l'impact pendant laquelle l'indicateur passe en rouge (≈ i-frames du dodge).
+@export var hint_time := 0.15
 @export var attack_data: AttackData
 
 @onready var visual: ColorRect = $VisualPivot/Visual
+@onready var alert: Label = $Alert
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var hitbox: Hitbox = $HitboxPivot/AttackHitbox
@@ -61,6 +64,7 @@ func _physics_process(delta: float) -> void:
 		Phase.WINDUP:
 			_update_facing()
 			visual.color = Color(1, 0.4, 0.4) if fmod(_timer, 0.16) < 0.08 else _base_color
+			_update_alert()
 			if _timer >= windup_time:
 				_set_phase(Phase.ACTIVE)
 		Phase.ACTIVE:
@@ -76,10 +80,24 @@ func _set_phase(phase: Phase) -> void:
 		hitbox.stop()
 	_phase = phase
 	_timer = 0.0
+	alert.visible = phase == Phase.WINDUP
 	if phase == Phase.ACTIVE:
 		hitbox.play(attack_data)
 	elif phase == Phase.IDLE:
 		visual.color = _base_color
+
+
+# Indicateur de timing : jaune pendant le windup, rouge pulsé pendant la
+# dernière fenêtre avant l'impact (le moment idéal pour esquiver).
+func _update_alert() -> void:
+	var remaining := windup_time - _timer
+	if remaining > hint_time:
+		alert.modulate = Color(1, 0.8, 0.2, 0.7)
+		alert.scale = Vector2.ONE
+	else:
+		var pulse := absf(sin(_timer * 40.0))
+		alert.modulate = Color(1, 0.2, 0.2, 0.6 + 0.4 * pulse)
+		alert.scale = Vector2.ONE * (1.0 + 0.3 * pulse)
 
 
 func _update_facing() -> void:
