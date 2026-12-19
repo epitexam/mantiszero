@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="24_health"]
 [ext_resource type="Script" path="res://scripts/components/invulnerability.gd" id="25_invulnerability"]
 [ext_resource type="Script" path="res://scripts/components/combo_tracker.gd" id="26_combo_tracker"]
+[ext_resource type="Script" path="res://scripts/player/player_camera.gd" id="27_camera"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
 [ext_resource type="Resource" path="res://data/movement/player_abilities.tres" id="18_abilities"]
 
@@ -140,3 +141,9 @@ script = ExtResource("17_air_dash")
 
 [node name="Hurt" type="Node" parent="StateMachine"]
 script = ExtResource("21_hurt")
+
+[node name="Camera2D" type="Camera2D" parent="." groups=["player_camera"]]
+process_callback = 0
+position_smoothing_enabled = true
+zoom = Vector2(1.35, 1.35)
+script = ExtResource("27_camera")

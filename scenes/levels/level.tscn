@@ -1,0 +1,32 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_manager.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_00.tscn" id="4_room_00"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_10.tscn" id="5_room_10"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_20.tscn" id="6_room_20"]
+
+[node name="Level" type="Node2D"]
+script = ExtResource("1_level")
+rooms = {
+Vector2i(0, 0): ExtResource("4_room_00"),
+Vector2i(1, 0): ExtResource("5_room_10"),
+Vector2i(2, 0): ExtResource("6_room_20")
+}
+
+[node name="RoomContainer" type="Node2D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(200, 656)
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="FadeRect" type="ColorRect" parent="UI"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

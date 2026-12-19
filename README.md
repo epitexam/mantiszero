@@ -8,11 +8,13 @@ Hack'n'slash 2D en développement, sous **Godot 4.8** (GDScript), vue de côté.
 
 ## Lancer le jeu
 
-Ouvrir le projet dans Godot 4.8 et lancer la scène principale (`scenes/levels/sandbox.tscn`), ou :
+Ouvrir le projet dans Godot 4.8 et lancer la scène principale (`scenes/levels/level.tscn`), ou :
 
 ```
-godot res://scenes/levels/sandbox.tscn
+godot res://scenes/levels/level.tscn
 ```
+
+`scenes/levels/sandbox.tscn` est la scène de test (parcours de mouvement, dummy, grunt) : à lancer avec F6.
 
 ## Tests
 

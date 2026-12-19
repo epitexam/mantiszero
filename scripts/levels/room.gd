@@ -1,9 +1,38 @@
 class_name Room
 extends Node2D
 
-# Salle autonome : géométrie, entrées/sorties (à venir) et cadrage caméra.
+# Salle autonome : géométrie, entrées/sorties et cadrage caméra.
 # Les salles sont dessinées à l'origine ; la grille Vector2i du niveau est
-# purement logique. Les dimensions peuvent varier d'une salle à l'autre.
+# purement logique. Les entrées sont des Marker2D nommés Entry_Left,
+# Entry_Right, Entry_Top, Entry_Bottom (récupérés par chemin, pas par export
+# de nœud - les exports de nœuds en NodePath ne se résolvent pas de façon
+# fiable à l'instanciation).
+
+signal exit_requested(direction: RoomExit.Direction)
 
 @export var camera_bounds := Rect2(0, 0, 1280, 720)
 @export var camera_profile: CameraProfile
+
+
+func _ready() -> void:
+	var exits := get_node_or_null("Exits")
+	if exits == null:
+		return
+	for child in exits.get_children():
+		if child is RoomExit:
+			child.exit_requested.connect(_on_exit_requested)
+
+
+func _on_exit_requested(direction: RoomExit.Direction) -> void:
+	exit_requested.emit(direction)
+
+
+# Côté de la salle où le joueur apparaît (RoomExit.Direction).
+func get_entry(side: int) -> Marker2D:
+	var entry_name: String = ["Entry_Left", "Entry_Right", "Entry_Top", "Entry_Bottom"][side]
+	return get_node_or_null("Entries/%s" % entry_name) as Marker2D
+
+
+func get_start_marker() -> Marker2D:
+	var start := get_node_or_null("Start") as Marker2D
+	return start if start else get_entry(RoomExit.Direction.LEFT)

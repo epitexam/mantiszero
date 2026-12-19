@@ -1,14 +1,13 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/ui/debug_overlay.gd" id="2_debug_overlay"]
-[ext_resource type="Script" path="res://scripts/player/player_camera.gd" id="3_camera"]
 [ext_resource type="Resource" path="res://data/camera/camera_default.tres" id="4_camera_default"]
 [ext_resource type="Resource" path="res://data/camera/camera_combat.tres" id="5_camera_combat"]
 [ext_resource type="Resource" path="res://data/camera/camera_wide.tres" id="6_camera_wide"]
 [ext_resource type="Resource" path="res://data/camera/camera_closeup.tres" id="7_camera_closeup"]
 [ext_resource type="Resource" path="res://data/camera/camera_overview.tres" id="8_camera_overview"]
-[ext_resource type="Script" path="res://scripts/levels/level_manager.gd" id="9_level_manager"]
+[ext_resource type="Script" path="res://scripts/levels/sandbox.gd" id="9_level_manager"]
 [ext_resource type="Script" path="res://scripts/levels/room.gd" id="10_room"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/grunt.tscn" id="12_grunt"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="13_hud"]
@@ -169,12 +168,6 @@ color = Color(0.55, 0.35, 0.9, 1)
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(200, 656)
-
-[node name="Camera2D" type="Camera2D" parent="Player" groups=["player_camera"]]
-process_callback = 0
-position_smoothing_enabled = true
-zoom = Vector2(1.35, 1.35)
-script = ExtResource("3_camera")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 script = ExtResource("2_debug_overlay")

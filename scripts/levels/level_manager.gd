@@ -1,44 +1,117 @@
 extends Node2D
 
-# Version minimale du LevelManager : applique les bornes et le profil caméra
-# de la salle courante. Sera étendu pour charger les salles via un Dictionary.
-#
-# Les références sont résolues par chemin (@onready) plutôt que par export de
-# nœud : les exports de nœuds stockés en NodePath ne se résolvent pas de façon
-# fiable à l'instanciation (voir l'historique du projet).
+# LevelManager : charge une salle à la fois depuis une grille logique
+# Dictionary[Vector2i, PackedScene]. Le joueur est persistant, les salles
+# sont jetables. Les transitions passent par un fade et un verrou d'input.
+# Le facing du joueur est orienté vers l'intérieur de la salle à l'arrivée.
 
-@export var limit_smoothed := true
+@export var rooms: Dictionary = {}
+@export var start_cell := Vector2i.ZERO
+@export var fade_duration := 0.15
 
-@onready var room: Room = $Room
+@onready var room_container: Node2D = $RoomContainer
 @onready var player: Player = $Player
 @onready var player_camera: PlayerCamera = $Player/Camera2D
+@onready var fade_rect: ColorRect = $UI/FadeRect
 
-var _spawn_point := Vector2.ZERO
+var current_cell := Vector2i.ZERO
+var current_room: Room
+
+var _transitioning := false
 
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(640, 360)
-	_spawn_point = player.global_position
-	apply_room(room)
+	fade_rect.modulate.a = 1.0
+	await _load_room(start_cell, -1)
 
 
-func _physics_process(_delta: float) -> void:
-	# Réapparition si le joueur tombe hors de la salle (fossé de test).
-	if player.global_position.y > room.camera_bounds.end.y + 200.0:
-		player.global_position = _spawn_point
-		player.velocity = Vector2.ZERO
+func _offset_for(direction: RoomExit.Direction) -> Vector2i:
+	match direction:
+		RoomExit.Direction.LEFT: return Vector2i.LEFT
+		RoomExit.Direction.RIGHT: return Vector2i.RIGHT
+		RoomExit.Direction.TOP: return Vector2i.UP
+		RoomExit.Direction.BOTTOM: return Vector2i.DOWN
+	return Vector2i.ZERO
 
 
-func apply_room(new_room: Room) -> void:
-	room = new_room
-	if room == null or player_camera == null:
+func _opposite(direction: RoomExit.Direction) -> RoomExit.Direction:
+	match direction:
+		RoomExit.Direction.LEFT: return RoomExit.Direction.RIGHT
+		RoomExit.Direction.RIGHT: return RoomExit.Direction.LEFT
+		RoomExit.Direction.TOP: return RoomExit.Direction.BOTTOM
+		RoomExit.Direction.BOTTOM: return RoomExit.Direction.TOP
+	return direction
+
+
+func _on_exit_requested(direction: RoomExit.Direction) -> void:
+	if _transitioning:
 		return
+	var target := current_cell + _offset_for(direction)
+	if not rooms.has(target):
+		return
+	_load_room(target, _opposite(direction))
+
+
+func _load_room(cell: Vector2i, arrival_side: int) -> void:
+	_transitioning = true
+	_set_player_locked(true)
+
+	await _fade(1.0)
+
+	if is_instance_valid(current_room):
+		current_room.queue_free()
+		current_room = null
+
+	if not rooms.has(cell):
+		push_error("LevelManager : aucune salle en %s" % cell)
+		_transitioning = false
+		_set_player_locked(false)
+		await _fade(0.0)
+		return
+
+	var scene := rooms[cell] as PackedScene
+	current_room = scene.instantiate() as Room
+	room_container.add_child(current_room)
+	current_cell = cell
+	current_room.exit_requested.connect(_on_exit_requested)
+
+	var spawn: Marker2D = (
+		current_room.get_start_marker() if arrival_side == -1
+		else current_room.get_entry(arrival_side))
+	player.global_position = spawn.global_position if spawn else current_room.global_position
+	player.velocity = Vector2.ZERO
+	if arrival_side != -1:
+		player.facing.set_direction(-arrival_side)
+
+	_apply_camera(current_room)
+
+	await get_tree().process_frame
+	_set_player_locked(false)
+
+	await _fade(0.0)
+	_transitioning = false
+
+
+func _apply_camera(room: Room) -> void:
 	var bounds := room.camera_bounds
 	player_camera.limit_left = int(bounds.position.x)
 	player_camera.limit_top = int(bounds.position.y)
 	player_camera.limit_right = int(bounds.end.x)
 	player_camera.limit_bottom = int(bounds.end.y)
-	player_camera.limit_smoothed = limit_smoothed
+	player_camera.limit_smoothed = true
 	if room.camera_profile:
 		player_camera.apply_profile(room.camera_profile, 0.0)
+	else:
+		player_camera.restore_default(0.0)
 	player_camera.reset_smoothing()
+
+
+func _set_player_locked(locked: bool) -> void:
+	player.process_mode = Node.PROCESS_MODE_DISABLED if locked else Node.PROCESS_MODE_INHERIT
+
+
+func _fade(target_alpha: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(fade_rect, "modulate:a", target_alpha, fade_duration)
+	await tween.finished
