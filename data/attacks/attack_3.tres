@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1_attack_data"]
 [ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2_hitbox_frame"]
@@ -41,20 +41,10 @@ script = ExtResource("3_motion_frame")
 frame = 3
 velocity = Vector2(120, 0)
 
-[sub_resource type="Resource" id="Resource_motion_2"]
-script = ExtResource("3_motion_frame")
-frame = 6
-velocity = Vector2(0, -320)
-
-[sub_resource type="Resource" id="Resource_motion_3"]
-script = ExtResource("3_motion_frame")
-frame = 10
-velocity = Vector2(0, -140)
-
 [resource]
 script = ExtResource("1_attack_data")
 display_name = "Attaque 3 (uppercut)"
 duration = 0.4
 cancel_window = 0.2
 hitbox_frames = [SubResource("Resource_hit_1"), SubResource("Resource_hit_2"), SubResource("Resource_hit_3")]
-motion_frames = [SubResource("Resource_motion_1"), SubResource("Resource_motion_2"), SubResource("Resource_motion_3")]
+motion_frames = [SubResource("Resource_motion_1")]
