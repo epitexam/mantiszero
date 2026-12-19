@@ -19,3 +19,4 @@ duration = 0.3
 cancel_window = 0.3
 dash_cancelable = false
 dodge_cancelable = false
+hitbox_frames = [SubResource("Resource_hit_1")]

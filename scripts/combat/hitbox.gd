@@ -118,6 +118,7 @@ func _set_slot_frame(slot: Dictionary, frame: HitboxFrame) -> void:
 	var area: Area2D = slot.area
 	if frame == null:
 		area.set_deferred("monitoring", false)
+		queue_redraw()
 		return
 	var shape: RectangleShape2D = slot.shape
 	shape.size = frame.rect.size
