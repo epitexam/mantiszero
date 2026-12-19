@@ -24,6 +24,7 @@ signal attack_dodged(hit: Node)
 @onready var invulnerability: Invulnerability = $Invulnerability
 @onready var combo: ComboTracker = $ComboTracker
 @onready var fx: PlayerFx = $PlayerFx
+@onready var body_movement: BodyMovement = $BodyMovement
 
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
@@ -204,43 +205,12 @@ func can_stand() -> bool:
 func apply_horizontal(delta: float) -> void:
 	if wall_lock_timer > 0.0:
 		return
-	var dt := real_delta(delta)
 	var direction := Input.get_axis(&"move_left", &"move_right")
-	var target := direction * movement.max_speed
-	var rate := movement.acceleration if not is_zero_approx(direction) else movement.friction
-	if not is_on_floor():
-		rate *= movement.air_control
-	velocity.x = move_toward(velocity.x, target, rate * dt)
+	body_movement.accelerate(delta, direction)
 	facing.face_input(direction)
-
-
-func apply_gravity(delta: float) -> void:
-	var dt := real_delta(delta)
-	var gravity := movement.gravity_fall if velocity.y > 0.0 else movement.gravity_rise
-	var terminal := movement.max_fall_speed
-	if Input.is_action_pressed(&"move_down") and velocity.y > 0.0:
-		terminal *= movement.fast_fall_multiplier
-	velocity.y = minf(velocity.y + gravity * dt, terminal)
 
 
 # Delta en temps réel : compense le bullet time pour les timers du joueur.
 # Pendant un hitstop (time_scale 0), delta vaut 0 et les timers restent figés.
 func real_delta(delta: float) -> float:
 	return TimeDirector.real_delta(delta)
-
-
-# move_and_slide compensé : pendant le bullet time, le joueur garde sa
-# vitesse réelle alors que le monde tourne au ralenti.
-func move_body() -> void:
-	var time_scale := Engine.time_scale
-	if time_scale <= 0.0 or time_scale >= 1.0:
-		move_and_slide()
-		return
-	var original := velocity
-	velocity /= time_scale
-	var collided := move_and_slide()
-	if collided:
-		# move_and_slide a modifié velocity (slide) : on la ramène en unités réelles.
-		velocity *= time_scale
-	else:
-		velocity = original

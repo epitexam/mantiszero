@@ -4,7 +4,6 @@ extends Node2D
 # à la fois depuis leur grille Dictionary[Vector2i, PackedScene].
 # Le joueur est persistant, les salles jetables, l'état vit dans GameState.
 
-const NO_SIDE := -1
 const MAX_CACHED_ROOMS := 5
 
 @export var levels: Dictionary[String, LevelData] = {}
@@ -24,7 +23,7 @@ var _transitioning := false
 var _last_spawn := Vector2.ZERO
 var _room_cache: Dictionary[String, PackedScene] = {}
 var _cache_order: Array[String] = []
-var _requested: Dictionary[String, bool] = {}
+var _loading: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
@@ -73,8 +72,9 @@ func _on_exit_requested(exit: RoomExit) -> void:
 
 
 # Change de niveau et/ou de salle avec fondu. arrival_side = côté d'arrivée
-# dans la salle cible (NO_SIDE = point de départ de la salle).
-func travel_to(level_id: String, cell: Vector2i, arrival_side := NO_SIDE) -> void:
+# dans la salle cible (NONE = point de départ de la salle).
+func travel_to(level_id: String, cell: Vector2i,
+		arrival_side: RoomExit.Direction = RoomExit.Direction.NONE) -> void:
 	if _transitioning:
 		return
 	_transitioning = true
@@ -129,29 +129,33 @@ func _switch_level(level_id: String, cell: Vector2i) -> bool:
 
 
 # Charge une scène de salle à la demande (threadé, via la doc Background loading).
-# Si elle est dans le cache LRU, retour immédiat.
+# Si elle est dans le cache LRU, retour immédiat. Si un autre appelant charge
+# déjà ce chemin, on attend qu'il soit en cache au lieu de consommer deux fois
+# la même requête (load_threaded_get ne peut être appelé qu'une fois).
 func _scene_for(path: String) -> PackedScene:
+	while _loading.has(path):
+		await get_tree().process_frame
 	if _room_cache.has(path):
 		_touch_cache(path)
 		return _room_cache[path]
 
-	if not _requested.has(path):
-		var err := ResourceLoader.load_threaded_request(path)
-		if err != OK:
-			return _load_sync(path)
-		_requested[path] = true
+	_loading[path] = true
+	var err := ResourceLoader.load_threaded_request(path)
+	if err != OK:
+		_loading.erase(path)
+		return _load_sync(path)
 
 	while true:
 		var status := ResourceLoader.load_threaded_get_status(path)
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			break
 		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_requested.erase(path)
+			_loading.erase(path)
 			push_warning("WorldManager : échec du chargement de %s" % path)
 			return _load_sync(path)
 		await get_tree().process_frame
 
-	_requested.erase(path)
+	_loading.erase(path)
 	var scene := ResourceLoader.load_threaded_get(path) as PackedScene
 	_cache_put(path, scene)
 	return scene
@@ -193,13 +197,13 @@ func _prefetch_neighbors() -> void:
 			var cell := current_cell + _offset_for(exit.direction)
 			if current_level.rooms.has(cell):
 				path = current_level.rooms[cell]
-		if path != "" and not _room_cache.has(path) and not _requested.has(path):
+		if path != "" and not _room_cache.has(path) and not _loading.has(path):
 			_scene_for(path)  # coroutine lancée en arrière-plan, pas attendue
 
 
-func _spawn_player(arrival_side: int) -> void:
+func _spawn_player(arrival_side: RoomExit.Direction) -> void:
 	var spawn: Marker2D = (
-		current_room.get_start_marker() if arrival_side == NO_SIDE
+		current_room.get_start_marker() if arrival_side == RoomExit.Direction.NONE
 		else current_room.get_entry(arrival_side))
 	if spawn == null:
 		push_warning("WorldManager : entrée manquante côté %d en %s" % [arrival_side, current_cell])

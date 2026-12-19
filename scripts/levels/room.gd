@@ -38,14 +38,9 @@ func _on_exit_requested(exit: RoomExit) -> void:
 	exit_requested.emit(exit)
 
 
-# Clé stable d'une entité persistante de cette salle.
-func persistence_key(id: String, suffix: String) -> String:
-	return "%s/(%d,%d)/%s/%s" % [GameState.level_id, cell.x, cell.y, id, suffix]
-
-
-# Côté de la salle où le joueur apparaît (RoomExit.Direction).
-func get_entry(side: int) -> Marker2D:
-	if side < 0 or side > 3:
+# Côté de la salle où le joueur apparaît (NONE -> null).
+func get_entry(side: RoomExit.Direction) -> Marker2D:
+	if side == RoomExit.Direction.NONE:
 		return null
 	var entry_name: String = ["Entry_Left", "Entry_Right", "Entry_Top", "Entry_Bottom"][side]
 	return get_node_or_null("Entries/%s" % entry_name) as Marker2D

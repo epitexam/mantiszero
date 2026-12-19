@@ -5,7 +5,7 @@ extends Area2D
 # Ne jamais la désactiver pendant les i-frames : l'invulnérabilité filtre
 # le hit côté défenseur (dans Combat).
 
-@export var defender: Node
+@export var defender: Combatant
 
 
 func _ready() -> void:
@@ -13,8 +13,8 @@ func _ready() -> void:
 	monitorable = true
 
 
-func get_defender() -> Node:
-	return defender if defender else owner
+func get_defender() -> Combatant:
+	return defender if defender else owner as Combatant
 
 
 func _draw() -> void:

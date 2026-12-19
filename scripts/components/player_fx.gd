@@ -1,24 +1,38 @@
 class_name PlayerFx
 extends Node
 
-# Effets visuels du joueur : afterimages, plateforme fantôme, punch.
+# Effets visuels du joueur : afterimages (poolés), plateforme fantôme, punch.
 # Extrait de Player pour ne garder que la logique de jeu.
 
 @export var visual_path: NodePath = ^"VisualPivot/Visual"
 
 @onready var visual: ColorRect = get_parent().get_node(visual_path) as ColorRect
 
+var _ghost_pool: Array[ColorRect] = []
+
 
 func spawn_afterimage(tint: Color) -> void:
-	var ghost := visual.duplicate() as ColorRect
+	var ghost: ColorRect
+	if _ghost_pool.is_empty():
+		ghost = visual.duplicate() as ColorRect
+		get_parent().get_parent().add_child(ghost)
+	else:
+		ghost = _ghost_pool.pop_back()
+	ghost.visible = true
 	ghost.modulate = tint
-	get_parent().get_parent().add_child(ghost)
 	ghost.global_position = visual.global_position
 	ghost.scale = visual.scale
 	var tween := ghost.create_tween()
 	tween.set_ignore_time_scale(true)
 	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
-	tween.tween_callback(ghost.queue_free)
+	tween.tween_callback(_recycle_ghost.bind(ghost))
+
+
+func _recycle_ghost(ghost: ColorRect) -> void:
+	if not is_instance_valid(ghost):
+		return
+	ghost.visible = false
+	_ghost_pool.append(ghost)
 
 
 func spawn_ghost_platform() -> void:

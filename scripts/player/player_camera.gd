@@ -52,7 +52,7 @@ func apply_profile(profile: CameraProfile, duration := 0.3) -> void:
 	look_ahead = profile.look_ahead
 	_requested_zoom = profile.zoom
 	_cinematic = profile.ignore_limits or profile.fit_to_group
-	limit_enabled = not profile.ignore_limits
+	limit_enabled = not _cinematic
 	if profile.fit_to_group:
 		_fit_group(profile)
 	else:

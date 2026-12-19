@@ -62,9 +62,9 @@ func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_elapsed += player.real_delta(delta)
 	_apply_motion_frames(player)
-	player.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta)
 	player.apply_horizontal(delta)
-	player.move_body()
+	player.body_movement.move()
 
 	if _data.dodge_cancelable and player.can_dodge() and player.input_buffer.consume("dodge"):
 		state_machine.transition_to("dodge")

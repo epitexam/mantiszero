@@ -29,7 +29,7 @@ func physics_update(delta: float) -> void:
 
 	player.velocity.x = _direction * player.movement.dash_speed
 	player.velocity.y = 0.0
-	player.move_body()
+	player.body_movement.move()
 
 	if player.input_buffer.consume("attack"):
 		state_machine.transition_to("attack", {"data": player.combo.resume(player.first_attack)})

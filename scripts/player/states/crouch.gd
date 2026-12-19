@@ -13,7 +13,7 @@ func exit() -> void:
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
-	player.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta)
 
 	var direction := Input.get_axis(&"move_left", &"move_right")
 	player.velocity.x = move_toward(
@@ -21,7 +21,7 @@ func physics_update(delta: float) -> void:
 	if not is_zero_approx(direction):
 		player.facing.face_input(direction)
 
-	player.move_body()
+	player.body_movement.move()
 
 	if player.can_jump() and player.can_stand():
 		state_machine.transition_to("jump")

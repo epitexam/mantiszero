@@ -8,7 +8,7 @@ extends State
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	player.apply_horizontal(delta)
-	player.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta)
 
 	if player.can_jump():
 		state_machine.transition_to("jump")
@@ -29,4 +29,4 @@ func physics_update(delta: float) -> void:
 		state_machine.transition_to("idle")
 		return
 
-	player.move_body()
+	player.body_movement.move()

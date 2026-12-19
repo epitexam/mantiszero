@@ -7,14 +7,14 @@ extends Node2D
 # Chaque segment a son groupe : une cible ne peut être touchée qu'une fois
 # par groupe et par swing.
 
-## Emplacement du pool : une Area2D avec son AABB et le segment en cours.
+## Emplacement du pool : une Area2D avec son AABB.
 class Slot:
 	var area: Area2D
 	var shape_node: CollisionShape2D
 	var shape: RectangleShape2D
 	var frame: HitboxFrame
 
-@export var attacker: Node
+@export var attacker: Combatant
 @export var collision_layer_bits := 0
 @export var collision_mask_bits := 0
 @export var slot_count := 2
@@ -28,8 +28,9 @@ var _data: AttackData
 var _elapsed_frames := 0.0
 var _end_frame := 0
 var _playing := false
-var _hits: Dictionary[String, bool] = {}
+var _hits: Dictionary[int, Dictionary] = {}
 var _slots: Array[Slot] = []
+var _active: Array[HitboxFrame] = []
 
 
 func _ready() -> void:
@@ -59,6 +60,7 @@ func play(data: AttackData) -> void:
 	attack_instance_id += 1
 	_elapsed_frames = 0.0
 	_hits.clear()
+	_active.clear()
 	_end_frame = 0
 	for entry in data.hitbox_frames:
 		var frame := entry as HitboxFrame
@@ -81,45 +83,28 @@ func _physics_process(delta: float) -> void:
 		return
 	_elapsed_frames += (TimeDirector.real_delta(delta) if real_time else delta) * 60.0
 	var index := int(_elapsed_frames)
-	_update_slots(_active_frames(index))
+	_collect_active(index)
+	_update_slots()
 	_scan()
 	if index > _end_frame:
 		stop()
 
 
-func _active_frames(index: int) -> Array[HitboxFrame]:
-	var active: Array[HitboxFrame] = []
+# Remplit le buffer réutilisé _active (zéro allocation par frame).
+func _collect_active(index: int) -> void:
+	_active.clear()
 	for entry in _data.hitbox_frames:
 		var frame := entry as HitboxFrame
 		if frame and index >= frame.frame_start and index <= frame.frame_end:
-			active.append(frame)
-	return active
+			_active.append(frame)
 
 
-func _update_slots(active: Array[HitboxFrame]) -> void:
-	for slot in _slots:
-		if slot.frame != null and not active.has(slot.frame):
-			_set_slot_frame(slot, null)
-	for frame in active:
-		if _slot_for(frame) != null:
-			continue
-		var free := _free_slot()
-		if free != null:
-			_set_slot_frame(free, frame)
-
-
-func _slot_for(frame: HitboxFrame) -> Slot:
-	for slot in _slots:
-		if slot.frame == frame:
-			return slot
-	return null
-
-
-func _free_slot() -> Slot:
-	for slot in _slots:
-		if slot.frame == null:
-			return slot
-	return null
+# Un slot par segment actif, par index (O(n), ordre stable des frames).
+func _update_slots() -> void:
+	for i in _slots.size():
+		var frame: HitboxFrame = _active[i] if i < _active.size() else null
+		if _slots[i].frame != frame:
+			_set_slot_frame(_slots[i], frame)
 
 
 func _set_slot_frame(slot: Slot, frame: HitboxFrame) -> void:
@@ -144,13 +129,16 @@ func _scan() -> void:
 
 
 func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
-	var defender := hurtbox.get_defender() as Combatant
+	var defender := hurtbox.get_defender()
 	if defender == null or defender == attacker:
 		return
-	var key := "%d:%d" % [hurtbox.get_instance_id(), frame.hit_group]
-	if _hits.has(key):
+
+	var target_id := hurtbox.get_instance_id()
+	var groups: Dictionary = _hits.get(target_id, {})
+	if groups.has(frame.hit_group):
 		return
-	_hits[key] = true
+	groups[frame.hit_group] = true
+	_hits[target_id] = groups
 
 	var result := HitResult.new(attacker, defender)
 	result.hit_frame = frame

@@ -5,7 +5,7 @@ extends Area2D
 # Une sortie sans voisin est ignorée par le WorldManager.
 # Si target_level est renseigné, c'est un passage vers un autre niveau.
 
-enum Direction { LEFT, RIGHT, TOP, BOTTOM }
+enum Direction { NONE = -1, LEFT, RIGHT, TOP, BOTTOM }
 
 signal exit_requested(exit: RoomExit)
 

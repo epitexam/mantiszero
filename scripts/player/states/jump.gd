@@ -10,7 +10,7 @@ func enter(_msg: Dictionary = {}) -> void:
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	player.apply_horizontal(delta)
-	player.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta)
 
 	if Input.is_action_just_released(&"jump") and player.velocity.y < 0.0:
 		player.velocity.y *= player.movement.jump_cut_factor
@@ -26,4 +26,4 @@ func physics_update(delta: float) -> void:
 		state_machine.transition_to("fall")
 		return
 
-	player.move_body()
+	player.body_movement.move()
