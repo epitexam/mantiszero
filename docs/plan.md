@@ -315,6 +315,21 @@ Ambiance 2010-2015 : le Paris contemporain de l'époque (métro, RER, Vélib', p
 5. Double saut + air dash.
 6. Slide, grappin, plateformes mobiles.
 
+### 7.10 Facing & auto-facing
+
+État implémenté :
+
+- Composant `Facing` réutilisable (joueur, grunt) : `direction` (±1), verrou, `face_input`, `face_toward`, `face_away_from`, `face_nearest`.
+- Mirroring uniquement sur `VisualPivot` et `HitboxPivot` (`scale.x`), jamais sur le corps physique.
+- Règles : input de marche → facing (sauf verrou) ; dash → fixe le facing ; dodge → ne le change jamais ; wall slide → vers le mur ; wall jump → opposé ; attaque → verrouille le facing, avec auto-face vers l'ennemi le plus proche si aucun input (priorité input > ennemi > courant).
+
+Reste à faire :
+
+- **Facing d'arrivée de salle** : le LevelManager devra orienter le joueur vers l'intérieur à chaque chargement (opposé du côté d'arrivée).
+- **Lock-on** : maintenir `facing.face_toward(cible)` pendant le verrouillage, avec profil caméra dédié.
+- **Command moves directionnels** : quand le système d'attaques le permettra, ils pourront forcer le facing malgré le verrou.
+- **Nuance dodge/input à confirmer** : un input directionnel peut retourner le perso juste avant l'esquive (pas pendant) ; verrouiller le facing pendant le buffer du dodge si on veut une esquive arrière stricte.
+
 ---
 
 ## 8. Architecture technique
