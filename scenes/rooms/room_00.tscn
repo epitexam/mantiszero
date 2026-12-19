@@ -8,7 +8,7 @@
 size = Vector2(560, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground_right"]
-size = Vector2(560, 64)
+size = Vector2(1840, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
 size = Vector2(32, 720)
@@ -21,13 +21,14 @@ size = Vector2(160, 24)
 
 [node name="Room" type="Node2D"]
 script = ExtResource("1_room")
+camera_bounds = Rect2(0, 0, 2560, 720)
 camera_profile = ExtResource("3_camera")
 
 [node name="Backdrop" type="ColorRect" parent="."]
-offset_right = 1280.0
+offset_right = 2560.0
 offset_bottom = 720.0
 mouse_filter = 2
-color = Color(0.09, 0.09, 0.14, 1)
+color = Color(0.11, 0.13, 0.18, 1)
 
 [node name="Ground" type="StaticBody2D" parent="."]
 collision_layer = 1
@@ -38,7 +39,7 @@ position = Vector2(280, 688)
 shape = SubResource("RectangleShape2D_ground_left")
 
 [node name="Right" type="CollisionShape2D" parent="Ground"]
-position = Vector2(1000, 688)
+position = Vector2(1640, 688)
 shape = SubResource("RectangleShape2D_ground_right")
 
 [node name="VisualLeft" type="ColorRect" parent="Ground"]
@@ -51,7 +52,7 @@ color = Color(0.2, 0.2, 0.25, 1)
 [node name="VisualRight" type="ColorRect" parent="Ground"]
 offset_left = 720.0
 offset_top = 656.0
-offset_right = 1280.0
+offset_right = 2560.0
 offset_bottom = 720.0
 mouse_filter = 2
 color = Color(0.2, 0.2, 0.25, 1)
@@ -69,7 +70,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
-position = Vector2(1296, 360)
+position = Vector2(2576, 360)
 shape = SubResource("RectangleShape2D_wall")
 
 [node name="Entries" type="Node2D" parent="."]
@@ -78,7 +79,7 @@ shape = SubResource("RectangleShape2D_wall")
 position = Vector2(48, 656)
 
 [node name="Entry_Right" type="Marker2D" parent="Entries"]
-position = Vector2(1232, 656)
+position = Vector2(2512, 656)
 
 [node name="Entry_Bottom" type="Marker2D" parent="Entries"]
 position = Vector2(780, 656)
@@ -95,7 +96,7 @@ script = ExtResource("2_exit")
 direction = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Exits/Exit_Right"]
-position = Vector2(1268, 576)
+position = Vector2(2548, 576)
 shape = SubResource("RectangleShape2D_exit_h")
 
 [node name="Exit_Bottom" type="Area2D" parent="Exits"]
@@ -111,7 +112,7 @@ shape = SubResource("RectangleShape2D_exit_v")
 [node name="Label" type="Label" parent="."]
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 300.0
+offset_right = 400.0
 offset_bottom = 40.0
 theme_override_font_sizes/font_size = 20
-text = "Salle (0, 0)"
+text = "Salle (0, 0) - extérieur"

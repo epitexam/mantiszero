@@ -177,7 +177,7 @@ func _run() -> void:
 	await _wait(60)
 	_check("Remontée verticale -> (0,0)", level.current_cell == Vector2i(0, 0))
 
-	level_player.global_position = Vector2(1266, 656)
+	level_player.global_position = Vector2(2548, 656)
 	await _wait(60)
 	_check("Transition horizontale -> (1,0)", level.current_cell == Vector2i(1, 0))
 
