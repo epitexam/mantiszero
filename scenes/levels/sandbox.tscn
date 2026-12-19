@@ -69,6 +69,7 @@ shape = SubResource("RectangleShape2D_wall")
 position = Vector2(200, 656)
 
 [node name="Camera2D" type="Camera2D" parent="Player" groups=["player_camera"]]
+process_callback = 0
 position_smoothing_enabled = true
 zoom = Vector2(1.35, 1.35)
 script = ExtResource("3_camera")

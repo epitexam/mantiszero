@@ -24,6 +24,17 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	var target := player.facing * look_ahead
+	# Borne le look-ahead pour ne pas montrer hors des limites de la salle :
+	# d'après la doc Camera2D, l'offset peut dépasser les limites.
+	var visible := get_viewport_rect().size / zoom
+	var half := visible * 0.5
+	var min_center := Vector2(limit_left, limit_top) + half
+	var max_center := Vector2(limit_right, limit_bottom) - half
+	if min_center.x > max_center.x:
+		target = 0.0
+	else:
+		var center_x := clampf(player.global_position.x, min_center.x, max_center.x)
+		target = clampf(target, min_center.x - center_x, max_center.x - center_x)
 	offset.x = lerpf(offset.x, target, 1.0 - exp(-smoothing * delta))
 
 
