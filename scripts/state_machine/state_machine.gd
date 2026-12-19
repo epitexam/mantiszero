@@ -13,7 +13,7 @@ var states: Dictionary = {}
 func _ready() -> void:
 	for child in get_children():
 		if child is State:
-			states[String(child.name).to_lower()] = child
+			states[String(child.name).to_snake_case().to_lower()] = child
 			child.actor = owner
 			child.state_machine = self
 	current_state = states.get(String(initial_state_name).to_lower())
@@ -34,7 +34,7 @@ func _physics_process(delta: float) -> void:
 
 
 func transition_to(state_name: StringName, msg: Dictionary = {}) -> void:
-	var next: State = states.get(String(state_name).to_lower())
+	var next: State = states.get(String(state_name).to_snake_case().to_lower())
 	if next == null:
 		push_warning("StateMachine : état inconnu '%s'" % state_name)
 		return

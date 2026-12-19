@@ -23,7 +23,20 @@ var dodge_cooldown_timer := 0.0
 var combo_attack: AttackData
 var combo_timer := 0.0
 
+# Wall slide / wall jump
+var wall_dir := 1
+var wall_jump_side := 0
+var wall_coyote_timer := 0.0
+var wall_lock_timer := 0.0
+var wall_min_jump_timer := 0.0
+
+# Métriques de tuning (dernier saut)
+var jump_peak := 0.0
+var jump_distance := 0.0
+
 var _invulnerable_timer := 0.0
+var _air_start := Vector2.ZERO
+var _was_on_floor := true
 
 
 func _ready() -> void:
@@ -33,19 +46,36 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		coyote_timer = movement.coyote_time
+		wall_jump_side = 0
 	else:
 		coyote_timer = maxf(coyote_timer - delta, 0.0)
 
 	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
 	dash_cooldown_timer = maxf(dash_cooldown_timer - delta, 0.0)
 	dodge_cooldown_timer = maxf(dodge_cooldown_timer - delta, 0.0)
+	wall_coyote_timer = maxf(wall_coyote_timer - delta, 0.0)
+	wall_lock_timer = maxf(wall_lock_timer - delta, 0.0)
+	wall_min_jump_timer = maxf(wall_min_jump_timer - delta, 0.0)
 
 	if combo_timer > 0.0:
 		combo_timer -= delta
 		if combo_timer <= 0.0:
 			combo_attack = null
 
+	_track_air_metrics()
 	visual.modulate = Color(0.7, 0.9, 1.0, 0.8) if is_invulnerable() else Color.WHITE
+
+
+func _track_air_metrics() -> void:
+	var on_floor := is_on_floor()
+	if _was_on_floor and not on_floor:
+		_air_start = global_position
+		jump_peak = 0.0
+		jump_distance = 0.0
+	elif not on_floor:
+		jump_peak = maxf(jump_peak, _air_start.y - global_position.y)
+		jump_distance = absf(global_position.x - _air_start.x)
+	_was_on_floor = on_floor
 
 
 func can_jump() -> bool:
@@ -64,6 +94,25 @@ func can_dash() -> bool:
 
 func can_dodge() -> bool:
 	return dodge_cooldown_timer <= 0.0
+
+
+# Côté du mur (get_wall_normal pointe à l'opposé du mur).
+func wall_side() -> int:
+	return -signi(get_wall_normal().x)
+
+
+func can_wall_slide() -> bool:
+	if is_on_floor() or not is_on_wall_only() or velocity.y <= 0.0:
+		return false
+	var side := wall_side()
+	if side == 0 or side == wall_jump_side:
+		return false
+	var input_dir := Input.get_axis("move_left", "move_right")
+	return not is_zero_approx(input_dir) and signi(input_dir) == side
+
+
+func can_wall_jump() -> bool:
+	return input_buffer.is_buffered("jump") and wall_coyote_timer > 0.0
 
 
 func is_invulnerable() -> bool:
@@ -117,6 +166,8 @@ func punch_visual() -> void:
 
 
 func apply_horizontal(delta: float) -> void:
+	if wall_lock_timer > 0.0:
+		return
 	var direction := Input.get_axis("move_left", "move_right")
 	var target := direction * movement.max_speed
 	var rate := movement.acceleration if not is_zero_approx(direction) else movement.friction

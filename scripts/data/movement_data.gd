@@ -29,5 +29,13 @@ extends Resource
 @export var dodge_iframes := 0.15
 @export var dodge_cooldown := 0.4
 
+@export_group("Wall slide / wall jump")
+@export var wall_slide_speed := 140.0
+@export var wall_jump_push := 330.0
+@export var wall_jump_velocity := -650.0
+@export var wall_jump_lock_time := 0.14
+@export var wall_coyote_time := 0.1
+@export var wall_min_jump_time := 0.22
+
 @export_group("Chute rapide")
 @export var fast_fall_multiplier := 1.5

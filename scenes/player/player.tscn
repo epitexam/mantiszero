@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/player/states/attack.gd" id="9_attack"]
 [ext_resource type="Script" path="res://scripts/player/states/dash.gd" id="10_dash"]
 [ext_resource type="Script" path="res://scripts/player/states/dodge.gd" id="11_dodge"]
+[ext_resource type="Script" path="res://scripts/player/states/wall_slide.gd" id="13_wall_slide"]
+[ext_resource type="Script" path="res://scripts/player/states/wall_jump.gd" id="14_wall_jump"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
@@ -63,3 +65,9 @@ script = ExtResource("10_dash")
 
 [node name="Dodge" type="Node" parent="StateMachine"]
 script = ExtResource("11_dodge")
+
+[node name="WallSlide" type="Node" parent="StateMachine"]
+script = ExtResource("13_wall_slide")
+
+[node name="WallJump" type="Node" parent="StateMachine"]
+script = ExtResource("14_wall_jump")

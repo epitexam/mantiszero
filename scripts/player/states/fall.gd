@@ -1,7 +1,8 @@
 extends State
 
 # Chute libre : après un saut, un bord de plateforme, ou un spawn en l'air.
-# Le coyote time permet encore de sauter juste après avoir quitté le sol.
+# Le coyote time permet encore de sauter juste après avoir quitté le sol ;
+# le wall coyote permet de sauter juste après avoir quitté un mur.
 
 
 func physics_update(delta: float) -> void:
@@ -11,6 +12,12 @@ func physics_update(delta: float) -> void:
 
 	if player.can_jump():
 		state_machine.transition_to("jump")
+		return
+	if player.can_wall_jump():
+		state_machine.transition_to("wall_jump")
+		return
+	if player.can_wall_slide():
+		state_machine.transition_to("wall_slide")
 		return
 	if player.is_on_floor():
 		state_machine.transition_to("idle")
