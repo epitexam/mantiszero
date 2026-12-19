@@ -40,10 +40,6 @@ func bullet_time(duration := 1.5, factor := 0.25) -> void:
 		changed.emit(false)
 
 
-func is_bullet_time() -> bool:
-	return bullet_factor < 1.0
-
-
 # Delta réel : compense le ralenti pour les systèmes du joueur.
 # Pendant un hitstop (time_scale 0), delta vaut 0 et tout reste figé.
 func real_delta(delta: float) -> float:

@@ -163,12 +163,12 @@ func _test_time_and_perfect_dodge() -> void:
 	_player.attack_dodged.connect(func(_r): dodged[0] += 1)
 	_player.invulnerability.start(0.5)
 	_player.invulnerability.start_perfect_window(0.5)
-	_combat.resolve(HitResult.new(null, _player))
+	_combat.resolve(HitResult.new(_player))
 	_check("perfect dodge notifié dans la fenêtre", dodged[0] == 1)
 	await _wait(40)
 	_player.invulnerability.start(1.0)
 	var before: int = dodged[0]
-	_combat.resolve(HitResult.new(null, _player))
+	_combat.resolve(HitResult.new(_player))
 	_check("i-frames seules : pas de perfect", dodged[0] == before)
 
 	# Near-miss : fenêtre perfect encore active après la fin des i-frames
@@ -176,7 +176,7 @@ func _test_time_and_perfect_dodge() -> void:
 	_player.invulnerability.start_perfect_window(0.5)
 	var before_near: int = dodged[0]
 	var hp_near: int = _player.get_node("Health").current
-	_combat.resolve(HitResult.new(null, _player))
+	_combat.resolve(HitResult.new(_player))
 	_check("near-miss : perfect après i-frames", dodged[0] == before_near + 1)
 	_check("near-miss : hit ignoré (pas de dégât)", _player.get_node("Health").current == hp_near)
 

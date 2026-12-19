@@ -20,10 +20,6 @@ func set_flag(key: String, value: Variant = true) -> void:
 		flags[key] = value
 
 
-func get_flag(key: String, default: Variant = null) -> Variant:
-	return flags.get(key, default)
-
-
 func has_flag(key: String) -> bool:
 	return flags.get(key, false) == true
 

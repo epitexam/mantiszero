@@ -24,7 +24,3 @@ func damage(amount: int) -> void:
 	current = maxi(current - amount, 0)
 	if current == 0:
 		died.emit()
-
-
-func is_dead() -> bool:
-	return current <= 0

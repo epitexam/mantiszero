@@ -1,11 +1,10 @@
 class_name LevelData
 extends Resource
 
-# Un niveau (région) : sa grille de salles et ses métadonnées.
-# Le WorldManager en charge un à la fois.
+# Un niveau (région) : sa grille de salles.
+# Le WorldManager en charge un à la fois ; le nom du niveau est la clé du
+# registre dans la scène du monde.
 
-@export var display_name := "Niveau"
-@export var level_id := "level_01"
 @export var start_cell := Vector2i.ZERO
 
 ## Dictionary[Vector2i, String] : la carte logique du niveau (chemins de scènes).

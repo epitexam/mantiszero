@@ -29,8 +29,3 @@ func resume(first_attack: AttackData) -> AttackData:
 	if attack and attack.next_attack:
 		return attack.next_attack
 	return first_attack
-
-
-func reset() -> void:
-	attack = null
-	_timer = 0.0

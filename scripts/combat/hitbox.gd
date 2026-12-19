@@ -22,8 +22,6 @@ class Slot:
 ## (les hitboxes appartenant au joueur, qui n'est jamais ralenti).
 @export var real_time := false
 
-var attack_instance_id := 0
-
 var _data: AttackData
 var _elapsed_frames := 0.0
 var _end_frame := 0
@@ -58,7 +56,6 @@ func play(data: AttackData) -> void:
 	if data == null:
 		return
 	_data = data
-	attack_instance_id += 1
 	_elapsed_frames = 0.0
 	_hits.clear()
 	_active.clear()
@@ -145,7 +142,7 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 	groups[frame.hit_group] = true
 	_hits[target_id] = groups
 
-	var result := HitResult.new(attacker, defender)
+	var result := HitResult.new(defender)
 	result.hit_frame = frame
 	var dx: float = hurtbox.global_position.x - global_position.x
 	result.direction = int(signf(dx)) if not is_zero_approx(dx) else 1
