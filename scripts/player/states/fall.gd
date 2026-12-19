@@ -16,6 +16,12 @@ func physics_update(delta: float) -> void:
 	if player.can_wall_jump():
 		state_machine.transition_to("wall_jump")
 		return
+	if player.can_air_jump():
+		state_machine.transition_to("double_jump")
+		return
+	if player.can_air_dash():
+		state_machine.transition_to("air_dash")
+		return
 	if player.can_wall_slide():
 		state_machine.transition_to("wall_slide")
 		return

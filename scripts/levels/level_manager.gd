@@ -10,12 +10,23 @@ extends Node2D
 @export var limit_smoothed := true
 
 @onready var room: Room = $Room
+@onready var player: Player = $Player
 @onready var player_camera: PlayerCamera = $Player/Camera2D
+
+var _spawn_point := Vector2.ZERO
 
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(640, 360)
+	_spawn_point = player.global_position
 	apply_room(room)
+
+
+func _physics_process(_delta: float) -> void:
+	# Réapparition si le joueur tombe hors de la salle (fossé de test).
+	if player.global_position.y > room.camera_bounds.end.y + 200.0:
+		player.global_position = _spawn_point
+		player.velocity = Vector2.ZERO
 
 
 func apply_room(new_room: Room) -> void:

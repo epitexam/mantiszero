@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -13,10 +13,17 @@
 [ext_resource type="Script" path="res://scripts/player/states/dodge.gd" id="11_dodge"]
 [ext_resource type="Script" path="res://scripts/player/states/wall_slide.gd" id="13_wall_slide"]
 [ext_resource type="Script" path="res://scripts/player/states/wall_jump.gd" id="14_wall_jump"]
+[ext_resource type="Script" path="res://scripts/player/states/slide.gd" id="15_slide"]
+[ext_resource type="Script" path="res://scripts/player/states/double_jump.gd" id="16_double_jump"]
+[ext_resource type="Script" path="res://scripts/player/states/air_dash.gd" id="17_air_dash"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
+[ext_resource type="Resource" path="res://data/movement/player_abilities.tres" id="18_abilities"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(28, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_slide"]
+size = Vector2(28, 32)
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
 collision_layer = 2
@@ -25,10 +32,16 @@ floor_snap_length = 8.0
 script = ExtResource("1_player")
 movement = ExtResource("2_movement")
 first_attack = ExtResource("12_attack_1")
+abilities = ExtResource("18_abilities")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_body")
+
+[node name="SlideShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_slide")
+disabled = true
 
 [node name="Visual" type="ColorRect" parent="."]
 offset_left = -14.0
@@ -71,3 +84,12 @@ script = ExtResource("13_wall_slide")
 
 [node name="WallJump" type="Node" parent="StateMachine"]
 script = ExtResource("14_wall_jump")
+
+[node name="Slide" type="Node" parent="StateMachine"]
+script = ExtResource("15_slide")
+
+[node name="DoubleJump" type="Node" parent="StateMachine"]
+script = ExtResource("16_double_jump")
+
+[node name="AirDash" type="Node" parent="StateMachine"]
+script = ExtResource("17_air_dash")

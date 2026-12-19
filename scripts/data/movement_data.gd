@@ -37,5 +37,14 @@ extends Resource
 @export var wall_coyote_time := 0.1
 @export var wall_min_jump_time := 0.22
 
+@export_group("Slide")
+@export var slide_speed := 420.0
+@export var slide_duration := 0.35
+@export var crawl_speed := 120.0
+
+@export_group("Air")
+@export var air_dash_duration := 0.1
+@export_range(0.0, 1.0) var double_jump_factor := 0.9
+
 @export_group("Chute rapide")
 @export var fast_fall_multiplier := 1.5

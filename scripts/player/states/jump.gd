@@ -15,6 +15,13 @@ func physics_update(delta: float) -> void:
 	if Input.is_action_just_released("jump") and player.velocity.y < 0.0:
 		player.velocity.y *= player.movement.jump_cut_factor
 
+	if player.can_air_jump():
+		state_machine.transition_to("double_jump")
+		return
+	if player.can_air_dash():
+		state_machine.transition_to("air_dash")
+		return
+
 	if player.velocity.y >= 0.0:
 		state_machine.transition_to("fall")
 		return

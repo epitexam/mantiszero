@@ -11,6 +11,7 @@ const COMBO_WINDOW := 0.5
 
 @export var movement: MovementData
 @export var first_attack: AttackData
+@export var abilities: MovementAbilities
 
 @onready var state_machine: StateMachine = $StateMachine
 @onready var input_buffer: InputBuffer = $InputBuffer
@@ -22,6 +23,8 @@ var dash_cooldown_timer := 0.0
 var dodge_cooldown_timer := 0.0
 var combo_attack: AttackData
 var combo_timer := 0.0
+var air_jumps_left := 0
+var air_dashes_left := 0
 
 # Wall slide / wall jump
 var wall_dir := 1
@@ -35,12 +38,16 @@ var jump_peak := 0.0
 var jump_distance := 0.0
 
 var _invulnerable_timer := 0.0
+var _crouched := false
 var _air_start := Vector2.ZERO
 var _was_on_floor := true
 
 
 func _ready() -> void:
 	visual.pivot_offset = visual.size * 0.5
+	if abilities:
+		air_jumps_left = abilities.max_air_jumps
+		air_dashes_left = abilities.max_air_dashes
 
 
 func _physics_process(delta: float) -> void:
@@ -49,6 +56,11 @@ func _physics_process(delta: float) -> void:
 		wall_jump_side = 0
 	else:
 		coyote_timer = maxf(coyote_timer - delta, 0.0)
+
+	# Recharge des capacités aériennes au sol et au contact d'un mur.
+	if abilities and (is_on_floor() or is_on_wall_only()):
+		air_jumps_left = abilities.max_air_jumps
+		air_dashes_left = abilities.max_air_dashes
 
 	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
 	dash_cooldown_timer = maxf(dash_cooldown_timer - delta, 0.0)
@@ -86,6 +98,17 @@ func jump() -> void:
 	velocity.y = movement.jump_velocity
 	coyote_timer = 0.0
 	input_buffer.consume("jump")
+
+
+func can_air_jump() -> bool:
+	return (abilities != null and abilities.double_jump
+		and air_jumps_left > 0 and input_buffer.is_buffered("jump"))
+
+
+func can_air_dash() -> bool:
+	return (abilities != null and abilities.air_dash
+		and air_dashes_left > 0 and dash_cooldown_timer <= 0.0
+		and input_buffer.is_buffered("dash"))
 
 
 func can_dash() -> bool:
@@ -159,10 +182,41 @@ func spawn_afterimage(tint: Color) -> void:
 	tween.tween_callback(ghost.queue_free)
 
 
+func spawn_ghost_platform() -> void:
+	var platform := ColorRect.new()
+	platform.color = Color(0.6, 0.9, 1.0, 0.5)
+	platform.size = Vector2(48, 6)
+	get_parent().add_child(platform)
+	platform.global_position = global_position + Vector2(-24, 4)
+	var tween := platform.create_tween()
+	tween.tween_property(platform, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(platform.queue_free)
+
+
 func punch_visual() -> void:
 	var tween := create_tween()
 	tween.tween_property(visual, "scale", Vector2(1.2, 0.85), 0.05)
 	tween.tween_property(visual, "scale", Vector2.ONE, 0.1)
+
+
+func set_crouched(crouched: bool) -> void:
+	if _crouched == crouched:
+		return
+	_crouched = crouched
+	$CollisionShape2D.set_deferred("disabled", crouched)
+	$SlideShape.set_deferred("disabled", not crouched)
+	visual.offset_top = -32.0 if crouched else -64.0
+
+
+# Vérifie qu'il y a la place de se relever (requête de forme sur le layer monde).
+func can_stand() -> bool:
+	var query := PhysicsShapeQueryParameters2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(26, 60)
+	query.shape = shape
+	query.transform = Transform2D(0.0, global_position + Vector2(0.0, -31.0))
+	query.collision_mask = 1
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func apply_horizontal(delta: float) -> void:
