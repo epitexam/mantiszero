@@ -6,6 +6,7 @@ extends RefCounted
 var attacker: Node
 var defender: Node
 var attack_data: AttackData
+var hit_frame: HitboxFrame
 var hit_position := Vector2.ZERO
 var direction := 1
 var attack_instance_id := 0

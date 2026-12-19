@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -30,9 +30,6 @@ size = Vector2(28, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_slide"]
 size = Vector2(28, 32)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_attack"]
-size = Vector2(36, 28)
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
 collision_layer = 2
@@ -67,16 +64,10 @@ color = Color(0.459, 0.729, 0.392, 1)
 
 [node name="HitboxPivot" type="Node2D" parent="."]
 
-[node name="AttackHitbox" type="Area2D" parent="HitboxPivot"]
-collision_layer = 16
-collision_mask = 32
-monitoring = false
-monitorable = false
+[node name="AttackHitbox" type="Node2D" parent="HitboxPivot"]
 script = ExtResource("22_hitbox")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxPivot/AttackHitbox"]
-position = Vector2(24, -32)
-shape = SubResource("RectangleShape2D_attack")
+collision_layer_bits = 16
+collision_mask_bits = 32
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 8

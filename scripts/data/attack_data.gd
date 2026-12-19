@@ -23,6 +23,6 @@ extends Resource
 ## 0 = un seul hit par swing ; > 0 = re-hit de la même cible toutes les N secondes.
 @export var hit_interval := 0.0
 
-@export_group("Fenêtre active")
-@export var active_start := 0.08
-@export var active_end := 0.16
+@export_group("Hitbox")
+## Segments de hitbox (HitboxFrame), indexés en frames à 60 fps.
+@export var hitbox_frames: Array = []

@@ -8,10 +8,10 @@ var _timer := 0.0
 func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
 	var result := msg.get("result") as HitResult
-	var data := result.attack_data if result else null
-	_timer = data.hitstun if data else 0.25
+	var frame := result.hit_frame if result else null
+	_timer = frame.hitstun if frame else 0.25
 	var direction: int = result.direction if result else 1
-	var knockback := data.knockback if data else Vector2(200, -100)
+	var knockback := frame.knockback if frame else Vector2(200, -100)
 	player.velocity = Vector2(direction * knockback.x, knockback.y)
 	player.start_invulnerability(0.6)
 

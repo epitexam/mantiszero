@@ -57,11 +57,11 @@ func _physics_process(delta: float) -> void:
 
 func _set_phase(phase: Phase) -> void:
 	if _phase == Phase.ACTIVE:
-		hitbox.disable()
+		hitbox.stop()
 	_phase = phase
 	_timer = 0.0
 	if phase == Phase.ACTIVE:
-		hitbox.enable(attack_data)
+		hitbox.play(attack_data)
 	elif phase == Phase.IDLE:
 		visual.color = _base_color
 
@@ -103,8 +103,8 @@ func _has_floor_ahead(direction: int) -> bool:
 
 
 func take_hit(result: HitResult) -> void:
-	var data := result.attack_data
-	health.damage(data.damage if data else 1)
+	var frame := result.hit_frame
+	health.damage(frame.damage if frame else 1)
 	visual.color = Color.WHITE
 	var tween := create_tween()
 	tween.tween_property(visual, "color", _base_color, 0.12)

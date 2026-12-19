@@ -172,8 +172,8 @@ func notify_dodged_hit(result: HitResult) -> void:
 
 # Appelé par Combat quand un hit touche le joueur sans invulnérabilité.
 func take_hit(result: HitResult) -> void:
-	if result.attack_data:
-		health.damage(result.attack_data.damage)
+	if result.hit_frame:
+		health.damage(result.hit_frame.damage)
 	state_machine.transition_to("hurt", {"result": result})
 
 

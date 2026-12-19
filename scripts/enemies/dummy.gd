@@ -20,10 +20,10 @@ func _physics_process(delta: float) -> void:
 
 
 func take_hit(result: HitResult) -> void:
-	var data := result.attack_data
-	health.damage(data.damage if data else 1)
-	if data:
-		velocity = Vector2(result.direction * data.knockback.x, data.knockback.y)
+	var frame := result.hit_frame
+	health.damage(frame.damage if frame else 1)
+	if frame:
+		velocity = Vector2(result.direction * frame.knockback.x, frame.knockback.y)
 	visual.color = Color.WHITE
 	var tween := create_tween()
 	tween.tween_property(visual, "color", base_color, 0.12)

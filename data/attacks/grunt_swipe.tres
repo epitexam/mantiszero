@@ -1,6 +1,16 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1_attack_data"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2_hitbox_frame"]
+
+[sub_resource type="Resource" id="Resource_hit_1"]
+script = ExtResource("2_hitbox_frame")
+frame_start = 0
+frame_end = 10
+damage = 8
+hitstun = 0.3
+knockback = Vector2(260, -140)
+hitstop = 0.05
 
 [resource]
 script = ExtResource("1_attack_data")
@@ -9,7 +19,3 @@ duration = 0.3
 cancel_window = 0.3
 dash_cancelable = false
 dodge_cancelable = false
-damage = 8
-hitstun = 0.3
-knockback = Vector2(260, -140)
-hitstop = 0.05

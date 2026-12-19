@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/grunt.gd" id="1_grunt"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="2_hurtbox"]
@@ -8,9 +8,6 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(32, 64)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
-size = Vector2(40, 24)
 
 [node name="Grunt" type="CharacterBody2D" groups=["enemy"]]
 collision_layer = 4
@@ -34,16 +31,10 @@ color = Color(0.85, 0.35, 0.35, 1)
 
 [node name="HitboxPivot" type="Node2D" parent="."]
 
-[node name="AttackHitbox" type="Area2D" parent="HitboxPivot"]
-collision_layer = 64
-collision_mask = 8
-monitoring = false
-monitorable = false
+[node name="AttackHitbox" type="Node2D" parent="HitboxPivot"]
 script = ExtResource("4_hitbox")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxPivot/AttackHitbox"]
-position = Vector2(28, -32)
-shape = SubResource("RectangleShape2D_hitbox")
+collision_layer_bits = 64
+collision_mask_bits = 8
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 32
