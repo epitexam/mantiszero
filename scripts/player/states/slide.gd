@@ -22,7 +22,7 @@ func physics_update(delta: float) -> void:
 	_timer -= delta
 	player.apply_gravity(delta)
 	player.velocity.x = player.facing.direction * player.movement.slide_speed
-	player.move_and_slide()
+	player.move_body()
 
 	if player.is_on_floor() and player.can_stand() and player.input_buffer.consume("jump"):
 		state_machine.transition_to("jump")

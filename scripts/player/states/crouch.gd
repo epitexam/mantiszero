@@ -21,7 +21,7 @@ func physics_update(delta: float) -> void:
 	if not is_zero_approx(direction):
 		player.facing.face_input(direction)
 
-	player.move_and_slide()
+	player.move_body()
 
 	if player.can_jump() and player.can_stand():
 		state_machine.transition_to("jump")

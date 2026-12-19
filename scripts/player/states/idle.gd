@@ -32,4 +32,4 @@ func physics_update(delta: float) -> void:
 	if not is_zero_approx(Input.get_axis("move_left", "move_right")):
 		state_machine.transition_to("run")
 
-	player.move_and_slide()
+	player.move_body()

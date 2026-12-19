@@ -34,11 +34,11 @@ func _ready() -> void:
 	health.died.connect(queue_free)
 	facing.changed.connect(_on_facing_changed)
 	_on_facing_changed(facing.direction)
-	TimeWarp.changed.connect(_on_time_warp_changed)
+	TimeDirector.changed.connect(_on_time_director_changed)
 	_base_color = visual.color
 
 
-func _on_time_warp_changed(active: bool) -> void:
+func _on_time_director_changed(active: bool) -> void:
 	visual.modulate = Color(0.6, 0.7, 1.0) if active else Color.WHITE
 
 
@@ -48,14 +48,12 @@ func _on_facing_changed(direction: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var time_scale := TimeWarp.enemy_time_scale
-	var scaled := delta * time_scale
-	hitbox.speed_scale = time_scale
-	velocity.y += 980.0 * scaled
-	velocity.x = move_toward(velocity.x, 0.0, 1200.0 * scaled)
+	var time_scale := Engine.time_scale
+	velocity.y += 980.0 * delta
+	velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 	move_and_slide()
 
-	_timer += scaled
+	_timer += delta
 	match _phase:
 		Phase.IDLE:
 			_chase()
@@ -114,7 +112,7 @@ func _chase() -> void:
 		return
 	var diff := _player.global_position.x - global_position.x
 	if absf(diff) > attack_range and _has_floor_ahead(signi(diff)):
-		velocity.x = signi(diff) * chase_speed * TimeWarp.enemy_time_scale
+		velocity.x = signi(diff) * chase_speed
 
 
 func _player_in_range() -> bool:

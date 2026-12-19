@@ -64,7 +64,7 @@ func physics_update(delta: float) -> void:
 	_apply_motion_frames(player)
 	player.apply_gravity(delta)
 	player.apply_horizontal(delta)
-	player.move_and_slide()
+	player.move_body()
 
 	if _data.dodge_cancelable and player.can_dodge() and player.input_buffer.consume("dodge"):
 		state_machine.transition_to("dodge")

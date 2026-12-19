@@ -21,7 +21,7 @@ func physics_update(delta: float) -> void:
 	_timer -= delta
 	player.apply_gravity(delta)
 	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * delta)
-	player.move_and_slide()
+	player.move_body()
 
 	if _timer <= 0.0:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")

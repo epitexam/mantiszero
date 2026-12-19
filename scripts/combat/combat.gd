@@ -23,6 +23,6 @@ func resolve(result: HitResult) -> void:
 		defender.take_hit(result)
 
 	if result.hit_frame and result.hit_frame.hitstop > 0.0:
-		Hitstop.freeze(result.hit_frame.hitstop)
+		TimeDirector.freeze(result.hit_frame.hitstop)
 
 	EventBus.hit_landed.emit(result)

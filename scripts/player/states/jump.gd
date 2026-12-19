@@ -26,4 +26,4 @@ func physics_update(delta: float) -> void:
 		state_machine.transition_to("fall")
 		return
 
-	player.move_and_slide()
+	player.move_body()

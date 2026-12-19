@@ -20,6 +20,7 @@ func _on_perfect_dodge(_result: HitResult) -> void:
 	perfect_label.scale = Vector2(1.4, 1.4)
 	perfect_label.modulate.a = 1.0
 	_tween = create_tween()
+	_tween.set_ignore_time_scale(true)
 	_tween.set_parallel(true)
 	_tween.tween_property(perfect_label, "scale", Vector2.ONE, 0.15) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

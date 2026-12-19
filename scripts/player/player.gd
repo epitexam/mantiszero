@@ -68,27 +68,28 @@ func _on_facing_changed(direction: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var dt := real_delta(delta)
 	if is_on_floor():
 		coyote_timer = movement.coyote_time
 		wall_jump_side = 0
 	else:
-		coyote_timer = maxf(coyote_timer - delta, 0.0)
+		coyote_timer = maxf(coyote_timer - dt, 0.0)
 
 	# Recharge des capacités aériennes au sol et au contact d'un mur.
 	if abilities and (is_on_floor() or is_on_wall_only()):
 		air_jumps_left = abilities.max_air_jumps
 		air_dashes_left = abilities.max_air_dashes
 
-	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
-	_perfect_dodge_timer = maxf(_perfect_dodge_timer - delta, 0.0)
-	dash_cooldown_timer = maxf(dash_cooldown_timer - delta, 0.0)
-	dodge_cooldown_timer = maxf(dodge_cooldown_timer - delta, 0.0)
-	wall_coyote_timer = maxf(wall_coyote_timer - delta, 0.0)
-	wall_lock_timer = maxf(wall_lock_timer - delta, 0.0)
-	wall_min_jump_timer = maxf(wall_min_jump_timer - delta, 0.0)
+	_invulnerable_timer = maxf(_invulnerable_timer - dt, 0.0)
+	_perfect_dodge_timer = maxf(_perfect_dodge_timer - dt, 0.0)
+	dash_cooldown_timer = maxf(dash_cooldown_timer - dt, 0.0)
+	dodge_cooldown_timer = maxf(dodge_cooldown_timer - dt, 0.0)
+	wall_coyote_timer = maxf(wall_coyote_timer - dt, 0.0)
+	wall_lock_timer = maxf(wall_lock_timer - dt, 0.0)
+	wall_min_jump_timer = maxf(wall_min_jump_timer - dt, 0.0)
 
 	if combo_timer > 0.0:
-		combo_timer -= delta
+		combo_timer -= dt
 		if combo_timer <= 0.0:
 			combo_attack = null
 
@@ -182,7 +183,7 @@ func can_perfect_dodge() -> bool:
 func notify_dodged_hit(result: HitResult) -> void:
 	attack_dodged.emit(result)
 	EventBus.perfect_dodge.emit(result)
-	TimeWarp.warp()
+	TimeDirector.bullet_time()
 
 
 # Appelé par Combat quand un hit touche le joueur sans invulnérabilité.
@@ -261,18 +262,41 @@ func can_stand() -> bool:
 func apply_horizontal(delta: float) -> void:
 	if wall_lock_timer > 0.0:
 		return
+	var dt := real_delta(delta)
 	var direction := Input.get_axis("move_left", "move_right")
 	var target := direction * movement.max_speed
 	var rate := movement.acceleration if not is_zero_approx(direction) else movement.friction
 	if not is_on_floor():
 		rate *= movement.air_control
-	velocity.x = move_toward(velocity.x, target, rate * delta)
+	velocity.x = move_toward(velocity.x, target, rate * dt)
 	facing.face_input(direction)
 
 
 func apply_gravity(delta: float) -> void:
+	var dt := real_delta(delta)
 	var gravity := movement.gravity_fall if velocity.y > 0.0 else movement.gravity_rise
 	var terminal := movement.max_fall_speed
 	if Input.is_action_pressed("move_down") and velocity.y > 0.0:
 		terminal *= movement.fast_fall_multiplier
-	velocity.y = minf(velocity.y + gravity * delta, terminal)
+	velocity.y = minf(velocity.y + gravity * dt, terminal)
+
+
+# Delta en temps réel : compense le bullet time pour les timers du joueur.
+# Pendant un hitstop (time_scale 0), delta vaut 0 et les timers restent figés.
+func real_delta(delta: float) -> float:
+	var time_scale := Engine.time_scale
+	if time_scale > 0.0 and time_scale < 1.0:
+		return delta / time_scale
+	return delta
+
+
+# move_and_slide compensé : pendant le bullet time, le joueur garde sa
+# vitesse réelle alors que le monde tourne au ralenti.
+func move_body() -> void:
+	var time_scale := Engine.time_scale
+	if time_scale <= 0.0 or time_scale >= 1.0:
+		move_and_slide()
+		return
+	velocity /= time_scale
+	move_and_slide()
+	velocity *= time_scale
