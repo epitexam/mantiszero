@@ -11,8 +11,19 @@ var _motion_index := 0
 
 
 func enter(msg: Dictionary = {}) -> void:
-	(actor as Player).facing.locked = true
+	var player := actor as Player
+	_auto_face(player)
+	player.facing.locked = true
 	_start_attack(msg.get("data") as AttackData)
+
+
+# Priorité : input pressé > ennemi le plus proche > facing courant.
+func _auto_face(player: Player) -> void:
+	var axis := Input.get_axis("move_left", "move_right")
+	if not is_zero_approx(axis):
+		player.facing.set_direction(signi(axis))
+		return
+	player.facing.face_nearest(&"enemy", player.auto_face_range)
 
 
 func exit() -> void:

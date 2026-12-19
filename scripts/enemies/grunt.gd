@@ -18,6 +18,7 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var hitbox: Hitbox = $HitboxPivot/AttackHitbox
 @onready var health: Health = $Health
+@onready var facing: Facing = $Facing
 
 var _phase: Phase = Phase.IDLE
 var _timer := 0.0
@@ -28,7 +29,14 @@ var _player: Node2D
 func _ready() -> void:
 	hitbox.attacker = self
 	health.died.connect(queue_free)
+	facing.changed.connect(_on_facing_changed)
+	_on_facing_changed(facing.direction)
 	_base_color = visual.color
+
+
+func _on_facing_changed(direction: int) -> void:
+	visual_pivot.scale.x = direction
+	hitbox_pivot.scale.x = direction
 
 
 func _physics_process(delta: float) -> void:
@@ -71,11 +79,7 @@ func _update_facing() -> void:
 		_player = get_tree().get_first_node_in_group("player") as Node2D
 	if _player == null:
 		return
-	var direction := signi(_player.global_position.x - global_position.x)
-	if direction == 0:
-		return
-	visual_pivot.scale.x = direction
-	hitbox_pivot.scale.x = direction
+	facing.face_toward(_player.global_position.x)
 
 
 func _chase() -> void:

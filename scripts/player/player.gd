@@ -12,6 +12,7 @@ const COMBO_WINDOW := 0.5
 @export var movement: MovementData
 @export var first_attack: AttackData
 @export var abilities: MovementAbilities
+@export var auto_face_range := 120.0
 
 @onready var state_machine: StateMachine = $StateMachine
 @onready var input_buffer: InputBuffer = $InputBuffer

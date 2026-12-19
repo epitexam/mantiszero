@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/grunt.gd" id="1_grunt"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="2_hurtbox"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="3_health"]
 [ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="4_hitbox"]
 [ext_resource type="Resource" path="res://data/attacks/grunt_swipe.tres" id="5_swipe"]
+[ext_resource type="Script" path="res://scripts/components/facing.gd" id="6_facing"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(32, 64)
@@ -18,6 +19,9 @@ attack_data = ExtResource("5_swipe")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_body")
+
+[node name="Facing" type="Node" parent="."]
+script = ExtResource("6_facing")
 
 [node name="VisualPivot" type="Node2D" parent="."]
 
