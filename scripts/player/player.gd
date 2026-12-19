@@ -212,7 +212,7 @@ func set_crouched(crouched: bool) -> void:
 func can_stand() -> bool:
 	var query := PhysicsShapeQueryParameters2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(26, 60)
+	shape.size = Vector2(26, 58)
 	query.shape = shape
 	query.transform = Transform2D(0.0, global_position + Vector2(0.0, -31.0))
 	query.collision_mask = 1
