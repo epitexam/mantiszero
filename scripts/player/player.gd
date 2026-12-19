@@ -52,8 +52,8 @@ var _was_on_floor := true
 
 func _ready() -> void:
 	visual.pivot_offset = visual.size * 0.5
-	facing.changed.connect(_on_facing_changed)
-	_on_facing_changed(facing.direction)
+	facing.direction_changed.connect(_on_facing_direction_changed)
+	_on_facing_direction_changed(facing.direction)
 	attack_hitbox.attacker = self
 	health.died.connect(_on_died)
 	if abilities:
@@ -61,7 +61,7 @@ func _ready() -> void:
 		air_dashes_left = abilities.max_air_dashes
 
 
-func _on_facing_changed(direction: int) -> void:
+func _on_facing_direction_changed(direction: int) -> void:
 	# Le corps physique n'est jamais mirroré : seuls les pivots le sont.
 	visual_pivot.scale.x = direction
 	hitbox_pivot.scale.x = direction
@@ -182,7 +182,7 @@ func can_perfect_dodge() -> bool:
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
 func notify_dodged_hit(result: HitResult) -> void:
 	attack_dodged.emit(result)
-	EventBus.perfect_dodge.emit(result)
+	EventBus.perfect_dodge_performed.emit(result)
 	TimeDirector.bullet_time()
 
 
@@ -284,10 +284,7 @@ func apply_gravity(delta: float) -> void:
 # Delta en temps réel : compense le bullet time pour les timers du joueur.
 # Pendant un hitstop (time_scale 0), delta vaut 0 et les timers restent figés.
 func real_delta(delta: float) -> float:
-	var time_scale := Engine.time_scale
-	if time_scale > 0.0 and time_scale < 1.0:
-		return delta / time_scale
-	return delta
+	return TimeDirector.real_delta(delta)
 
 
 # move_and_slide compensé : pendant le bullet time, le joueur garde sa

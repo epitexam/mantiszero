@@ -9,7 +9,7 @@ var _tween: Tween
 
 
 func _ready() -> void:
-	EventBus.perfect_dodge.connect(_on_perfect_dodge)
+	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)
 
 
 func _on_perfect_dodge(_result: HitResult) -> void:

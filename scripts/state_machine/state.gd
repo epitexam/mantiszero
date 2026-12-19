@@ -4,7 +4,8 @@ extends Node
 # Classe de base de tous les états d'une StateMachine.
 # Chaque état concret redéfinit enter / exit / update / physics_update.
 
-var actor: Node
+var actor: Node2D
+# Typé Node pour éviter la dépendance cyclique State <-> StateMachine.
 var state_machine: Node
 
 

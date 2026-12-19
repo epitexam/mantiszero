@@ -44,5 +44,14 @@ func is_bullet_time() -> bool:
 	return bullet_factor < 1.0
 
 
+# Delta réel : compense le ralenti pour les systèmes du joueur.
+# Pendant un hitstop (time_scale 0), delta vaut 0 et tout reste figé.
+func real_delta(delta: float) -> float:
+	var time_scale := Engine.time_scale
+	if time_scale > 0.0 and time_scale < 1.0:
+		return delta / time_scale
+	return delta
+
+
 func _apply() -> void:
 	Engine.time_scale = _hitstop_factor * bullet_factor

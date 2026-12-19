@@ -1,4 +1,4 @@
-extends CharacterBody2D
+extends Enemy
 
 # Grunt : attaque périodique télégraphiée.
 # IDLE -> WINDUP (clignote rouge, regarde le joueur) -> ACTIVE (hitbox) -> RECOVERY.
@@ -15,48 +15,40 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @export var hint_time := 0.15
 @export var attack_data: AttackData
 
-@onready var visual: ColorRect = $VisualPivot/Visual
 @onready var alert: Label = $Alert
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var hitbox: Hitbox = $HitboxPivot/AttackHitbox
-@onready var health: Health = $Health
 @onready var facing: Facing = $Facing
 
 var _phase: Phase = Phase.IDLE
 var _timer := 0.0
-var _base_color := Color.WHITE
 var _player: Node2D
 
 
 func _ready() -> void:
+	super()
 	hitbox.attacker = self
-	health.died.connect(queue_free)
-	facing.changed.connect(_on_facing_changed)
-	_on_facing_changed(facing.direction)
+	facing.direction_changed.connect(_on_facing_direction_changed)
+	_on_facing_direction_changed(facing.direction)
 	TimeDirector.changed.connect(_on_time_director_changed)
-	_base_color = visual.color
 
 
 func _on_time_director_changed(active: bool) -> void:
 	visual.modulate = Color(0.6, 0.7, 1.0) if active else Color.WHITE
 
 
-func _on_facing_changed(direction: int) -> void:
+func _on_facing_direction_changed(direction: int) -> void:
 	visual_pivot.scale.x = direction
 	hitbox_pivot.scale.x = direction
 
 
 func _physics_process(delta: float) -> void:
-	var time_scale := Engine.time_scale
-	velocity.y += 980.0 * delta
-	velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
-	move_and_slide()
-
 	_timer += delta
+	var chasing := false
 	match _phase:
 		Phase.IDLE:
-			_chase()
+			chasing = _chase()
 			if _timer >= attack_period and _player_in_range():
 				_set_phase(Phase.WINDUP)
 		Phase.WINDUP:
@@ -71,6 +63,11 @@ func _physics_process(delta: float) -> void:
 		Phase.RECOVERY:
 			if _timer >= recovery_time:
 				_set_phase(Phase.IDLE)
+
+	if not chasing:
+		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+	apply_gravity(delta)
+	move_and_slide()
 
 
 func _set_phase(phase: Phase) -> void:
@@ -106,13 +103,15 @@ func _update_facing() -> void:
 	facing.face_toward(_player.global_position.x)
 
 
-func _chase() -> void:
+func _chase() -> bool:
 	_update_facing()
 	if _player == null:
-		return
+		return false
 	var diff := _player.global_position.x - global_position.x
 	if absf(diff) > attack_range and _has_floor_ahead(signi(diff)):
 		velocity.x = signi(diff) * chase_speed
+		return true
+	return false
 
 
 func _player_in_range() -> bool:
@@ -128,11 +127,3 @@ func _has_floor_ahead(direction: int) -> bool:
 	query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
 	query.collision_mask = 1
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
-
-
-func take_hit(result: HitResult) -> void:
-	var frame := result.hit_frame
-	health.damage(frame.damage if frame else 1)
-	visual.color = Color.WHITE
-	var tween := create_tween()
-	tween.tween_property(visual, "color", _base_color, 0.12)

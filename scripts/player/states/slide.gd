@@ -19,7 +19,7 @@ func exit() -> void:
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
-	_timer -= delta
+	_timer -= player.real_delta(delta)
 	player.apply_gravity(delta)
 	player.velocity.x = player.facing.direction * player.movement.slide_speed
 	player.move_body()

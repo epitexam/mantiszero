@@ -2,18 +2,17 @@ class_name Facing
 extends Node
 
 # Direction du regard d'une entité, séparée de la présentation.
-# Le mirroring visuel/hitbox est fait par le propriétaire via le signal changed.
-# set_direction() ignore le verrou (règles système : dash, wall jump) ;
-# face_input() et face_toward() le respectent (attaque en cours...).
+# Le mirroring visuel/hitbox est fait par le propriétaire via le signal
+# direction_changed. set_direction() ignore le verrou (règles système :
+# dash, wall jump) ; face_input() et face_toward() le respectent.
 
-signal changed(direction: int)
+signal direction_changed(direction: int)
 
-const LEFT := -1
-const RIGHT := 1
+enum Direction { LEFT = -1, RIGHT = 1 }
 
 @export var locked := false
 
-var direction := RIGHT
+var direction: Direction = Direction.RIGHT
 
 
 func set_direction(value: int) -> void:
@@ -21,7 +20,7 @@ func set_direction(value: int) -> void:
 	if value == 0 or value == direction:
 		return
 	direction = value
-	changed.emit(direction)
+	direction_changed.emit(direction)
 
 
 func face_input(axis: float) -> void:

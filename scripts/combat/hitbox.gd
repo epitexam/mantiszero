@@ -9,6 +9,13 @@ extends Node2D
 
 signal hit_landed(result: HitResult)
 
+## Emplacement du pool : une Area2D avec son AABB et le segment en cours.
+class Slot:
+	var area: Area2D
+	var shape_node: CollisionShape2D
+	var shape: RectangleShape2D
+	var frame: HitboxFrame
+
 @export var attacker: Node
 @export var collision_layer_bits := 0
 @export var collision_mask_bits := 0
@@ -20,8 +27,8 @@ var _data: AttackData
 var _elapsed_frames := 0.0
 var _end_frame := 0
 var _playing := false
-var _hits: Dictionary = {}
-var _slots: Array[Dictionary] = []
+var _hits: Dictionary[String, bool] = {}
+var _slots: Array[Slot] = []
 
 
 func _ready() -> void:
@@ -29,18 +36,19 @@ func _ready() -> void:
 		_slots.append(_create_slot())
 
 
-func _create_slot() -> Dictionary:
-	var area := Area2D.new()
-	area.collision_layer = collision_layer_bits
-	area.collision_mask = collision_mask_bits
-	area.monitoring = false
-	area.monitorable = false
-	var shape_node := CollisionShape2D.new()
-	var shape := RectangleShape2D.new()
-	shape_node.shape = shape
-	area.add_child(shape_node)
-	add_child(area)
-	return {"area": area, "shape_node": shape_node, "shape": shape, "frame": null}
+func _create_slot() -> Slot:
+	var slot := Slot.new()
+	slot.area = Area2D.new()
+	slot.area.collision_layer = collision_layer_bits
+	slot.area.collision_mask = collision_mask_bits
+	slot.area.monitoring = false
+	slot.area.monitorable = false
+	slot.shape_node = CollisionShape2D.new()
+	slot.shape = RectangleShape2D.new()
+	slot.shape_node.shape = slot.shape
+	slot.area.add_child(slot.shape_node)
+	add_child(slot.area)
+	return slot
 
 
 func play(data: AttackData) -> void:
@@ -94,48 +102,44 @@ func _update_slots(active: Array[HitboxFrame]) -> void:
 	for frame in active:
 		if _slot_for(frame) != null:
 			continue
-		var free_index := _free_slot_index()
-		if free_index >= 0:
-			_set_slot_frame(_slots[free_index], frame)
+		var free := _free_slot()
+		if free != null:
+			_set_slot_frame(free, frame)
 
 
-func _slot_for(frame: HitboxFrame) -> Variant:
+func _slot_for(frame: HitboxFrame) -> Slot:
 	for slot in _slots:
 		if slot.frame == frame:
 			return slot
 	return null
 
 
-func _free_slot_index() -> int:
-	for i in _slots.size():
-		if _slots[i].frame == null:
-			return i
-	return -1
+func _free_slot() -> Slot:
+	for slot in _slots:
+		if slot.frame == null:
+			return slot
+	return null
 
 
-func _set_slot_frame(slot: Dictionary, frame: HitboxFrame) -> void:
+func _set_slot_frame(slot: Slot, frame: HitboxFrame) -> void:
 	slot.frame = frame
-	var area: Area2D = slot.area
 	if frame == null:
-		area.set_deferred("monitoring", false)
+		slot.area.set_deferred("monitoring", false)
 		queue_redraw()
 		return
-	var shape: RectangleShape2D = slot.shape
-	shape.size = frame.rect.size
-	(slot.shape_node as CollisionShape2D).position = frame.rect.position + frame.rect.size * 0.5
-	area.set_deferred("monitoring", true)
+	slot.shape.size = frame.rect.size
+	slot.shape_node.position = frame.rect.position + frame.rect.size * 0.5
+	slot.area.set_deferred("monitoring", true)
 	queue_redraw()
 
 
 func _scan() -> void:
 	for slot in _slots:
-		var frame: HitboxFrame = slot.frame
-		var area: Area2D = slot.area
-		if frame == null or not area.monitoring:
+		if slot.frame == null or not slot.area.monitoring:
 			continue
-		for overlapping in area.get_overlapping_areas():
+		for overlapping in slot.area.get_overlapping_areas():
 			if overlapping is Hurtbox:
-				_try_hit(overlapping as Hurtbox, frame)
+				_try_hit(overlapping as Hurtbox, slot.frame)
 
 
 func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
@@ -147,10 +151,8 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 		return
 	_hits[key] = true
 
-	var result := HitResult.new(attacker, defender, _data)
+	var result := HitResult.new(attacker, defender)
 	result.hit_frame = frame
-	result.hit_position = hurtbox.global_position
-	result.attack_instance_id = attack_instance_id
 	var dx: float = hurtbox.global_position.x - global_position.x
 	result.direction = signi(dx) if not is_zero_approx(dx) else 1
 
@@ -162,6 +164,5 @@ func _draw() -> void:
 	if not OS.is_debug_build():
 		return
 	for slot in _slots:
-		var frame: HitboxFrame = slot.frame
-		if frame != null:
-			draw_rect(frame.rect, Color(1, 0.2, 0.2, 0.9), false, 1.0)
+		if slot.frame != null:
+			draw_rect(slot.frame.rect, Color(1, 0.2, 0.2, 0.9), false, 1.0)

@@ -3,24 +3,29 @@ extends Node
 
 # Machine à états générique : chaque enfant de type State est un état possible.
 # Réutilisable pour le joueur, les ennemis, les boss et le flow du jeu.
+# Les clés sont normalisées en snake_case ("WallSlide" -> "wall_slide").
 
 @export var initial_state_name: StringName = &"idle"
 
 var current_state: State
-var states: Dictionary = {}
+var states: Dictionary[StringName, State] = {}
 
 
 func _ready() -> void:
 	for child in get_children():
 		if child is State:
-			states[String(child.name).to_snake_case().to_lower()] = child
-			child.actor = owner
+			states[_key(child.name)] = child
+			child.actor = owner as Node2D
 			child.state_machine = self
-	current_state = states.get(String(initial_state_name).to_lower())
+	current_state = states.get(_key(initial_state_name))
 	if current_state == null and not states.is_empty():
 		current_state = states.values()[0]
 	if current_state:
 		current_state.enter()
+
+
+func _key(state_name: StringName) -> StringName:
+	return StringName(String(state_name).to_snake_case().to_lower())
 
 
 func _process(delta: float) -> void:
@@ -34,7 +39,7 @@ func _physics_process(delta: float) -> void:
 
 
 func transition_to(state_name: StringName, msg: Dictionary = {}) -> void:
-	var next: State = states.get(String(state_name).to_snake_case().to_lower())
+	var next: State = states.get(_key(state_name))
 	if next == null:
 		push_warning("StateMachine : état inconnu '%s'" % state_name)
 		return

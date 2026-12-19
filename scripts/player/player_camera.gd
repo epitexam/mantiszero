@@ -26,7 +26,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(_on_window_size_changed)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if player == null or _cinematic:
 		return
 	var target := player.facing.direction * look_ahead

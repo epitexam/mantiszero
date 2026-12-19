@@ -4,19 +4,21 @@ extends Node
 # File d'inputs horodatée : un input pressé juste avant la fin d'un état
 # (recovery, atterrissage...) reste disponible pendant BUFFER_TIME secondes.
 # C'est ce qui évite les contrôles « collants » du hack'n'slash.
+# Tourne en temps réel pendant le bullet time (politique du projet).
 
 const BUFFER_TIME := 0.2
 const ACTIONS: Array[StringName] = [&"jump", &"attack", &"dash", &"dodge"]
 
-var _timers: Dictionary = {}
+var _timers: Dictionary[StringName, float] = {}
 
 
 func _physics_process(delta: float) -> void:
 	for action in ACTIONS:
 		if Input.is_action_just_pressed(action):
 			_timers[action] = BUFFER_TIME
+	var dt := TimeDirector.real_delta(delta)
 	for action in _timers.keys():
-		_timers[action] -= delta
+		_timers[action] -= dt
 		if _timers[action] <= 0.0:
 			_timers.erase(action)
 

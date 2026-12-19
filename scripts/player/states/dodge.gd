@@ -30,7 +30,7 @@ func physics_update(delta: float) -> void:
 		_ghost_timer = 0.03
 		player.spawn_afterimage(Color(0.8, 0.6, 1.0, 0.5))
 
-	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * 0.6 * delta)
+	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * 0.6 * player.real_delta(delta))
 	player.velocity.y = 0.0
 	player.move_body()
 
