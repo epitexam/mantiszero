@@ -25,13 +25,13 @@ func enter(_msg: Dictionary = {}) -> void:
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
-	_timer -= player.real_delta(delta)
+	_timer -= TimeDirector.real_delta(delta)
 	_ghost_timer -= delta
 	if _ghost_timer <= 0.0 and player.invulnerability.is_invulnerable():
 		_ghost_timer = 0.03
 		player.fx.spawn_afterimage(Color(0.8, 0.6, 1.0, 0.5))
 
-	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * 0.6 * player.real_delta(delta))
+	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * 0.6 * TimeDirector.real_delta(delta))
 	player.velocity.y = 0.0
 	player.body_movement.move()
 

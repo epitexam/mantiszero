@@ -60,7 +60,7 @@ func _apply_motion_frames(player: Player) -> void:
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
-	_elapsed += player.real_delta(delta)
+	_elapsed += TimeDirector.real_delta(delta)
 	_apply_motion_frames(player)
 	player.body_movement.apply_gravity(delta)
 	player.apply_horizontal(delta)

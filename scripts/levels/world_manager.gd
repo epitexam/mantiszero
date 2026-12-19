@@ -228,5 +228,7 @@ func _fade(target_alpha: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(fade_rect, "modulate:a", target_alpha, fade_duration)
 	await tween.finished
+	if not is_inside_tree():
+		return
 	if target_alpha <= 0.0:
 		fade_rect.visible = false

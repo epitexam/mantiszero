@@ -31,6 +31,7 @@ var _playing := false
 var _hits: Dictionary[int, Dictionary] = {}
 var _slots: Array[Slot] = []
 var _active: Array[HitboxFrame] = []
+var _overflow_warned := false
 
 
 func _ready() -> void:
@@ -61,6 +62,7 @@ func play(data: AttackData) -> void:
 	_elapsed_frames = 0.0
 	_hits.clear()
 	_active.clear()
+	_overflow_warned = false
 	_end_frame = 0
 	for entry in data.hitbox_frames:
 		var frame := entry as HitboxFrame
@@ -101,6 +103,9 @@ func _collect_active(index: int) -> void:
 
 # Un slot par segment actif, par index (O(n), ordre stable des frames).
 func _update_slots() -> void:
+	if _active.size() > _slots.size() and not _overflow_warned:
+		_overflow_warned = true
+		push_warning("Hitbox : %d segments simultanés pour %d slots" % [_active.size(), _slots.size()])
 	for i in _slots.size():
 		var frame: HitboxFrame = _active[i] if i < _active.size() else null
 		if _slots[i].frame != frame:

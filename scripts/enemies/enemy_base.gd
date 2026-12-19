@@ -22,13 +22,22 @@ var _gravity := float(ProjectSettings.get_setting("physics/2d/default_gravity", 
 func _ready() -> void:
 	_base_color = visual.color
 	health.died.connect(_on_died)
+	# Déjà tué lors d'une visite précédente : on disparaît proprement.
+	# Convention : les sous-classes vérifient is_queued_for_deletion()
+	# après super() dans leur _ready.
 	if Persistent.has(persistence_id, "dead", find_room()):
-		queue_free()
+		_despawn()
+
+
+func _despawn() -> void:
+	visible = false
+	set_physics_process(false)
+	queue_free()
 
 
 func _on_died() -> void:
 	Persistent.set_value(persistence_id, "dead", find_room())
-	queue_free()
+	_despawn()
 
 
 func find_room() -> Room:

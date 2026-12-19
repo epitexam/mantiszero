@@ -66,7 +66,7 @@ func _on_facing_direction_changed(direction: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var dt := real_delta(delta)
+	var dt := TimeDirector.real_delta(delta)
 	if is_on_floor():
 		coyote_timer = movement.coyote_time
 		wall_jump_side = 0
@@ -208,9 +208,3 @@ func apply_horizontal(delta: float) -> void:
 	var direction := Input.get_axis(&"move_left", &"move_right")
 	body_movement.accelerate(delta, direction)
 	facing.face_input(direction)
-
-
-# Delta en temps réel : compense le bullet time pour les timers du joueur.
-# Pendant un hitstop (time_scale 0), delta vaut 0 et les timers restent figés.
-func real_delta(delta: float) -> float:
-	return TimeDirector.real_delta(delta)

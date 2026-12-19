@@ -18,9 +18,9 @@ func enter(msg: Dictionary = {}) -> void:
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
-	_timer -= player.real_delta(delta)
+	_timer -= TimeDirector.real_delta(delta)
 	player.body_movement.apply_gravity(delta)
-	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * player.real_delta(delta))
+	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * TimeDirector.real_delta(delta))
 	player.body_movement.move()
 
 	if _timer <= 0.0:

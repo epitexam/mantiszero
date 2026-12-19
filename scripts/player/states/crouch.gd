@@ -17,7 +17,7 @@ func physics_update(delta: float) -> void:
 
 	var direction := Input.get_axis(&"move_left", &"move_right")
 	player.velocity.x = move_toward(
-		player.velocity.x, direction * player.movement.crawl_speed, player.movement.friction * player.real_delta(delta))
+		player.velocity.x, direction * player.movement.crawl_speed, player.movement.friction * TimeDirector.real_delta(delta))
 	if not is_zero_approx(direction):
 		player.facing.face_input(direction)
 
