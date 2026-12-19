@@ -8,10 +8,14 @@ extends Node2D
 # de nœud - les exports de nœuds en NodePath ne se résolvent pas de façon
 # fiable à l'instanciation).
 
-signal exit_requested(direction: RoomExit.Direction)
+signal exit_requested(exit: RoomExit)
 
 @export var camera_bounds := Rect2(0, 0, 1280, 720)
 @export var camera_profile: CameraProfile
+
+## Cellule de la grille occupée par cette salle (renseignée par le WorldManager
+## AVANT add_child, pour que les enfants la lisent dans leur _ready).
+var cell := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -23,8 +27,13 @@ func _ready() -> void:
 			child.exit_requested.connect(_on_exit_requested)
 
 
-func _on_exit_requested(direction: RoomExit.Direction) -> void:
-	exit_requested.emit(direction)
+func _on_exit_requested(exit: RoomExit) -> void:
+	exit_requested.emit(exit)
+
+
+# Clé stable d'une entité persistante de cette salle.
+func persistence_key(id: String, suffix: String) -> String:
+	return "%s/(%d,%d)/%s/%s" % [GameState.level_id, cell.x, cell.y, id, suffix]
 
 
 # Côté de la salle où le joueur apparaît (RoomExit.Direction).

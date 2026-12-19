@@ -71,6 +71,18 @@ direction = 0
 position = Vector2(12, 576)
 shape = SubResource("RectangleShape2D_exit_h")
 
+[node name="Exit_To_Level2" type="Area2D" parent="Exits"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("2_exit")
+direction = 1
+target_level = "level_02"
+target_cell = Vector2i(0, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Exits/Exit_To_Level2"]
+position = Vector2(1000, 620)
+shape = SubResource("RectangleShape2D_exit_h")
+
 [node name="Label" type="Label" parent="."]
 offset_left = 16.0
 offset_top = 12.0

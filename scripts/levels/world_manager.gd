@@ -1,12 +1,11 @@
 extends Node2D
 
-# LevelManager : charge une salle à la fois depuis une grille logique
-# Dictionary[Vector2i, PackedScene]. Le joueur est persistant, les salles
-# sont jetables. Les transitions passent par un fade et un verrou d'input.
-# Le facing du joueur est orienté vers l'intérieur de la salle à l'arrivée.
+# WorldManager : orchestre plusieurs niveaux (LevelData) et charge une salle
+# à la fois depuis leur grille Dictionary[Vector2i, PackedScene].
+# Le joueur est persistant, les salles jetables, l'état vit dans GameState.
 
-@export var rooms: Dictionary = {}
-@export var start_cell := Vector2i.ZERO
+@export var levels: Dictionary = {}      # id (String) -> LevelData
+@export var start_level := "level_01"
 @export var fade_duration := 0.15
 
 @onready var room_container: Node2D = $RoomContainer
@@ -14,6 +13,7 @@ extends Node2D
 @onready var player_camera: PlayerCamera = $Player/Camera2D
 @onready var fade_rect: ColorRect = $UI/FadeRect
 
+var current_level: LevelData
 var current_cell := Vector2i.ZERO
 var current_room: Room
 
@@ -24,7 +24,8 @@ var _last_spawn := Vector2.ZERO
 func _ready() -> void:
 	get_window().min_size = Vector2i(640, 360)
 	fade_rect.modulate.a = 1.0
-	await _load_room(start_cell, -1)
+	var level := levels.get(start_level) as LevelData
+	await travel_to(start_level, level.start_cell if level else Vector2i.ZERO)
 
 
 func _physics_process(_delta: float) -> void:
@@ -54,55 +55,69 @@ func _opposite(direction: RoomExit.Direction) -> RoomExit.Direction:
 	return direction
 
 
-func _on_exit_requested(direction: RoomExit.Direction) -> void:
+func _on_exit_requested(exit: RoomExit) -> void:
+	if _transitioning or exit == null:
+		return
+	if exit.target_level != "":
+		travel_to(exit.target_level, exit.target_cell, _opposite(exit.direction))
+		return
+	var target := current_cell + _offset_for(exit.direction)
+	if current_level and current_level.rooms.has(target):
+		travel_to(GameState.level_id, target, _opposite(exit.direction))
+
+
+# Change de niveau et/ou de salle avec fondu. arrival_side = côté d'arrivée
+# dans la salle cible (-1 = point de départ de la salle).
+func travel_to(level_id: String, cell: Vector2i, arrival_side := -1) -> void:
 	if _transitioning:
 		return
-	var target := current_cell + _offset_for(direction)
-	if not rooms.has(target):
-		return
-	_load_room(target, _opposite(direction))
-
-
-func _load_room(cell: Vector2i, arrival_side: int) -> void:
 	_transitioning = true
 	_set_player_locked(true)
-
 	await _fade(1.0)
 
 	if is_instance_valid(current_room):
 		current_room.queue_free()
 		current_room = null
 
-	if not rooms.has(cell):
-		push_error("LevelManager : aucune salle en %s" % cell)
+	var level := levels.get(level_id) as LevelData
+	if level == null or not level.rooms.has(cell):
+		push_error("WorldManager : salle introuvable %s %s" % [level_id, cell])
 		_transitioning = false
 		_set_player_locked(false)
 		await _fade(0.0)
 		return
 
-	var scene := rooms[cell] as PackedScene
-	current_room = scene.instantiate() as Room
-	room_container.add_child(current_room)
+	current_level = level
+	GameState.level_id = level_id
+	GameState.room_cell = cell
+	_load_room(cell, arrival_side)
+
+	await get_tree().process_frame
+	_set_player_locked(false)
+	await _fade(0.0)
+	_transitioning = false
+
+
+func _load_room(cell: Vector2i, arrival_side: int) -> void:
+	var scene := current_level.rooms[cell] as PackedScene
+	var room := scene.instantiate() as Room
+	room.cell = cell
+	room_container.add_child(room)
+	current_room = room
 	current_cell = cell
-	current_room.exit_requested.connect(_on_exit_requested)
+	room.exit_requested.connect(_on_exit_requested)
 
 	var spawn: Marker2D = (
-		current_room.get_start_marker() if arrival_side == -1
-		else current_room.get_entry(arrival_side))
-	_last_spawn = spawn.global_position if spawn else current_room.global_position
+		room.get_start_marker() if arrival_side == -1
+		else room.get_entry(arrival_side))
+	_last_spawn = spawn.global_position if spawn else room.global_position
 	player.global_position = _last_spawn
 	player.velocity = Vector2.ZERO
 	# Le Facing est horizontal : on ne l'oriente que pour les arrivées latérales.
 	if arrival_side == RoomExit.Direction.LEFT or arrival_side == RoomExit.Direction.RIGHT:
 		player.facing.set_direction(-arrival_side)
 
-	_apply_camera(current_room)
-
-	await get_tree().process_frame
-	_set_player_locked(false)
-
-	await _fade(0.0)
-	_transitioning = false
+	_apply_camera(room)
 
 
 func _apply_camera(room: Room) -> void:

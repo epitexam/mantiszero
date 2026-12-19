@@ -181,6 +181,37 @@ func _run() -> void:
 	await _wait(60)
 	_check("Transition horizontale -> (1,0)", level.current_cell == Vector2i(1, 0))
 
+	# --- Persistance des ennemis
+	var game_state := root.get_node("GameState")
+	game_state.reset()
+	var room_grunt: Node = level.current_room.get_node_or_null("Grunt")
+	_check("grunt présent dans (1,0)", room_grunt != null)
+	if room_grunt:
+		room_grunt.get_node("Health").damage(999)
+	await _wait(5)
+	level.travel_to("level_01", Vector2i(0, 0))
+	await _wait(60)
+	level.travel_to("level_01", Vector2i(1, 0))
+	await _wait(60)
+	_check("grunt tué ne réapparaît pas", level.current_room.get_node_or_null("Grunt") == null)
+
+	# --- Sauvegarde / chargement
+	var saved_key := "level_01/(1,0)/grunt_1/dead"
+	game_state.save_to("user://test_save.json")
+	var had_flag: bool = game_state.has_flag(saved_key)
+	game_state.flags.clear()
+	var loaded: bool = game_state.load_from("user://test_save.json")
+	_check("save/load conserve les flags", loaded and had_flag and game_state.has_flag(saved_key))
+	DirAccess.remove_absolute("user://test_save.json")
+
+	# --- Changement de niveau
+	level.travel_to("level_02", Vector2i(0, 0))
+	await _wait(60)
+	_check("Changement de niveau -> level_02", game_state.level_id == "level_02")
+	level.travel_to("level_01", Vector2i(0, 0))
+	await _wait(60)
+	_check("Retour -> level_01", game_state.level_id == "level_01")
+
 	print("=======================")
 	if _failures == 0:
 		print("TOUS LES TESTS PASSENT")

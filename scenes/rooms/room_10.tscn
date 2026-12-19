@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/room.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/levels/room_exit.gd" id="2_exit"]
 [ext_resource type="Resource" path="res://data/camera/camera_default.tres" id="3_camera"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/grunt.tscn" id="4_grunt"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(1280, 64)
@@ -91,3 +92,7 @@ offset_right = 300.0
 offset_bottom = 40.0
 theme_override_font_sizes/font_size = 20
 text = "Salle (1, 0)"
+
+[node name="Grunt" parent="." instance=ExtResource("4_grunt")]
+position = Vector2(900, 656)
+persistence_id = "grunt_1"

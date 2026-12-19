@@ -1,33 +1,17 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=7 format=3]
 
-[ext_resource type="Script" path="res://scripts/levels/level_manager.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/levels/world_manager.gd" id="1_world"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_00.tscn" id="4_room_00"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_10.tscn" id="5_room_10"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_20.tscn" id="6_room_20"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_30.tscn" id="7_room_30"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_01.tscn" id="8_room_01"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_21.tscn" id="9_room_21"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_31.tscn" id="10_room_31"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_02.tscn" id="11_room_02"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_12.tscn" id="12_room_12"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/room_32.tscn" id="13_room_32"]
-[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="14_debug_overlay"]
+[ext_resource type="Resource" path="res://data/levels/level_01.tres" id="4_level_01"]
+[ext_resource type="Resource" path="res://data/levels/level_02.tres" id="5_level_02"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="6_debug_overlay"]
 
 [node name="Level" type="Node2D"]
-script = ExtResource("1_level")
-rooms = {
-Vector2i(0, 0): ExtResource("4_room_00"),
-Vector2i(1, 0): ExtResource("5_room_10"),
-Vector2i(2, 0): ExtResource("6_room_20"),
-Vector2i(3, 0): ExtResource("7_room_30"),
-Vector2i(0, 1): ExtResource("8_room_01"),
-Vector2i(2, 1): ExtResource("9_room_21"),
-Vector2i(3, 1): ExtResource("10_room_31"),
-Vector2i(0, 2): ExtResource("11_room_02"),
-Vector2i(1, 2): ExtResource("12_room_12"),
-Vector2i(3, 2): ExtResource("13_room_32")
+script = ExtResource("1_world")
+levels = {
+"level_01": ExtResource("4_level_01"),
+"level_02": ExtResource("5_level_02")
 }
 
 [node name="RoomContainer" type="Node2D" parent="."]
@@ -46,4 +30,4 @@ color = Color(0, 0, 0, 1)
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 
-[node name="DebugOverlay" parent="." instance=ExtResource("14_debug_overlay")]
+[node name="DebugOverlay" parent="." instance=ExtResource("6_debug_overlay")]

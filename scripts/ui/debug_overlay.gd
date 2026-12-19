@@ -43,6 +43,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_F5:
+			GameState.save_to()
+			return
+		if event.physical_keycode == KEY_F9:
+			if GameState.load_from():
+				var world := get_tree().current_scene
+				if world and world.has_method("travel_to"):
+					world.travel_to(GameState.level_id, GameState.room_cell)
+			return
 		var index: int = event.physical_keycode - KEY_1
 		if index >= 0 and index < camera_profiles.size():
 			_apply_profile(index)
