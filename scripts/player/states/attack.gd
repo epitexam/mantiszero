@@ -2,10 +2,12 @@ extends State
 
 # Attaque de base. La chaîne de combo vit dans AttackData.next_attack et
 # survit aux cancel dash/dodge (dodge offset).
-# La timeline de hitbox (HitboxFrame) est jouée par AttackHitbox.
+# La timeline de hitbox (HitboxFrame) est jouée par AttackHitbox, et la
+# timeline de mouvement (MotionFrame) est appliquée ici.
 
 var _data: AttackData
 var _elapsed := 0.0
+var _motion_index := 0
 
 
 func enter(msg: Dictionary = {}) -> void:
@@ -23,15 +25,32 @@ func _start_attack(data: AttackData) -> void:
 	var player := actor as Player
 	_data = data if data != null else player.first_attack
 	_elapsed = 0.0
+	_motion_index = 0
 	player.register_attack(_data)
 	player.punch_visual()
 	player.velocity.x *= 0.4
 	player.attack_hitbox.play(_data)
 
 
+func _apply_motion_frames(player: Player) -> void:
+	var frames := _data.motion_frames
+	while _motion_index < frames.size():
+		var motion := frames[_motion_index] as MotionFrame
+		if motion == null or _elapsed * 60.0 < motion.frame:
+			return
+		var impulse := motion.velocity
+		impulse.x *= player.facing.direction
+		if motion.replace:
+			player.velocity = impulse
+		else:
+			player.velocity += impulse
+		_motion_index += 1
+
+
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_elapsed += delta
+	_apply_motion_frames(player)
 	player.apply_gravity(delta)
 	player.apply_horizontal(delta)
 	player.move_and_slide()

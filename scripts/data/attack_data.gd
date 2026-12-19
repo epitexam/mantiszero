@@ -26,3 +26,7 @@ extends Resource
 @export_group("Hitbox")
 ## Segments de hitbox (HitboxFrame), indexés en frames à 60 fps.
 @export var hitbox_frames: Array = []
+
+@export_group("Mouvement")
+## Impulsions de mouvement de l'attaquant (MotionFrame), en frames à 60 fps.
+@export var motion_frames: Array = []

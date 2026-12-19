@@ -1,18 +1,60 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1_attack_data"]
 [ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2_hitbox_frame"]
+[ext_resource type="Script" path="res://scripts/data/motion_frame.gd" id="3_motion_frame"]
 
 [sub_resource type="Resource" id="Resource_hit_1"]
 script = ExtResource("2_hitbox_frame")
+frame_start = 3
+frame_end = 5
+rect = Rect2(2, -34, 30, 22)
+damage = 6
+hitstun = 0.15
+knockback = Vector2(10, -5)
+hitstop = 0.04
+
+[sub_resource type="Resource" id="Resource_hit_2"]
+script = ExtResource("2_hitbox_frame")
 frame_start = 6
-frame_end = 12
-damage = 18
-knockback = Vector2(220, -260)
+frame_end = 9
+rect = Rect2(-6, -70, 36, 40)
+damage = 10
+hitstun = 0.35
+knockback = Vector2(60, -200)
+hitstop = 0.05
+hit_group = 1
+
+[sub_resource type="Resource" id="Resource_hit_3"]
+script = ExtResource("2_hitbox_frame")
+frame_start = 10
+frame_end = 14
+rect = Rect2(-10, -88, 40, 44)
+damage = 12
+hitstun = 0.5
+knockback = Vector2(100, -420)
+hitstop = 0.07
+hit_group = 2
+
+[sub_resource type="Resource" id="Resource_motion_1"]
+script = ExtResource("3_motion_frame")
+frame = 3
+velocity = Vector2(120, 0)
+
+[sub_resource type="Resource" id="Resource_motion_2"]
+script = ExtResource("3_motion_frame")
+frame = 6
+velocity = Vector2(0, -320)
+
+[sub_resource type="Resource" id="Resource_motion_3"]
+script = ExtResource("3_motion_frame")
+frame = 10
+velocity = Vector2(0, -140)
 
 [resource]
 script = ExtResource("1_attack_data")
-display_name = "Attaque 3"
+display_name = "Attaque 3 (uppercut)"
 duration = 0.4
 cancel_window = 0.2
-hitbox_frames = [SubResource("Resource_hit_1")]
+hitbox_frames = [SubResource("Resource_hit_1"), SubResource("Resource_hit_2"), SubResource("Resource_hit_3")]
+motion_frames = [SubResource("Resource_motion_1"), SubResource("Resource_motion_2"), SubResource("Resource_motion_3")]
