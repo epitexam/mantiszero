@@ -19,8 +19,8 @@ extends Resource
 @export var coyote_time := 0.1
 
 @export_group("Dash (mobilité)")
-@export var dash_speed := 600.0
-@export var dash_duration := 0.12
+@export var dash_speed := 500.0
+@export var dash_duration := 0.1
 @export var dash_cooldown := 0.35
 
 @export_group("Dodge (défensif)")

@@ -24,7 +24,7 @@ func enter(_msg: Dictionary = {}) -> void:
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
-	_timer -= delta
+	_timer -= player.real_delta(delta)
 	_ghost_timer -= delta
 	if _ghost_timer <= 0.0 and player.is_invulnerable():
 		_ghost_timer = 0.03
