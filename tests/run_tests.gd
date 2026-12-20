@@ -301,6 +301,15 @@ func _test_ui_services() -> void:
 		not router.is_blocking()
 		and router._menu_layer.process_mode == Node.PROCESS_MODE_ALWAYS)
 
+	# N05 : DEPLOY demande confirmation avant de lancer le niveau.
+	router._on_screen_action(MenuActions.GAME_DEPLOY,
+		{"level_id": "level_01", "cell": Vector2i.ZERO})
+	await _wait(2)
+	_check("déploiement : confirmation demandée", router._confirm.visible)
+	(router._confirm.get_node("%Cancel") as Button).pressed.emit()
+	await _wait(2)
+	_check("déploiement annulé : aucun chargement", not router.is_blocking())
+
 	# Theme : variations canoniques présentes.
 	var theme := load("res://theme/mantiszero_theme.tres") as Theme
 	_check("Theme chargé", theme != null)

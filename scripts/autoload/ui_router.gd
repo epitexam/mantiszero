@@ -412,7 +412,7 @@ func _on_screen_action(action: StringName, payload: Variant) -> void:
 		MenuActions.GAME_REPLAY:
 			replay_sector()
 		MenuActions.GAME_DEPLOY:
-			_deploy_from_payload(payload)
+			_request_deploy(payload)
 		MenuActions.GAME_QUIT:
 			request_quit()
 		MenuActions.CONTINUE:
@@ -429,6 +429,19 @@ func _on_screen_action(action: StringName, payload: Variant) -> void:
 			toast(tr("SETTINGS RESET"))
 		_:
 			push_warning("UIRouter : action inconnue %s" % action)
+
+
+func _request_deploy(payload: Variant) -> void:
+	if not payload is Dictionary:
+		return
+	var data := payload as Dictionary
+	var level_id := str(data.get("level_id", "level_01"))
+	var catalog := load(CATALOG_PATH) as LevelCatalog
+	var level := catalog.get_level(level_id) if catalog != null else null
+	var label := level.display_name if level != null else level_id.to_upper()
+	confirm(tr("DEPLOY TO SECTOR"),
+			tr("%s // CONFIRM DEPLOYMENT") % label,
+			_deploy_from_payload.bind(payload))
 
 
 func _deploy_from_payload(payload: Variant) -> void:
