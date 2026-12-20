@@ -37,10 +37,25 @@ func _initialize() -> void:
 			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
 	_button(theme, &"ToggleCell", mono, UiTokens.FONT_LABEL_SM,
 			UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE, UiTokens.ON_SURFACE_VARIANT)
+	_button(theme, &"ToggleCellActive", mono, UiTokens.FONT_LABEL_SM,
+			UiTokens.PRIMARY, UiTokens.PRIMARY, UiTokens.ON_PRIMARY)
 	_button(theme, &"SegmentCell", mono, UiTokens.FONT_LABEL_SM,
 			UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE, UiTokens.ON_SURFACE_VARIANT)
+	_button(theme, &"SegmentCellActive", mono, UiTokens.FONT_LABEL_SM,
+			UiTokens.PRIMARY, UiTokens.PRIMARY, UiTokens.ON_PRIMARY)
 	_button(theme, &"SectorCard", grotesk, UiTokens.FONT_BODY,
 			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
+
+	# --- Panneaux utilitaires ---
+	theme.set_type_variation(&"Rule", &"Panel")
+	theme.set_stylebox(&"panel", &"Rule",
+			_style(UiTokens.OUTLINE_VARIANT, UiTokens.OUTLINE_VARIANT, 0, 0, 0))
+	theme.set_type_variation(&"MeterSegment", &"Panel")
+	theme.set_stylebox(&"panel", &"MeterSegment",
+			_style(UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE_VARIANT, 1, 0, 0))
+	theme.set_type_variation(&"MeterSegmentActive", &"Panel")
+	theme.set_stylebox(&"panel", &"MeterSegmentActive",
+			_style(UiTokens.PRIMARY, UiTokens.ON_SURFACE, 1, 0, 0))
 
 	# --- Panneaux ---
 	theme.set_type_variation(&"MenuPanel", &"PanelContainer")
