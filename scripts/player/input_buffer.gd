@@ -14,7 +14,7 @@ var _timers: Dictionary[StringName, float] = {}
 
 func _physics_process(delta: float) -> void:
 	for action in ACTIONS:
-		if Input.is_action_just_pressed(action):
+		if Input.is_action_just_pressed(action) or (Debug.recording and Debug.pressed_during_pause(action)):
 			_timers[action] = BUFFER_TIME
 	var dt := TimeDirector.real_delta(delta)
 	for action in _timers.keys():
@@ -26,6 +26,8 @@ func _physics_process(delta: float) -> void:
 func consume(action: StringName) -> bool:
 	if _timers.get(action, 0.0) > 0.0:
 		_timers.erase(action)
+		if Debug.recording:
+			Debug.history.consumed(action)
 		return true
 	return false
 

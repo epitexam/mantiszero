@@ -55,9 +55,19 @@ focus initial.
 | F3 | Afficher / masquer |
 | F11 / F10 | Mode complet / compact · section suivante |
 | F1 / F2 / F4 / F12 | Calques boîtes / étiquettes / vitesses / IA |
-| F5 / F9 | Sauvegarde / chargement rapide |
+| F5 / F9 | Sauvegarde et chargement de salle dans `user://debug_quick.json` |
 | 1–7 | Profils caméra |
 | F6 / F8 | Gel du jeu / rouvrir tous les panneaux |
+| Insert | En pause F6, simuler un tick physique puis revenir en pause |
+| Page précédente / suivante | Suspendre puis consulter un tick plus ancien / plus récent |
+| Fin | Revenir au dernier tick sans reprendre le jeu |
+
+**Inspecter un coup.** Ouvrir N08 avant le duel. La section 09 conserve les 120 derniers ticks physiques joués (2 s à 60 Hz). Cliquer sur la frise pour suspendre et lire un instantané. Le haut cyan indique les entrées et consommations, le bas jaune les contacts. Une barre courte indique uniquement des doublons.
+
+- `INPUT +/-` montre les pressions et relâchements, `HELD` les commandes maintenues, `BUFFER` les entrées en attente et `CONSUMED` celles utilisées par les états.
+- `ATTACK` indique la frame de l’attaque et ses groupes actifs. `NEAREST` décrit l’ennemi le plus proche. `CONTACT` identifie les deux combattants, le groupe, les dégâts effectifs ou le motif du rejet (`PERFECT`, `I-FRAMES`, `DUPLICATE`).
+- La consultation ne rembobine pas le monde. Insert repart de l’état réel. Maintenir une commande jusqu’au pas pour la tester. Pendant un arrêt sur impact, plusieurs pas peuvent être nécessaires avant que le personnage bouge.
+- F6 reprend le jeu. F3 ferme le panneau et efface la trace. Les numéros # sont ceux de Godot et peuvent sauter pendant la pause.
 
 ## Structure
 

@@ -15,6 +15,12 @@ enum Mode { FULL, COMPACT }
 
 const QUICK_PATH := "user://debug_quick.json"
 
+signal trace_changed
+
+var history: RefCounted
+var recording := false
+var _step_pending := false
+var _stepping := false
 var _owns_pause := false
 var _status: Label
 var _status_timer: Timer
@@ -34,18 +40,24 @@ var _perfect_dodge_count := 0
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_physics_process(false)
+	process_physics_priority = 10000
 	_available = OS.is_debug_build()
 	if not _available:
 		visible = false
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	get_tree().scene_changed.connect(release_pause)
+	history = load("res://scripts/ui/debug/frame_history.gd").new()
+	get_tree().scene_changed.connect(_reset_trace)
+	get_tree().physics_frame.connect(_begin_tick)
 	_status = Label.new()
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.theme_type_variation = &"MonoTelemetry"
 	_status.add_theme_constant_override("outline_size", 6)
-	_status.position = Vector2(24, 2)
+	_status.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_status.offset_left = 16
+	_status.offset_top = -24
 	_status.z_index = 100
 	add_child(_status)
 	_status_timer = Timer.new()
@@ -72,6 +84,10 @@ func toggle() -> void:
 	if overlay == null:
 		return
 	overlay.visible = not overlay.visible
+	recording = overlay.visible
+	set_physics_process(recording)
+	history.clear()
+	trace_changed.emit()
 	if not overlay.visible:
 		release_pause()
 		_status.text = ""
@@ -159,6 +175,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_layer(&"ai")
 		KEY_F6:
 			toggle_pause()
+		KEY_INSERT:
+			step_once()
+		KEY_PAGEUP:
+			browse(1)
+		KEY_PAGEDOWN:
+			browse(-1)
+		KEY_END:
+			browse(-history.count)
 		KEY_F7:
 			if _overlay != null and _overlay.has_method("focus_filter"):
 				_overlay.call("focus_filter")
@@ -193,13 +217,64 @@ func toggle_pause() -> void:
 		_owns_pause = true
 		get_tree().paused = true
 		_refresh_status()
+		trace_changed.emit()
+
+
+func _reset_trace() -> void:
+	release_pause()
+	history.clear()
+	trace_changed.emit()
+
+
+func browse(amount: int) -> void:
+	if not recording or not history.count or _stepping or UIRouter.is_blocking():
+		return
+	if not _owns_pause:
+		toggle_pause()
+	if _owns_pause:
+		history.offset = clampi(history.offset + amount, 0, history.count - 1)
+		trace_changed.emit()
+
+
+func pressed_during_pause(action: StringName) -> bool:
+	return _stepping and history.newly_held(action)
+
+
+func step_once() -> void:
+	if recording and _owns_pause and not _stepping and not UIRouter.is_blocking():
+		_step_pending = true
+
+
+# physics_frame précède les callbacks physiques et le traitement des timers.
+# On libère un seul tick, même si plusieurs ticks partagent le même rendu.
+func _begin_tick() -> void:
+	if not _owns_pause:
+		return
+	if _stepping:
+		get_tree().paused = true
+		_stepping = false
+		trace_changed.emit()
+	elif _step_pending:
+		_step_pending = false
+		if not UIRouter.is_blocking():
+			_stepping = true
+			get_tree().paused = false
+
+
+func _physics_process(_delta: float) -> void:
+	if recording and not get_tree().paused:
+		history.capture(get_tree().get_first_node_in_group(&"player"))
 
 
 func release_pause() -> void:
 	if _owns_pause:
+		_step_pending = false
+		_stepping = false
+		history.offset = 0
 		_owns_pause = false
 		get_tree().paused = false
 		_refresh_status()
+		trace_changed.emit()
 
 
 func quick_save() -> void:
@@ -222,7 +297,7 @@ func quick_load() -> void:
 	if not GameState.load_from(QUICK_PATH, world.can_restore):
 		_refresh_status("F9 // MISSING OR INVALID DEBUG SAVE")
 		return
-	release_pause()
+	_reset_trace()
 	_refresh_status("F9 // DEBUG LOADED")
 	world.travel_to(GameState.level_id, GameState.room_cell)
 

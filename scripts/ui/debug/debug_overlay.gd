@@ -28,7 +28,8 @@ var _camera_provider: CameraProvider
 var _focus_controller: MenuFocusController
 var _extra_buttons: Array[Button] = []
 var _compact_index := 0
-var _accumulator := 0.0
+var _refresh_at := 0
+var _strip: Control
 
 
 func _ready() -> void:
@@ -39,6 +40,7 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_refresh_compact_bounds)
 	_refresh_compact_bounds()
 	_build_sections()
+	Debug.trace_changed.connect(_refresh)
 	set_compact(false)
 
 
@@ -46,13 +48,12 @@ func _refresh_compact_bounds() -> void:
 	_compact_view.offset_right = minf(720.0, get_viewport_rect().size.x - 16.0)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if not visible:
 		return
-	_accumulator += delta
-	if _accumulator < 0.1:
+	if Time.get_ticks_msec() < _refresh_at:
 		return
-	_accumulator = 0.0
+	_refresh_at = Time.get_ticks_msec() + 100
 	_refresh()
 
 
@@ -110,6 +111,10 @@ func _build_sections() -> void:
 	_add_provider(PerformanceProvider.new(), "01", _left)
 	_add_provider(PlayerProvider.new(), "02", _left)
 	_add_provider(CombatProvider.new(), "03", _center)
+	var trace := _add_provider(load("res://scripts/ui/debug/providers/history_provider.gd").new(), "09", _center)
+	_strip = load("res://scripts/ui/debug/frame_strip.gd").new()
+	trace.add_extra(_strip)
+	(trace.get_node("%Body") as VBoxContainer).move_child(trace.get_node("%Extra"), 1)
 	_add_provider(SceneProvider.new(), "04", _right)
 	_build_legend()
 	_build_keys()
@@ -169,6 +174,9 @@ func _build_keys() -> void:
 		DebugRow.make("F11 / F10", "MODE / CYCLE"),
 		DebugRow.make("F1 F2 F4 F12", "LAYERS"),
 		DebugRow.make("F6 / F8", "PAUSE / REOPEN"),
+		DebugRow.make("INS", "STEP ONE TICK"),
+		DebugRow.make("PGUP / PGDN", "OLDER / NEWER"),
+		DebugRow.make("END", "LATEST"),
 		DebugRow.make("F7", "FILTER"),
 		DebugRow.make("F5 / F9", "SAVE / LOAD"),
 		DebugRow.make("1-7", "CAMERA PROFILE"),
@@ -225,6 +233,7 @@ func _setup_focus() -> void:
 
 
 func _refresh() -> void:
+	_strip.queue_redraw()
 	for provider in _providers:
 		var section := _provider_sections.get(provider.get_id()) as DebugSection
 		if section != null and section.visible:

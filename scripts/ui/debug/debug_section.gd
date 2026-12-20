@@ -110,6 +110,9 @@ func _add_row_nodes() -> void:
 	row.add_child(label)
 	var value := Label.new()
 	value.theme_type_variation = &"DebugValue"
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.size_flags_stretch_ratio = 1.8
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(value)
 	_rows.add_child(row)

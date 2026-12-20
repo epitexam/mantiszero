@@ -23,8 +23,12 @@ func _run() -> void:
 	print("=== TESTS MANTISZERO ===")
 	var sandbox := await _setup_sandbox()
 	await _test_facing()
+	var debug := root.get_node("Debug")
+	debug.toggle()
 	await _test_hitbox()
+	await _test_trace(debug)
 	await _test_time_and_perfect_dodge()
+	debug.toggle()
 	sandbox.queue_free()
 	await _wait(2)
 	await _test_level()
@@ -222,6 +226,49 @@ func _test_hitbox() -> void:
 	await _wait_until(func() -> bool: return is_equal_approx(Engine.time_scale, 1.0), 30)
 
 
+func _test_trace(debug: Node) -> void:
+	var trace: RefCounted = debug.history
+	var events := ""
+	var edges := ""
+	var consumed := ""
+	for age in trace.count:
+		var frame: Dictionary = trace.at(age)
+		events += " ".join(frame.events)
+		edges += frame.edges
+		consumed += frame.used
+	_check("Trace : pression et relâchement", "+attack" in edges and "-attack" in edges)
+	_check("Trace : une transition par appui", edges.count("+attack") == 2 and edges.count("-attack") == 2)
+	_check("Trace : consommation du buffer", "attack" in consumed)
+	_check("Trace : impact et doublon distingués", "HIT 5" in events and "DUPLICATE" in events)
+	await _wait(125)
+	_check("Trace : 120 ticks conservés", trace.count == 120 and trace.at(120).is_empty())
+	var last: int = trace.at(0).tick
+	debug.browse(1)
+	await _wait(3)
+	_check("Trace : consultation figée", paused and trace.offset == 1 and trace.at(0).tick == last)
+	debug.browse(500)
+	_check("Trace : borne du curseur", trace.offset == 119)
+	Input.action_press("jump")
+	await _wait(3)
+	_director.bullet_time(0.1, 0.25)
+	_director.freeze(0.035)
+	await _wait(10)
+	_check("Trace : arrêt sur impact suspendu", Engine.time_scale == 0.0)
+	debug.step_once()
+	await _wait(4)
+	_check("Trace : un seul tick depuis le présent", paused and trace.offset == 0 and trace.at(1).tick == last)
+	_check("Trace : saut maintenu en pause", "+jump" in trace.at(0).edges
+			and ("jump" in trace.at(0).buffer or "jump" in trace.at(0).used))
+	Input.action_release("jump")
+	for i in 3:
+		debug.step_once()
+		await _wait(3)
+	_check("Trace : reprise au ralenti après impact", paused and Engine.time_scale == 0.25)
+	debug.toggle_pause()
+	await _wait(12)
+	_check("Trace : reprise normale", not paused and Engine.time_scale == 1.0)
+
+
 func _test_time_and_perfect_dodge() -> void:
 	_check("timescale 1 avant", is_equal_approx(Engine.time_scale, 1.0))
 	_director.bullet_time(0.3, 0.25)
@@ -241,6 +288,12 @@ func _test_time_and_perfect_dodge() -> void:
 	var before: int = dodged[0]
 	_combat.resolve(HitResult.new(_player))
 	_check("i-frames seules : pas de perfect", dodged[0] == before)
+	await _wait(2)
+	var trace: RefCounted = root.get_node("Debug").history
+	var contacts := ""
+	for age in 44:
+		contacts += " ".join(trace.at(age).events)
+	_check("Inspecteur : perfect et invulnérabilité", "PERFECT" in contacts and "I-FRAMES" in contacts)
 
 	# Near-miss : fenêtre perfect encore active après la fin des i-frames
 	await _wait(70)

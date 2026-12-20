@@ -138,3 +138,7 @@ func _has_floor_ahead(direction: int) -> bool:
 
 func is_winding_up() -> bool:
 	return _phase == Phase.WINDUP
+
+
+func debug_phase() -> String:
+	return Phase.keys()[_phase]

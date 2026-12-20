@@ -14,12 +14,18 @@ func resolve(result: HitResult) -> void:
 	# La fenêtre perfect survit un peu aux i-frames (near-miss) : un hit qui
 	# arrive pendant cette grâce compte comme esquive parfaite et est ignoré.
 	if defender.can_perfect_dodge():
+		if Debug.recording:
+			Debug.history.contact(result.attacker, defender, result.hit_frame, "PERFECT")
 		defender.notify_dodged_hit(result)
 		return
 	if defender.is_invulnerable():
+		if Debug.recording:
+			Debug.history.contact(result.attacker, defender, result.hit_frame, "I-FRAMES")
 		return
 
 	defender.take_hit(result)
+	if Debug.recording:
+		Debug.history.contact(result.attacker, defender, result.hit_frame, "HIT %d" % result.damage_dealt)
 	if defender.is_in_group(&"player") and result.hit_frame != null:
 		GameState.record_stat(&"damage_taken", result.hit_frame.damage)
 	EventBus.hit_resolved.emit(result)

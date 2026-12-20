@@ -138,6 +138,8 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 	var target_id := hurtbox.get_instance_id()
 	var groups: Dictionary = _hits.get(target_id, {})
 	if groups.has(frame.hit_group):
+		if Debug.recording:
+			Debug.history.contact(attacker, defender, frame, "DUPLICATE")
 		return
 	groups[frame.hit_group] = true
 	_hits[target_id] = groups
@@ -155,3 +157,14 @@ func _draw() -> void:
 	for slot in _slots:
 		if slot.frame != null:
 			DebugDraw.rect(self, slot.frame.rect, Color(1, 0.2, 0.2, 0.9))
+
+
+func debug_window() -> String:
+	if not _playing:
+		return "-"
+	var groups := PackedStringArray()
+	for slot in _slots:
+		if slot.frame != null:
+			groups.append("G%d" % slot.frame.hit_group)
+	return "%s F%d  %s" % [_data.display_name, int(_elapsed_frames),
+			" ".join(groups) if not groups.is_empty() else "INACTIVE"]

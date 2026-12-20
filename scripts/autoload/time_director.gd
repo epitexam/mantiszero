@@ -20,7 +20,7 @@ func freeze(duration: float) -> void:
 	_apply()
 	_hitstop_token += 1
 	var token := _hitstop_token
-	await get_tree().create_timer(duration, true, false, true).timeout
+	await get_tree().create_timer(duration, false, true, true).timeout
 	if token == _hitstop_token:
 		_hitstop_factor = 1.0
 		_apply()
@@ -33,7 +33,7 @@ func bullet_time(duration := 1.5, factor := 0.25) -> void:
 	changed.emit(true)
 	_bullet_token += 1
 	var token := _bullet_token
-	await get_tree().create_timer(duration, true, false, true).timeout
+	await get_tree().create_timer(duration, false, true, true).timeout
 	if token == _bullet_token:
 		bullet_factor = 1.0
 		_apply()
