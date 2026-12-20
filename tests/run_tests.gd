@@ -400,7 +400,8 @@ func _test_boot_screen_routing() -> void:
 	await _wait(2)
 	_check("PRESS START route vers N01", router._has_screen(&"N01"))
 	var n01 := router._stack.back() as MenuScreen
-	var new_game := n01.get_node("%NewGame") as Control
+	var n01_frame := n01.get_node("Frame") as MenuFrame
+	var new_game := n01_frame.content().get_node("Items/NewGame") as Control
 	new_game.grab_focus()
 	await _wait(1)
 	router.push_screen(&"N03")
