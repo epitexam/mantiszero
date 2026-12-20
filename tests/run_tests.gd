@@ -477,7 +477,8 @@ func _test_level_select() -> void:
 	var screen := scene.instantiate() as MenuScreen
 	root.add_child(screen)
 	await _wait(2)
-	var list := _content(screen).get_node("BodyMargin/BodyGrid/ListScroll/SectorList") as VBoxContainer
+	var content := _content(screen)
+	var list := content.get_node("BodyScroll/BodyMargin/BodyGrid/ListScroll/SectorList") as VBoxContainer
 	_check("N05 : deux secteurs réels", list.get_child_count() == 2)
 	if list.get_child_count() < 2:
 		screen.queue_free()
@@ -485,15 +486,28 @@ func _test_level_select() -> void:
 		return
 	var first := list.get_child(0) as SectorCard
 	var second := list.get_child(1) as SectorCard
-	_check("N05 : première carte active", first.is_active())
+	var deploy := content.get_node("ActionsMargin/Actions/Deploy") as Button
+	var name_label := content.get_node("BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label
+	_check("N05 : aucune carte active au départ",
+		not first.is_active() and not second.is_active())
+	_check("N05 : DEPLOY désactivé sans sélection", deploy.disabled)
 	second.grab_focus()
 	await _wait(2)
-	_check("N05 : focus met à jour le détail",
-		(_content(screen).get_node("BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label).text == "LOWER TURBINE")
-	_check("N05 : une seule carte active", not first.is_active() and second.is_active())
+	_check("N05 : le focus ne sélectionne pas",
+		not second.is_active() and name_label.text == "SELECT A SECTOR")
+	second.pressed.emit()
+	await _wait(2)
+	_check("N05 : ENTER sélectionne le secteur",
+		second.is_active() and not first.is_active())
+	_check("N05 : détail synchronisé sur la sélection",
+		name_label.text == "LOWER TURBINE")
+	_check("N05 : DEPLOY activé après sélection", not deploy.disabled)
 	_check("N05 : flèche visible seulement sur l'active",
 		not (first.get_node("%Arrow") as TextureRect).visible
 		and (second.get_node("%Arrow") as TextureRect).visible)
+	_check("N05 : ligne START supprimée",
+		content.get_node_or_null(
+			"BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/StartRow") == null)
 	screen.queue_free()
 	await _wait(2)
 
