@@ -74,7 +74,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	var focused := get_viewport().gui_get_focus_owner()
-	if focused == null or not is_ancestor_of(focused):
+	if focused == null or not (focused == self or is_ancestor_of(focused)):
 		return
 	if event.is_action_pressed(&"ui_left"):
 		set_value(value - 1)

@@ -320,6 +320,12 @@ func _on_screen_action(action: StringName, payload: Variant) -> void:
 			new_game()
 		MenuActions.TITLE:
 			return_to_title()
+		MenuActions.SETTINGS_APPLY:
+			SettingsManager.save_settings()
+			toast("SETTINGS SAVED")
+		MenuActions.SETTINGS_RESET:
+			SettingsManager.reset_to_defaults()
+			toast("SETTINGS RESET")
 		_:
 			push_warning("UIRouter : action inconnue %s" % action)
 

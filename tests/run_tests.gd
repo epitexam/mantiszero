@@ -28,6 +28,7 @@ func _run() -> void:
 	sandbox.queue_free()
 	await _wait(2)
 	await _test_level()
+	await _test_ui_services()
 	_print_summary()
 
 
@@ -237,3 +238,63 @@ func _test_level() -> void:
 	# Cache de salles borné
 	_check("salles mises en cache", not level._room_cache.is_empty())
 	_check("cache de salles borné", level._room_cache.size() <= 5)
+
+
+func _test_ui_services() -> void:
+	# SettingsManager : aller-retour sur un fichier temporaire.
+	var settings: Node = root.get_node("SettingsManager")
+	var previous_master: float = settings.master_volume
+	settings.master_volume = 0.5
+	var save_error: Error = settings.save_settings("user://test_settings.cfg")
+	settings.master_volume = 1.0
+	settings.load_settings("user://test_settings.cfg")
+	_check("SettingsManager round-trip",
+		save_error == OK and is_equal_approx(settings.master_volume, 0.5))
+	DirAccess.remove_absolute("user://test_settings.cfg")
+	settings.master_volume = previous_master
+	settings.load_settings()
+
+	# UIRouter : ouverture / fermeture de la pause.
+	var router: Node = root.get_node("UIRouter")
+	router.open_pause()
+	await _wait(2)
+	_check("UIRouter ouvre N02 et met le jeu en pause",
+		paused and router._stack.size() == 1)
+	router.close_pause()
+	await _wait(2)
+	_check("UIRouter reprend le jeu", not paused and router._stack.is_empty())
+
+	# Theme : variations canoniques présentes.
+	var theme := load("res://theme/mantiszero_theme.tres") as Theme
+	_check("Theme chargé", theme != null)
+	if theme != null:
+		var types := theme.get_type_list()
+		_check("variation MenuButtonPrimary", &"MenuButtonPrimary" in types)
+		_check("variation BadgeNumeric", &"BadgeNumeric" in types)
+		_check("variation DebugPanel", &"DebugPanel" in types)
+
+	# Contraste WCAG 2.2 AA des paires principales.
+	_check("contraste on-surface/surface >= 4.5",
+		_contrast(UiTokens.ON_SURFACE, UiTokens.SURFACE) >= 4.5)
+	_check("contraste on-primary/primary >= 4.5",
+		_contrast(UiTokens.ON_PRIMARY, UiTokens.PRIMARY) >= 4.5)
+	_check("contraste outline/surface >= 3.0",
+		_contrast(UiTokens.OUTLINE, UiTokens.SURFACE) >= 3.0)
+
+
+func _contrast(a: Color, b: Color) -> float:
+	var la := _luminance(a)
+	var lb := _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _luminance(color: Color) -> float:
+	return (0.2126 * _channel(color.r)
+		+ 0.7152 * _channel(color.g)
+		+ 0.0722 * _channel(color.b))
+
+
+func _channel(value: float) -> float:
+	if value <= 0.03928:
+		return value / 12.92
+	return pow((value + 0.055) / 1.055, 2.4)
