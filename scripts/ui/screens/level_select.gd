@@ -18,8 +18,7 @@ const CARD_PATH := "res://scenes/ui/components/sector_card.tscn"
 @onready var _brief: Label = _frame.content().get_node("BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/DossierBrief") as Label
 @onready var _rooms: Label = _frame.content().get_node("BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/RoomsRow/DossierRooms") as Label
 @onready var _threat: Label = _frame.content().get_node("BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/ThreatRow/DossierThreat") as Label
-@onready var _deploy: Button = _frame.content().get_node("ActionsMargin/Actions/Deploy") as Button
-@onready var _main_menu: Button = _frame.content().get_node("ActionsMargin/Actions/MainMenu") as Button
+@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
 
 var _selected_id := ""
 var _selected_cell := Vector2i.ZERO
@@ -30,8 +29,8 @@ func _ready() -> void:
 	screen_id = &"N05"
 	screen_title = "SECTOR SELECT"
 	_header.back_pressed.connect(_on_back)
-	_deploy.pressed.connect(_on_deploy)
-	_main_menu.pressed.connect(_on_main_menu)
+	_action_bar.secondary_pressed.connect(_on_main_menu)
+	_action_bar.primary_pressed.connect(_on_deploy)
 	_clear_details()
 	_build_list()
 
@@ -66,8 +65,8 @@ func _build_list() -> void:
 	for child in _list.get_children():
 		if child is BaseButton:
 			rows.append(MenuRow.for_button(child))
-	rows.append(MenuRow.for_button(_deploy))
-	rows.append(MenuRow.for_button(_main_menu))
+	rows.append(MenuRow.for_button(_action_bar.secondary_button()))
+	rows.append(MenuRow.for_button(_action_bar.primary_button()))
 	register_rows(rows)
 
 
@@ -78,7 +77,7 @@ func _clear_details() -> void:
 	_brief.text = tr("Choose a sector to deploy.")
 	_rooms.text = "--"
 	_threat.text = "--"
-	_deploy.disabled = true
+	_action_bar.primary_disabled = true
 
 
 func _select(level_id: String, data: LevelData, card: SectorCard) -> void:
@@ -97,7 +96,7 @@ func _select(level_id: String, data: LevelData, card: SectorCard) -> void:
 	_brief.text = data.description
 	_rooms.text = str(data.rooms.size())
 	_threat.text = data.threat
-	_deploy.disabled = card.locked
+	_action_bar.primary_disabled = card.locked
 	refresh_rows()
 
 

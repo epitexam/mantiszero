@@ -495,7 +495,8 @@ func _test_level_select() -> void:
 		return
 	var first := list.get_child(0) as SectorCard
 	var second := list.get_child(1) as SectorCard
-	var deploy := content.get_node("ActionsMargin/Actions/Deploy") as Button
+	var action_bar := content.get_node("ActionBar") as MenuActionBar
+	var deploy := action_bar.primary_button()
 	var name_label := content.get_node("BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label
 	_check("N05 : aucune carte active au départ",
 		not first.is_active() and not second.is_active())
@@ -512,7 +513,8 @@ func _test_level_select() -> void:
 		name_label.text == "LOWER TURBINE")
 	_check("N05 : DEPLOY activé après sélection", not deploy.disabled)
 	_check("N05 : DEPLOY intégré au parcours manette",
-		second.focus_neighbor_bottom == second.get_path_to(deploy))
+		action_bar.secondary_button().focus_neighbor_bottom
+		== action_bar.secondary_button().get_path_to(deploy))
 	_check("N05 : flèche visible seulement sur l'active",
 		not (first.get_node("%Arrow") as TextureRect).visible
 		and (second.get_node("%Arrow") as TextureRect).visible)
