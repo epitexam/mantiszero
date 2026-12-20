@@ -35,7 +35,10 @@ func register_rows(rows: Array) -> void:
 func focus_row(index := -1) -> void:
 	if _rows.is_empty():
 		return
-	_index = wrapi(index if index >= 0 else _index, 0, _rows.size())
+	var target := _nearest_valid(index if index >= 0 else _index, 1)
+	if target < 0:
+		return
+	_index = target
 	_rows[_index].control.grab_focus()
 
 
@@ -49,16 +52,38 @@ func row_count() -> int:
 	return _rows.size()
 
 
-func _install_neighbors() -> void:
+func _is_valid(row: MenuRow) -> bool:
+	if row == null or row.control == null:
+		return false
+	if not row.control.is_visible_in_tree():
+		return false
+	if row.control.focus_mode == Control.FOCUS_NONE:
+		return false
+	if row.control is BaseButton and (row.control as BaseButton).disabled:
+		return false
+	return true
+
+
+func _nearest_valid(start: int, direction: int) -> int:
 	var count := _rows.size()
-	if count == 0:
+	for offset in count:
+		var index := wrapi(start + offset * direction, 0, count)
+		if _is_valid(_rows[index]):
+			return index
+	return -1
+
+
+func _install_neighbors() -> void:
+	var valid: Array[int] = []
+	for index in _rows.size():
+		if _is_valid(_rows[index]):
+			valid.append(index)
+	if valid.is_empty():
 		return
-	for index in count:
-		var control := _rows[index].control
-		if control == null:
-			continue
-		var previous := _rows[(index - 1 + count) % count].control
-		var next := _rows[(index + 1) % count].control
+	for position in valid.size():
+		var control := _rows[valid[position]].control
+		var previous := _rows[valid[(position - 1 + valid.size()) % valid.size()]].control
+		var next := _rows[valid[(position + 1) % valid.size()]].control
 		control.focus_previous = control.get_path_to(previous)
 		control.focus_next = control.get_path_to(next)
 		control.focus_neighbor_top = control.get_path_to(previous)

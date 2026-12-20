@@ -41,6 +41,7 @@ func _run() -> void:
 	await _test_level_select()
 	await _test_focus_rows()
 	await _test_controller_navigation()
+	await _test_focus_skips_invalid()
 	_print_summary()
 
 
@@ -572,6 +573,35 @@ func _test_controller_navigation() -> void:
 	_check("manette ui_right ajuste la rangée",
 		meter.value == value_before + 1 and root.gui_get_focus_owner() == meter)
 	screen.queue_free()
+	await _wait(2)
+
+
+func _test_focus_skips_invalid() -> void:
+	var controller := MenuFocusController.new()
+	root.add_child(controller)
+	var first := Button.new()
+	var blocked := Button.new()
+	blocked.disabled = true
+	var last := Button.new()
+	root.add_child(first)
+	root.add_child(blocked)
+	root.add_child(last)
+	await _wait(1)
+	controller.register_rows([
+		MenuRow.for_button(first),
+		MenuRow.for_button(blocked),
+		MenuRow.for_button(last),
+	])
+	_check("rangée désactivée ignorée dans la chaîne",
+		first.focus_neighbor_bottom == first.get_path_to(last))
+	controller.focus_row(1)
+	await _wait(1)
+	_check("focus_row saute la rangée désactivée",
+		root.gui_get_focus_owner() == last)
+	controller.queue_free()
+	first.queue_free()
+	blocked.queue_free()
+	last.queue_free()
 	await _wait(2)
 
 
