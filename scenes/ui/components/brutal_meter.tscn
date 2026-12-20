@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/components/brutal_meter.gd" id="1_script"]
 
 [node name="BrutalMeter" type="HBoxContainer"]
+focus_mode = 2
 theme_override_constants/separation = 8
 script = ExtResource("1_script")
 

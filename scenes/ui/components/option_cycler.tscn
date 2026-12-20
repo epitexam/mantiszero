@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/arrow_right.svg" id="3_right"]
 
 [node name="OptionCycler" type="HBoxContainer"]
+focus_mode = 2
 theme_override_constants/separation = 0
 script = ExtResource("1_script")
 

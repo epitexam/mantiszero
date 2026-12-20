@@ -37,13 +37,14 @@ func _ready() -> void:
 	_reset.pressed.connect(_on_reset)
 	_apply.pressed.connect(_on_apply)
 	SettingsManager.settings_changed.connect(_on_settings_changed)
-	setup_focus_chain([
-		_resolution.get_focus_control(),
-		_display_mode.get_focus_control(),
-		_fps_limit.get_focus_control(),
-		_ui_scale.get_focus_control(),
-		_vsync.get_focus_control(),
-		_reset, _apply,
+	register_rows([
+		MenuRow.for_composite(_resolution),
+		MenuRow.for_composite(_display_mode),
+		MenuRow.for_composite(_fps_limit),
+		MenuRow.for_composite(_ui_scale),
+		MenuRow.for_composite(_vsync),
+		MenuRow.for_button(_reset),
+		MenuRow.for_button(_apply),
 	])
 	setup_scroll_follow(_scroll)
 	_refresh()

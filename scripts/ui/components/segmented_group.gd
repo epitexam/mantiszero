@@ -15,7 +15,36 @@ var _buttons: Array[Button] = []
 
 func _ready() -> void:
 	add_theme_constant_override(&"separation", 0)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 	_rebuild()
+
+
+func row_activate() -> void:
+	option_selected.emit(selected)
+
+
+func row_adjust(direction: int) -> void:
+	select(selected + direction)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not has_focus() or not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action_pressed(&"ui_left"):
+		row_adjust(-1)
+		accept_event()
+	elif event.is_action_pressed(&"ui_right"):
+		row_adjust(1)
+		accept_event()
+	elif event.is_action_pressed(&"ui_accept"):
+		row_activate()
+		accept_event()
+
+
+func _draw() -> void:
+	if has_focus():
+		draw_rect(Rect2(Vector2.ZERO, size), UiTokens.PRIMARY, false, 2.0)
 
 
 func select(index: int, emit_signal := true) -> void:
@@ -38,7 +67,7 @@ func _rebuild() -> void:
 	for index in options.size():
 		var button := Button.new()
 		button.text = options[index]
-		button.focus_mode = Control.FOCUS_ALL
+		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(0, UiTokens.MIN_TARGET_HEIGHT)
 		button.pressed.connect(select.bind(index))
 		add_child(button)

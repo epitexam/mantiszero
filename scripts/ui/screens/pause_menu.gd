@@ -23,7 +23,12 @@ func _ready() -> void:
 	_main_menu.pressed.connect(_on_main_menu)
 	_sector.text = "SECTOR %s" % GameState.level_id.to_upper().replace("_", " ")
 	_room.text = "ROOM %d,%d" % [GameState.room_cell.x, GameState.room_cell.y]
-	setup_focus_chain([_resume, _restart, _settings, _main_menu])
+	register_rows([
+		MenuRow.for_button(_resume),
+		MenuRow.for_button(_restart),
+		MenuRow.for_button(_settings),
+		MenuRow.for_button(_main_menu),
+	])
 
 
 func focus_first() -> void:

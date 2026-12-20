@@ -36,14 +36,19 @@ func _ready() -> void:
 	_reset.pressed.connect(_on_reset)
 	_apply.pressed.connect(_on_apply)
 	SettingsManager.settings_changed.connect(_on_settings_changed)
-	setup_focus_chain([
-		_master, _music, _sfx,
-		_fullscreen.get_focus_control(),
-		_vsync.get_focus_control(),
-		_show_fps.get_focus_control(),
-		_camera,
-		_video_button, _controls_button, _menu_controls_button,
-		_reset, _apply,
+	register_rows([
+		MenuRow.for_composite(_master),
+		MenuRow.for_composite(_music),
+		MenuRow.for_composite(_sfx),
+		MenuRow.for_composite(_fullscreen),
+		MenuRow.for_composite(_vsync),
+		MenuRow.for_composite(_show_fps),
+		MenuRow.for_composite(_camera),
+		MenuRow.for_button(_video_button),
+		MenuRow.for_button(_controls_button),
+		MenuRow.for_button(_menu_controls_button),
+		MenuRow.for_button(_reset),
+		MenuRow.for_button(_apply),
 	])
 	setup_scroll_follow(_scroll)
 	_refresh()

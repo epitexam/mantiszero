@@ -19,10 +19,41 @@ var _segments: Array[Panel] = []
 
 
 func _ready() -> void:
+	_minus.focus_mode = Control.FOCUS_NONE
+	_plus.focus_mode = Control.FOCUS_NONE
 	_minus.pressed.connect(_step.bind(-1))
 	_plus.pressed.connect(_step.bind(1))
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 	_rebuild()
 	_update()
+
+
+func row_activate() -> void:
+	set_value(value + 1)
+
+
+func row_adjust(direction: int) -> void:
+	set_value(value + direction)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not has_focus() or not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action_pressed(&"ui_left"):
+		row_adjust(-1)
+		accept_event()
+	elif event.is_action_pressed(&"ui_right"):
+		row_adjust(1)
+		accept_event()
+	elif event.is_action_pressed(&"ui_accept"):
+		row_activate()
+		accept_event()
+
+
+func _draw() -> void:
+	if has_focus():
+		draw_rect(Rect2(Vector2.ZERO, size), UiTokens.PRIMARY, false, 2.0)
 
 
 func set_value(new_value: int, emit_signal := true) -> void:

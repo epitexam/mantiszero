@@ -17,6 +17,12 @@ func _ready() -> void:
 	_binding_list.status_changed.connect(_on_status)
 	_reset.pressed.connect(_on_reset)
 	_apply.pressed.connect(_on_apply)
+	var rows: Array = []
+	for control in _binding_list.get_row_controls():
+		rows.append(MenuRow.for_button(control as BaseButton))
+	rows.append(MenuRow.for_button(_reset))
+	rows.append(MenuRow.for_button(_apply))
+	register_rows(rows)
 
 
 func _on_status(text: String) -> void:

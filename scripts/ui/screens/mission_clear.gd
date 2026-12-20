@@ -28,7 +28,11 @@ func _ready() -> void:
 	_next_sector.pressed.connect(_on_next_sector)
 	_replay.pressed.connect(_on_replay)
 	_main_menu.pressed.connect(_on_main_menu)
-	setup_focus_chain([_next_sector, _replay, _main_menu])
+	register_rows([
+		MenuRow.for_button(_next_sector),
+		MenuRow.for_button(_replay),
+		MenuRow.for_button(_main_menu),
+	])
 
 
 func _compute_rank() -> String:

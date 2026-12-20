@@ -65,12 +65,13 @@ func _build_list() -> void:
 			first_data = data
 	if first_card != null:
 		_select(first_id, first_data, first_card)
-	var chain: Array[Control] = []
+	var rows: Array = []
 	for child in _list.get_children():
-		if child is Control:
-			chain.append(child)
-	chain.append_array([_deploy, _main_menu])
-	setup_focus_chain(chain)
+		if child is BaseButton:
+			rows.append(MenuRow.for_button(child))
+	rows.append(MenuRow.for_button(_deploy))
+	rows.append(MenuRow.for_button(_main_menu))
+	register_rows(rows)
 
 
 func _select(level_id: String, data: LevelData, card: SectorCard) -> void:

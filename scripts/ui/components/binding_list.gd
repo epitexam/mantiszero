@@ -72,6 +72,13 @@ func refresh() -> void:
 			if slot < events.size() else "—")
 
 
+func get_row_controls() -> Array[Control]:
+	var controls: Array[Control] = []
+	for button in _binding_buttons:
+		controls.append(button)
+	return controls
+
+
 func _add_group_header(title: String) -> void:
 	var label := Label.new()
 	label.text = title
@@ -120,6 +127,9 @@ func _on_binding_pressed(button: Button) -> void:
 func _input(event: InputEvent) -> void:
 	if not _capturing:
 		return
+	if not is_visible_in_tree():
+		_stop_capture("CANCELLED")
+		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if not key.pressed or key.echo:
@@ -162,7 +172,7 @@ func _remove_event(action: StringName, event: InputEvent) -> void:
 
 func _stop_capture(status: String) -> void:
 	_capturing = false
-	if is_instance_valid(_capture_button):
+	if is_instance_valid(_capture_button) and _capture_button.is_visible_in_tree():
 		_capture_button.grab_focus()
 	_capture_button = null
 	set_process_input(false)
