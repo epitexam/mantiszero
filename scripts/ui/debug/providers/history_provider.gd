@@ -19,7 +19,7 @@ func collect() -> Array[DebugRow]:
 	var sample: Dictionary = logbook.at(age)
 	var mode := "PAUSED" if Debug.get_tree().paused else "LIVE"
 	rows.append(DebugRow.make("%s  -%d / %d" % [mode, age, logbook.count],
-			"#%d   x%.2f" % [sample.tick, sample.scale]))
+			"#%d   %s" % [sample.tick, "HITSTOP" if sample.hitstop else "x%.2f" % sample.scale]))
 	rows.append(DebugRow.make("STATE", sample.state))
 	rows.append(DebugRow.make("INPUT +/-", sample.edges))
 	rows.append(DebugRow.make("HELD", sample.held))

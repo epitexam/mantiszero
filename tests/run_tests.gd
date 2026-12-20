@@ -22,6 +22,7 @@ func _run() -> void:
 	await process_frame
 	print("=== TESTS MANTISZERO ===")
 	var sandbox := await _setup_sandbox()
+	await _test_hitstop()
 	await _test_facing()
 	var debug := root.get_node("Debug")
 	debug.toggle()
@@ -103,6 +104,14 @@ func _setup_sandbox() -> Node:
 	_camera = _player.get_node("Camera2D")
 	_combat = root.get_node("Combat")
 	_director = root.get_node("TimeDirector")
+	var settings := root.get_node("SettingsManager")
+	var previous: bool = settings.show_fps
+	var hud := sandbox.get_node("HUD")
+	settings.set_show_fps(false)
+	_check("HUD : compteur inactif", not hud.is_processing())
+	settings.set_show_fps(true)
+	_check("HUD : compteur réactivé", hud.is_processing())
+	settings.set_show_fps(previous)
 	var grunt: Node = sandbox.get_node("Grunt")
 	var display: Node = sandbox.get_node("HUD/CombatDisplay")
 	display._scan()
@@ -125,6 +134,27 @@ func _setup_sandbox() -> Node:
 	_dummy.global_position = Vector2(360, 656)
 	await _wait(10)
 	return sandbox
+
+
+func _test_hitstop() -> void:
+	await _wait_until(func() -> bool: return _player.state_machine.current_state.name == &"Idle")
+	var start: Vector2 = _player.global_position
+	_director.bullet_time(0.5, 0.25)
+	_director.freeze(0.1)
+	Input.action_press("attack")
+	await _wait(3)
+	Input.action_release("attack")
+	_check("Hitstop : mouvement et état figés", _director.hitstop_active and Engine.time_scale == 0.25
+		and _player.global_position == start and _player.state_machine.current_state.name == &"Idle")
+	_check("Hitstop : attaque conservée", _player.input_buffer.is_buffered("attack")
+		and not _player.input_buffer.consume("attack"))
+	await _wait_until(func() -> bool: return not _director.hitstop_active, 12)
+	await _wait(2)
+	_check("Hitstop : attaque consommée à la reprise", _player.state_machine.current_state.name == &"Attack"
+		and not _player.input_buffer.is_buffered("attack") and Engine.time_scale == 0.25)
+	_director.reset_effects()
+	await _wait(60)
+	_check("Hitstop : aucun second déclenchement", _player.state_machine.current_state.name == &"Idle")
 
 
 func _attack_damage(dummy: Node) -> int:
@@ -223,7 +253,7 @@ func _test_hitbox() -> void:
 	counter.damage_dealt = 1
 	display._on_hit(counter)
 	_check("HUD : impact reçu interrompt le combo", display._hits == 0 and display._impact_left > 0)
-	await _wait_until(func() -> bool: return is_equal_approx(Engine.time_scale, 1.0), 30)
+	await _wait_until(func() -> bool: return not _director.hitstop_active and is_equal_approx(Engine.time_scale, 1.0), 30)
 
 
 func _test_trace(debug: Node) -> void:
@@ -253,7 +283,7 @@ func _test_trace(debug: Node) -> void:
 	_director.bullet_time(0.1, 0.25)
 	_director.freeze(0.035)
 	await _wait(10)
-	_check("Trace : arrêt sur impact suspendu", Engine.time_scale == 0.0)
+	_check("Trace : arrêt sur impact suspendu", _director.hitstop_active and Engine.time_scale == 0.25)
 	debug.step_once()
 	await _wait(4)
 	_check("Trace : un seul tick depuis le présent", paused and trace.offset == 0 and trace.at(1).tick == last)
@@ -263,7 +293,7 @@ func _test_trace(debug: Node) -> void:
 	for i in 3:
 		debug.step_once()
 		await _wait(3)
-	_check("Trace : reprise au ralenti après impact", paused and Engine.time_scale == 0.25)
+	_check("Trace : reprise au ralenti après impact", paused and not _director.hitstop_active and Engine.time_scale == 0.25)
 	debug.toggle_pause()
 	await _wait(12)
 	_check("Trace : reprise normale", not paused and Engine.time_scale == 1.0)
@@ -474,6 +504,19 @@ func _test_debug() -> void:
 		debug_node._overlay._focus_controller != null
 		and debug_node._overlay._focus_controller.row_count() > 0)
 	var overlay: Control = debug_node._overlay
+	overlay.set_compact(true)
+	var title: String = overlay._compact_title.text
+	overlay.cycle_section()
+	_check("N08 : changement de section compacte", overlay._compact_title.text != title)
+	debug_node.performance_history.clear()
+	debug_node.performance_history.sample(1)
+	debug_node.performance_history.sample(10001)
+	overlay._graph.samples = PackedFloat32Array()
+	overlay._refresh()
+	_check("N08 : graphique ignoré en compact", overlay._graph.samples.is_empty())
+	overlay.set_compact(false)
+	_check("N08 : graphique restauré", overlay._graph.samples == PackedFloat32Array([10.0]))
+	debug_node.performance_history.clear()
 	_check("N08 : une zone de scroll par colonne",
 		overlay.get_node_or_null("FullView/Columns/LeftScroll") is ScrollContainer
 		and overlay.get_node_or_null("FullView/Columns/CenterScroll") is ScrollContainer
@@ -553,7 +596,7 @@ func _test_endgame_screens() -> void:
 	await _wait(2)
 	_check("mort -> N09 unique", paused and router._has_screen(&"N09") and router._stack.size() == 1)
 	_check("mort : HUD et debug masqués", not sandbox.get_node("HUD").visible and not debug_node.is_open())
-	_check("mort : hitstop terminé et dégâts inclus", Engine.time_scale == 1.0 and router._stack.back()._damage.text == str(damage + 100))
+	_check("mort : hitstop terminé et dégâts inclus", not _director.hitstop_active and Engine.time_scale == 1.0 and router._stack.back()._damage.text == str(damage + 100))
 	debug_node.toggle()
 	var path: String = debug_node.export_report()
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))

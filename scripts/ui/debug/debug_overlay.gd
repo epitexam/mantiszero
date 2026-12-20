@@ -339,22 +339,24 @@ func _setup_focus() -> void:
 
 
 func _refresh() -> void:
+	_update_scene_label()
+	_update_layers_label()
+	if _compact_view.visible:
+		_update_compact()
+		_update_perf_strip()
+		return
 	_strip.queue_redraw()
-	var metrics: Dictionary = Debug.performance_history.snapshot()
-	_graph.samples = metrics.intervals_ms
-	_graph.queue_redraw()
 	_fit_windows()
 	for provider in _providers:
 		var section := _provider_sections.get(provider.get_id()) as DebugSection
 		if section != null and section.visible:
 			var rows := provider.collect()
 			if provider.get_id() == &"performance":
+				var metrics: Dictionary = Debug.performance_history.snapshot()
+				_graph.samples = metrics.intervals_ms
+				_graph.queue_redraw()
 				rows.append(DebugRow.make("10s P95 / PEAK", "%.1f / %.1f ms" % [metrics.p95_ms, metrics.peak_ms]))
 			section.update_rows(rows)
-	_update_compact()
-	_update_perf_strip()
-	_update_scene_label()
-	_update_layers_label()
 
 
 func _update_compact() -> void:

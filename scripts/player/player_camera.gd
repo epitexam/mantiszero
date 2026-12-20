@@ -27,6 +27,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	if player == null or _cinematic:
 		return
 	var target := player.facing.direction * look_ahead

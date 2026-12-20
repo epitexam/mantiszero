@@ -66,6 +66,8 @@ func _on_facing_direction_changed(direction: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	var dt := TimeDirector.real_delta(delta)
 	if is_on_floor():
 		coyote_timer = movement.coyote_time

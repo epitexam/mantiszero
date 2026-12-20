@@ -52,6 +52,8 @@ func _catalog_level(level_id: String) -> LevelData:
 
 
 func _physics_process(_delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	# Sécurité : si le joueur tombe hors de la salle, retour au dernier spawn.
 	if _transitioning or not is_instance_valid(current_room):
 		return

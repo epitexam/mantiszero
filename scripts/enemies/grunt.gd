@@ -46,6 +46,8 @@ func _on_facing_direction_changed(direction: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	_timer += delta
 	var chasing := false
 	match _phase:

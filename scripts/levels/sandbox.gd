@@ -20,6 +20,8 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	if player.global_position.y > room.camera_bounds.end.y + 200.0:
 		player.global_position = _spawn_point
 		player.velocity = Vector2.ZERO

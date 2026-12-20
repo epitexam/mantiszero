@@ -78,6 +78,8 @@ func stop() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	if not _playing or _data == null:
 		return
 	_elapsed_frames += (TimeDirector.real_delta(delta) if real_time else delta) * 60.0

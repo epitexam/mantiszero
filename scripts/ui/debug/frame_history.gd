@@ -63,7 +63,7 @@ func capture(player: Player) -> void:
 			edges.append("-" + action)
 	_held = held
 	var snapshot := {
-		"tick": Engine.get_physics_frames(), "scale": Engine.time_scale,
+		"tick": Engine.get_physics_frames(), "scale": Engine.time_scale, "hitstop": TimeDirector.hitstop_active,
 		"held": " ".join(held), "edges": " ".join(edges),
 		"used": " ".join(_consumed), "events": _events.duplicate(),
 		"state": "-", "attack": "-", "buffer": "-", "windows": "-", "target": "-",

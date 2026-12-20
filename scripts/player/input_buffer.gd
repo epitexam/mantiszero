@@ -16,6 +16,8 @@ func _physics_process(delta: float) -> void:
 	for action in ACTIONS:
 		if Input.is_action_just_pressed(action) or (Debug.recording and Debug.pressed_during_pause(action)):
 			_timers[action] = BUFFER_TIME
+	if TimeDirector.hitstop_active or _timers.is_empty():
+		return
 	var dt := TimeDirector.real_delta(delta)
 	for action in _timers.keys():
 		_timers[action] -= dt
@@ -24,7 +26,7 @@ func _physics_process(delta: float) -> void:
 
 
 func consume(action: StringName) -> bool:
-	if _timers.get(action, 0.0) > 0.0:
+	if not TimeDirector.hitstop_active and _timers.get(action, 0.0) > 0.0:
 		_timers.erase(action)
 		if Debug.recording:
 			Debug.history.consumed(action)

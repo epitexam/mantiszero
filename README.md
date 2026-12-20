@@ -71,6 +71,8 @@ focus initial.
 - La consultation ne rembobine pas le monde. Insert repart de l’état réel. Maintenir une commande jusqu’au pas pour la tester. Pendant un arrêt sur impact, plusieurs pas peuvent être nécessaires avant que le personnage bouge.
 - F6 reprend le jeu. F3 ferme le panneau et efface la trace. Les numéros # sont ceux de Godot et peuvent sauter pendant la pause.
 
+**Gel à l’impact.** La section 09 indique `HITSTOP` pendant le gel. Le joueur, les ennemis et leurs attaques restent figés. Les commandes de saut, attaque, dash et esquive restent en mémoire sans perdre de temps de validité. Elles sont disponibles à la reprise selon les règles de l’état courant. Dans le rapport JSON, `hitstop` indique le gel indépendamment de `scale`, qui conserve la vitesse du moteur pendant le ralenti.
+
 **Après la mort ou la victoire**, le HUD et N08 disparaissent. Si N08 enregistrait, F3 permet de relire la trace jusqu’au retour au menu ou au redémarrage, sans reprendre la partie.
 
 **Diagnostiquer l’interface et les performances.** La section 10 indique la scène, la pile des menus, la fenêtre modale, la source de la pause, le focus, le contrôle survolé, le périphérique, la langue et la dernière action. La section 01 affiche les intervalles réels entre images sur dix secondes, leur 95ᵉ percentile et le pic. La ligne de référence correspond à 60 images/s.

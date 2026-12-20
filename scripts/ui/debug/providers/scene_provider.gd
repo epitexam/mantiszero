@@ -23,6 +23,6 @@ func collect() -> Array[DebugRow]:
 	rows.append(DebugRow.make("PAUSED", str(tree.paused)))
 	rows.append(DebugRow.make("LEVEL / ROOM",
 		"%s / %s" % [GameState.level_id, str(GameState.room_cell)]))
-	rows.append(DebugRow.make("ENEMIES", str(tree.get_nodes_in_group(&"enemy").size())))
-	rows.append(DebugRow.make("PLAYERS", str(tree.get_nodes_in_group(&"player").size())))
+	rows.append(DebugRow.make("ENEMIES", str(tree.get_node_count_in_group(&"enemy"))))
+	rows.append(DebugRow.make("PLAYERS", str(tree.get_node_count_in_group(&"player"))))
 	return rows
