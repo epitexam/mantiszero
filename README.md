@@ -57,7 +57,9 @@ focus initial.
 | F1 / F2 / F4 / F12 | Calques boîtes / étiquettes / vitesses / IA |
 | F5 / F9 | Sauvegarde et chargement de salle dans `user://debug_quick.json` |
 | 1–7 | Profils caméra |
-| F6 / F8 | Gel du jeu / rouvrir tous les panneaux |
+| F6 / F8 | Gel du jeu / rouvrir et replacer tous les panneaux |
+| Glisser le titre / × | Déplacer un panneau / le fermer |
+| Ctrl + F12 | Exporter un rapport JSON local |
 | Insert | En pause F6, simuler un tick physique puis revenir en pause |
 | Page précédente / suivante | Suspendre puis consulter un tick plus ancien / plus récent |
 | Fin | Revenir au dernier tick sans reprendre le jeu |
@@ -68,6 +70,12 @@ focus initial.
 - `ATTACK` indique la frame de l’attaque et ses groupes actifs. `NEAREST` décrit l’ennemi le plus proche. `CONTACT` identifie les deux combattants, le groupe, les dégâts effectifs ou le motif du rejet (`PERFECT`, `I-FRAMES`, `DUPLICATE`).
 - La consultation ne rembobine pas le monde. Insert repart de l’état réel. Maintenir une commande jusqu’au pas pour la tester. Pendant un arrêt sur impact, plusieurs pas peuvent être nécessaires avant que le personnage bouge.
 - F6 reprend le jeu. F3 ferme le panneau et efface la trace. Les numéros # sont ceux de Godot et peuvent sauter pendant la pause.
+
+**Après la mort ou la victoire**, le HUD et N08 disparaissent. Si N08 enregistrait, F3 permet de relire la trace jusqu’au retour au menu ou au redémarrage, sans reprendre la partie.
+
+**Diagnostiquer l’interface et les performances.** La section 10 indique la scène, la pile des menus, la fenêtre modale, la source de la pause, le focus, le contrôle survolé, le périphérique, la langue et la dernière action. La section 01 affiche les intervalles réels entre images sur dix secondes, leur 95ᵉ percentile et le pic. La ligne de référence correspond à 60 images/s.
+
+**Exporter.** Ouvrir F3 avant de reproduire le problème pour enregistrer les historiques. Ctrl + F12 ou le bouton EXPORT JSON écrit les données disponibles dans `user://diagnostic_*.json`. Dans Godot, ouvrir le dossier des données utilisateur depuis le menu Projet. Le rapport reste local.
 
 ## Structure
 

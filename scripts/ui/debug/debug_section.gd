@@ -3,6 +3,8 @@ extends PanelContainer
 
 # Panneau élémentaire de N08 : en-tête pliable, lignes réutilisées, zone extra.
 
+signal drag_requested(section: DebugSection, grab: Vector2)
+signal close_requested(section: DebugSection)
 signal collapsed_changed(collapsed: bool)
 
 const TONE_VARIATIONS: Dictionary[int, StringName] = {
@@ -28,6 +30,11 @@ var _collapsed_before_filter := false
 
 func setup(title: String, index: String) -> void:
 	_title.text = title
+	_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	_title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	_title.tooltip_text = "Drag to detach / F8 resets layout"
+	_title.gui_input.connect(_title_input)
+	%Close.pressed.connect(func() -> void: close_requested.emit(self))
 	_index.text = index
 	_toggle.pressed.connect(toggle_collapsed)
 
@@ -116,3 +123,8 @@ func _add_row_nodes() -> void:
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(value)
 	_rows.add_child(row)
+
+func _title_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		drag_requested.emit(self, _title.global_position - global_position + event.position)
+		_title.accept_event()

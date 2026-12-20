@@ -51,3 +51,12 @@ func real_delta(delta: float) -> float:
 
 func _apply() -> void:
 	Engine.time_scale = _hitstop_factor * bullet_factor
+
+
+func reset_effects() -> void:
+	_hitstop_token += 1
+	_bullet_token += 1
+	_hitstop_factor = 1.0
+	bullet_factor = 1.0
+	_apply()
+	changed.emit(false)

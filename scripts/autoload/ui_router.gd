@@ -32,6 +32,9 @@ const SCREEN_PATHS := {
 	&"N11": "res://scenes/ui/screens/credits.tscn",
 }
 
+var _ending := false
+var last_action := ""
+
 var _menu_layer: CanvasLayer
 var _modal_layer: CanvasLayer
 var _stack: Array[MenuScreen] = []
@@ -71,7 +74,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _confirm != null and is_instance_valid(_confirm) and _confirm.visible:
 		return
-	if _is_cancel_event(event) and not _stack.is_empty():
+	if _is_cancel_event(event) and _has_screen(&"N09"):
+		get_viewport().set_input_as_handled()
+		return_to_title()
+	elif _is_cancel_event(event) and not _stack.is_empty():
 		pop_screen()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"pause") and _stack.is_empty():
@@ -167,12 +173,14 @@ func pop_screen() -> void:
 	screen_popped.emit(id)
 
 
-func clear_stack() -> void:
+func clear_stack(keep_paused := false) -> void:
+	if _has_screen(&"N09") or _has_screen(&"N10"):
+		Debug.leave_result()
 	for screen in _stack.duplicate():
 		_detach(screen)
 	_stack.clear()
 	_focus_memory.clear()
-	get_tree().paused = false
+	get_tree().paused = keep_paused
 
 
 func _detach(node: Node) -> void:
@@ -196,6 +204,7 @@ func _animate_enter(screen: Control) -> void:
 		return
 	screen.modulate.a = 0.0
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.set_ignore_time_scale(true)
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(screen, "modulate:a", 1.0, UiTokens.MOTION_ENTER)
 
@@ -387,6 +396,7 @@ func _set_menu_blocked(blocked: bool) -> void:
 # --- Dispatch des actions d'écran ---
 
 func _on_screen_action(action: StringName, payload: Variant) -> void:
+	last_action = String(action)
 	match action:
 		MenuActions.BACK:
 			pop_screen()
@@ -462,19 +472,63 @@ func _deploy_from_payload(payload: Variant) -> void:
 # --- Périphériques ---
 
 func _on_player_died() -> void:
-	if _has_screen(&"N09"):
-		return
-	Debug.release_pause()
-	get_tree().paused = true
-	push_screen(&"N09")
+	_finish_run(&"N09")
 
 
 func _on_mission_completed(_stats: Dictionary[StringName, int]) -> void:
-	if _has_screen(&"N10"):
+	_finish_run(&"N10")
+
+
+func _finish_run(id: StringName) -> void:
+	if _ending or _has_screen(&"N09") or _has_screen(&"N10") or is_instance_valid(_loading):
 		return
+	_ending = true
 	Debug.release_pause()
 	get_tree().paused = true
-	push_screen(&"N10")
+	# Attendre la fin de Combat.resolve pour inclure le coup fatal dans le bilan.
+	_show_result.call_deferred(id)
+
+
+func _show_result(id: StringName) -> void:
+	_ending = false
+	TimeDirector.reset_effects()
+	Debug.finish_run()
+	if is_instance_valid(_toast):
+		_toast.hide()
+	if is_instance_valid(_confirm) and _confirm.visible:
+		_confirm.close()
+		_cancel_callback = Callable()
+		_confirm_callback = Callable()
+		_set_menu_blocked(false)
+	clear_stack(true)
+	push_screen(id)
+
+
+func inspect_ui() -> Dictionary:
+	var stack := PackedStringArray()
+	for screen in _stack:
+		stack.append(screen.screen_id)
+	var focus := get_viewport().gui_get_focus_owner()
+	var hovered := get_viewport().gui_get_hovered_control()
+	var scene := get_tree().current_scene
+	var modal := "NONE"
+	if is_instance_valid(_loading) and _loading.visible:
+		modal = "LOADING"
+	elif is_instance_valid(_confirm) and _confirm.visible:
+		modal = "CONFIRM"
+	var owner_name := "NONE"
+	if get_tree().paused:
+		owner_name = "DEBUG" if Debug.owns_pause() else (stack[-1] if stack else modal)
+		if owner_name == "NONE":
+			owner_name = "EXTERNAL"
+	return {
+		"scene": String(scene.name) if scene else "-",
+		"stack": stack, "modal": modal, "pause": owner_name,
+		"focus": str(focus.get_path()) if focus else "",
+		"hover": str(hovered.get_path()) if hovered else "",
+		"device": String(InputPromptManager.current_device),
+		"last_action": last_action, "locale": TranslationServer.get_locale(),
+	}
 
 
 func _on_controller_disconnected() -> void:

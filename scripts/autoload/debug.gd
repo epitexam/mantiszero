@@ -17,6 +17,8 @@ const QUICK_PATH := "user://debug_quick.json"
 
 signal trace_changed
 
+var performance_history: RefCounted
+var _postmortem := false
 var history: RefCounted
 var recording := false
 var _step_pending := false
@@ -48,6 +50,7 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	performance_history = load("res://scripts/ui/debug/performance_history.gd").new()
 	history = load("res://scripts/ui/debug/frame_history.gd").new()
 	get_tree().scene_changed.connect(_reset_trace)
 	get_tree().physics_frame.connect(_begin_tick)
@@ -84,9 +87,11 @@ func toggle() -> void:
 	if overlay == null:
 		return
 	overlay.visible = not overlay.visible
-	recording = overlay.visible
+	recording = overlay.visible and not _postmortem
 	set_physics_process(recording)
-	history.clear()
+	if not _postmortem:
+		history.clear()
+		performance_history.clear()
 	trace_changed.emit()
 	if not overlay.visible:
 		release_pause()
@@ -147,9 +152,13 @@ func _ensure_overlay() -> Control:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _available or not (event is InputEventKey):
 		return
+	var key := event as InputEventKey
+	if key.pressed and not key.echo and key.ctrl_pressed and key.physical_keycode == KEY_F12:
+		export_report()
+		get_viewport().set_input_as_handled()
+		return
 	if UIRouter.is_blocking():
 		return
-	var key := event as InputEventKey
 	if not key.pressed or key.echo:
 		return
 	if get_viewport().is_input_handled():
@@ -222,16 +231,22 @@ func toggle_pause() -> void:
 
 func _reset_trace() -> void:
 	release_pause()
+	if _postmortem and is_open():
+		toggle()
+	_postmortem = false
+	recording = is_open()
+	set_physics_process(recording)
+	performance_history.clear()
 	history.clear()
 	trace_changed.emit()
 
 
 func browse(amount: int) -> void:
-	if not recording or not history.count or _stepping or UIRouter.is_blocking():
+	if not is_open() or not history.count or _stepping or UIRouter.is_blocking():
 		return
-	if not _owns_pause:
+	if not _owns_pause and not _postmortem:
 		toggle_pause()
-	if _owns_pause:
+	if _owns_pause or _postmortem:
 		history.offset = clampi(history.offset + amount, 0, history.count - 1)
 		trace_changed.emit()
 
@@ -308,3 +323,54 @@ func _on_hit_resolved(_result: HitResult) -> void:
 
 func _on_perfect_dodge(_result: HitResult) -> void:
 	_perfect_dodge_count += 1
+
+
+func owns_pause() -> bool:
+	return _owns_pause
+
+
+func _process(_delta: float) -> void:
+	if recording:
+		performance_history.sample(Time.get_ticks_usec())
+
+
+func finish_run() -> void:
+	if not _available:
+		return
+	if recording:
+		history.capture(get_tree().get_first_node_in_group(&"player"))
+	_postmortem = true
+	if is_open():
+		toggle()
+
+
+func leave_result() -> void:
+	if _postmortem:
+		_reset_trace()
+
+
+func export_report() -> String:
+	if not _available:
+		return ""
+	var frames: Array = []
+	for age in range(history.count - 1, -1, -1):
+		frames.append(history.at(age))
+	var report := {
+		"version": 1, "utc": Time.get_datetime_string_from_system(true),
+		"godot": Engine.get_version_info().string, "level": GameState.level_id,
+		"room": [GameState.room_cell.x, GameState.room_cell.y],
+		"ui": UIRouter.inspect_ui(), "combat": get_counters(),
+		"performance": performance_history.snapshot(), "physics_frames": frames,
+		"selected_age": history.offset, "postmortem": _postmortem,
+		"fps": Engine.get_frames_per_second(),
+		"physics_ms": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+	}
+	var path := "user://diagnostic_%d_%d.json" % [Time.get_unix_time_from_system(), Time.get_ticks_usec()]
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null or not file.store_string(JSON.stringify(report, "  ")):
+		_refresh_status("EXPORT FAILED")
+		return ""
+	file.close()
+	_refresh_status("SAVED  " + path)
+	return path

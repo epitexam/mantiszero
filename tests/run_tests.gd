@@ -512,9 +512,25 @@ func _test_debug() -> void:
 		and (probe.get_node("%Rows").get_child(1) as Control).visible)
 	probe.queue_free()
 	await _wait(1)
+	var inspector: DebugSection = overlay._provider_sections[&"ui"]
+	var column := inspector.get_parent()
+	overlay._float_section(inspector, Vector2(30, 40))
+	overlay._close_section(inspector)
+	_check("N08 : fermeture inspecteur flottant", not inspector.get_parent().visible and inspector.get_parent() != column)
+	overlay.reopen_all()
+	_check("N08 : restauration inspecteur", inspector.visible and inspector.get_parent() == column)
+	var perf: RefCounted = load("res://scripts/ui/debug/performance_history.gd").new()
+	perf.sample(1)
+	for i in range(1, 21):
+		perf.sample(i * 10000 + 1)
+	perf.sample(250001)
+	_check("N08 : P95 et pic", perf.snapshot().p95_ms == 10 and perf.snapshot().peak_ms == 50)
+	perf.sample(10250001)
+	_check("N08 : fenêtre de dix secondes", perf.count == 1)
 	var was_available: bool = debug_node._available
 	debug_node._available = false
 	_check("Debug inerte quand indisponible", not debug_node.is_layer_enabled(&"boxes"))
+	_check("Export désactivé hors debug", debug_node.export_report() == "")
 	debug_node._available = was_available
 
 
@@ -522,9 +538,29 @@ func _test_endgame_screens() -> void:
 	var router: Node = root.get_node("UIRouter")
 	var event_bus: Node = root.get_node("EventBus")
 	var game_state: Node = root.get_node("GameState")
+	var sandbox: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+	root.add_child(sandbox)
+	var debug_node := root.get_node("Debug")
+	debug_node.toggle()
+	await _wait(4)
+	var damage: int = game_state.get_stat(&"damage_taken")
+	var hit := HitResult.new(sandbox.get_node("Player"))
+	hit.hit_frame = HitboxFrame.new()
+	hit.hit_frame.damage = 100
+	hit.hit_frame.hitstop = 0.07
+	root.get_node("Combat").resolve(hit)
 	event_bus.player_died.emit()
 	await _wait(2)
-	_check("mort -> N09 affiché", paused and router._has_screen(&"N09"))
+	_check("mort -> N09 unique", paused and router._has_screen(&"N09") and router._stack.size() == 1)
+	_check("mort : HUD et debug masqués", not sandbox.get_node("HUD").visible and not debug_node.is_open())
+	_check("mort : hitstop terminé et dégâts inclus", Engine.time_scale == 1.0 and router._stack.back()._damage.text == str(damage + 100))
+	debug_node.toggle()
+	var path: String = debug_node.export_report()
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check("rapport : pause et coup fatal", paused and report.ui.pause == "N09" and report.postmortem
+		and not report.physics_frames.is_empty() and "HIT 100" in str(report.physics_frames[-1].events))
+	DirAccess.remove_absolute(path)
+	sandbox.queue_free()
 	router.clear_stack()
 	await _wait(2)
 	_check("fin de partie nettoyée", not paused)

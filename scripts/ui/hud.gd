@@ -10,6 +10,8 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	EventBus.player_died.connect(hide)
+	EventBus.mission_completed.connect(hide.unbind(1))
 	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)
 	SettingsManager.settings_changed.connect(_on_settings_changed)
 	_fps.visible = SettingsManager.show_fps

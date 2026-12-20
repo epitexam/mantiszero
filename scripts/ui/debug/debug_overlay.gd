@@ -30,22 +30,50 @@ var _extra_buttons: Array[Button] = []
 var _compact_index := 0
 var _refresh_at := 0
 var _strip: Control
+var _graph: Control
+var _homes: Dictionary = {}
+var _floating: Dictionary = {}
+var _drag: Control
+var _grab := Vector2.ZERO
+var _floating_layer := Control.new()
 
 
 func _ready() -> void:
 	_section_scene = load(SECTION_PATH) as PackedScene
+	$TopBar/TopMargin/TopRow/Restore.pressed.connect(reopen_all)
+	$TopBar/TopMargin/TopRow/Close.pressed.connect(Debug.toggle)
+	_compact_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	_compact_title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	_compact_title.gui_input.connect(_compact_input)
 	_mode_button.pressed.connect(_on_mode_pressed)
 	_filter.text_changed.connect(_on_filter_changed)
 	_filter.gui_input.connect(_on_filter_gui_input)
 	get_tree().root.size_changed.connect(_refresh_compact_bounds)
 	_refresh_compact_bounds()
+	_floating_layer.name = "Floating"
+	_floating_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_floating_layer)
+	_floating_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resized.connect(_fit_windows)
+	visibility_changed.connect(_cancel_drag)
 	_build_sections()
 	Debug.trace_changed.connect(_refresh)
 	set_compact(false)
 
 
 func _refresh_compact_bounds() -> void:
-	_compact_view.offset_right = minf(720.0, get_viewport_rect().size.x - 16.0)
+	_compact_view.size.x = minf(704.0, get_viewport_rect().size.x - 32.0)
+	_compact_view.position = _bounded(_compact_view.position, _compact_view.size)
+
+
+func _bounded(point: Vector2, dimensions: Vector2) -> Vector2:
+	return point.clamp(Vector2(0, 62), (size - dimensions).max(Vector2(0, 62)))
+
+
+func _compact_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_drag = _compact_view
+		_grab = _compact_title.global_position - _compact_view.global_position + event.position
 
 
 func _process(_delta: float) -> void:
@@ -58,6 +86,8 @@ func _process(_delta: float) -> void:
 
 
 func set_compact(compact: bool) -> void:
+	_cancel_drag()
+	_floating_layer.visible = not compact
 	_full_view.visible = not compact
 	_compact_view.visible = compact
 	_mode_button.text = "[F11] FULL MODE" if compact else "[F11] COMPACT"
@@ -72,12 +102,79 @@ func cycle_section() -> void:
 
 
 func reopen_all() -> void:
-	for section in _sections:
-		section.visible = true
+	_cancel_drag()
+	_filter.clear()
+	_compact_view.position = Vector2(16, 64)
+	for section in _homes:
+		var column: VBoxContainer = _homes[section]
+		if _floating.has(section):
+			section.reparent(column, false)
+			_floating[section].queue_free()
+		section.apply_filter("")
+		section.show()
 		section.set_collapsed(false)
-	for section in _static_sections:
-		section.visible = true
-		section.set_collapsed(false)
+		column.move_child(section, -1)
+	_floating.clear()
+	_focus_controller.refresh_neighbors()
+	for scroll in [$FullView/Columns/LeftScroll, $FullView/Columns/CenterScroll, $FullView/Columns/RightScroll]:
+		scroll.scroll_vertical = 0
+	_refresh()
+
+
+func _start_drag(section: DebugSection, grab: Vector2) -> void:
+	_drag = section
+	_grab = grab
+
+
+func _cancel_drag() -> void:
+	_drag = null
+
+
+func _close_section(section: DebugSection) -> void:
+	_cancel_drag()
+	section.hide()
+	if _floating.has(section):
+		_floating[section].hide()
+	_focus_controller.refresh_neighbors()
+
+
+func _input(event: InputEvent) -> void:
+	if _drag == null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_cancel_drag()
+	elif event is InputEventMouseMotion:
+		if (event.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			_cancel_drag()
+			return
+		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position - _grab
+		if _drag == _compact_view:
+			_drag.position = _bounded(point, _drag.size)
+		else:
+			_float_section(_drag as DebugSection, point)
+		get_viewport().set_input_as_handled()
+
+
+func _float_section(section: DebugSection, point: Vector2) -> void:
+	if not _floating.has(section):
+		var window := ScrollContainer.new()
+		window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		window.size.x = section.size.x + 10
+		_floating_layer.add_child(window)
+		_floating[section] = window
+		section.reparent(window, false)
+		_focus_controller.refresh_neighbors()
+	var panel: ScrollContainer = _floating[section]
+	panel.move_to_front()
+	panel.position = point
+	_fit_windows()
+
+
+func _fit_windows() -> void:
+	for section in _floating:
+		var panel: ScrollContainer = _floating[section]
+		panel.size = Vector2(minf(panel.size.x, size.x), minf(section.get_combined_minimum_size().y, maxf(48, size.y - 72)))
+		panel.position = _bounded(panel.position, panel.size)
 
 
 func refresh_layers() -> void:
@@ -108,7 +205,9 @@ func apply_camera_profile(index: int) -> void:
 
 
 func _build_sections() -> void:
-	_add_provider(PerformanceProvider.new(), "01", _left)
+	var perf := _add_provider(PerformanceProvider.new(), "01", _left)
+	_graph = load("res://scripts/ui/debug/performance_graph.gd").new()
+	perf.add_extra(_graph)
 	_add_provider(PlayerProvider.new(), "02", _left)
 	_add_provider(CombatProvider.new(), "03", _center)
 	var trace := _add_provider(load("res://scripts/ui/debug/providers/history_provider.gd").new(), "09", _center)
@@ -116,6 +215,7 @@ func _build_sections() -> void:
 	trace.add_extra(_strip)
 	(trace.get_node("%Body") as VBoxContainer).move_child(trace.get_node("%Extra"), 1)
 	_add_provider(SceneProvider.new(), "04", _right)
+	_add_provider(load("res://scripts/ui/debug/providers/ui_provider.gd").new(), "10", _right)
 	_build_legend()
 	_build_keys()
 	_build_camera()
@@ -135,7 +235,11 @@ func _add_provider(provider: DebugProvider, index: String,
 func _new_section(title: String, index: String, column: VBoxContainer) -> DebugSection:
 	var section := _section_scene.instantiate() as DebugSection
 	column.add_child(section)
+	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	section.setup(title, index)
+	_homes[section] = column
+	section.drag_requested.connect(_start_drag)
+	section.close_requested.connect(_close_section)
 	return section
 
 
@@ -170,6 +274,7 @@ func _build_keys() -> void:
 	var section := _new_section("DEBUG KEYS", "06", _right)
 	_static_sections.append(section)
 	var rows: Array[DebugRow] = [
+		DebugRow.make("CTRL + F12", "EXPORT JSON"),
 		DebugRow.make("F3", "TOGGLE PANEL"),
 		DebugRow.make("F11 / F10", "MODE / CYCLE"),
 		DebugRow.make("F1 F2 F4 F12", "LAYERS"),
@@ -202,6 +307,7 @@ func _build_actions() -> void:
 	_static_sections.append(section)
 	var rows: Array[DebugRow] = [DebugRow.make("DEV ONLY", "USE WITH CARE")]
 	section.update_rows(rows)
+	_add_action_button(section, "EXPORT JSON", func() -> void: Debug.export_report())
 	_add_action_button(section, "SAVE STATE", func() -> void: Debug.quick_save())
 	_add_action_button(section, "LOAD STATE", func() -> void: Debug.quick_load())
 	_add_action_button(section, "MISSION CLEAR",
@@ -234,10 +340,17 @@ func _setup_focus() -> void:
 
 func _refresh() -> void:
 	_strip.queue_redraw()
+	var metrics: Dictionary = Debug.performance_history.snapshot()
+	_graph.samples = metrics.intervals_ms
+	_graph.queue_redraw()
+	_fit_windows()
 	for provider in _providers:
 		var section := _provider_sections.get(provider.get_id()) as DebugSection
 		if section != null and section.visible:
-			section.update_rows(provider.collect())
+			var rows := provider.collect()
+			if provider.get_id() == &"performance":
+				rows.append(DebugRow.make("10s P95 / PEAK", "%.1f / %.1f ms" % [metrics.p95_ms, metrics.peak_ms]))
+			section.update_rows(rows)
 	_update_compact()
 	_update_perf_strip()
 	_update_scene_label()

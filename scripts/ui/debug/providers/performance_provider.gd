@@ -19,7 +19,7 @@ func collect() -> Array[DebugRow]:
 	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	var fps := Engine.get_frames_per_second()
-	rows.append(DebugRow.make("FPS / FRAME",
+	rows.append(DebugRow.make("FPS / CPU",
 		"%.1f / %.1fms" % [fps, process_ms],
 		DebugRow.Tone.WARN if fps < 50.0 or process_ms > 20.0 else DebugRow.Tone.NORMAL))
 	rows.append(DebugRow.make("PHYSICS", "%.2fms" % physics_ms,
