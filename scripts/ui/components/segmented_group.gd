@@ -56,10 +56,6 @@ func select(index: int, emit_signal := true) -> void:
 		option_selected.emit(selected)
 
 
-func get_focus_control() -> Control:
-	return _buttons[0] if not _buttons.is_empty() else null
-
-
 func _rebuild() -> void:
 	for button in _buttons:
 		button.queue_free()

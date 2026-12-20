@@ -99,17 +99,3 @@ func _on_segment_input(event: InputEvent, segment_value: int) -> void:
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
 			set_value(segment_value)
 			accept_event()
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo():
-		return
-	var focused := get_viewport().gui_get_focus_owner()
-	if focused == null or not (focused == self or is_ancestor_of(focused)):
-		return
-	if event.is_action_pressed(&"ui_left"):
-		set_value(value - 1)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"ui_right"):
-		set_value(value + 1)
-		get_viewport().set_input_as_handled()

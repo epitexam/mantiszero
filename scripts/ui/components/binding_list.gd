@@ -168,13 +168,6 @@ func _apply_capture(event: InputEvent) -> void:
 	UIAudio.play_confirm_clack()
 
 
-func _remove_event(action: StringName, event: InputEvent) -> void:
-	var events := InputMap.action_get_events(action)
-	for index in range(events.size() - 1, -1, -1):
-		if events[index].is_match(event):
-			InputBindingRegistry.clear_binding(action, index)
-
-
 func _stop_capture(status: String) -> void:
 	_capturing = false
 	if is_instance_valid(_capture_button) and _capture_button.is_visible_in_tree():

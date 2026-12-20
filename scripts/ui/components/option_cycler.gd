@@ -64,9 +64,5 @@ func _step(direction: int) -> void:
 	select(selected + direction)
 
 
-func get_focus_control() -> Control:
-	return _prev
-
-
 func _refresh() -> void:
 	_value.text = options[selected] if not options.is_empty() else "—"

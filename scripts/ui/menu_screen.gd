@@ -43,26 +43,6 @@ func request_action(action: StringName, payload: Variant = null) -> void:
 	action_requested.emit(action, payload)
 
 
-## Chaîne de focus explicite pour la navigation clavier/manette.
-## Boucle sur la liste : haut/left = précédent, bas/right = suivant.
-func setup_focus_chain(items: Array) -> void:
-	var controls: Array[Control] = []
-	controls.assign(items)
-	var count := controls.size()
-	if count == 0:
-		return
-	for index in count:
-		var item := controls[index]
-		var previous := controls[(index - 1 + count) % count]
-		var next := controls[(index + 1) % count]
-		item.focus_previous = item.get_path_to(previous)
-		item.focus_next = item.get_path_to(next)
-		item.focus_neighbor_top = item.get_path_to(previous)
-		item.focus_neighbor_bottom = item.get_path_to(next)
-		item.focus_neighbor_left = item.get_path_to(previous)
-		item.focus_neighbor_right = item.get_path_to(next)
-
-
 ## Fait suivre le focus par un ScrollContainer et force la visibilité du
 ## contrôle focalisé (garde-fou en plus de follow_focus).
 func setup_scroll_follow(scroll: ScrollContainer) -> void:

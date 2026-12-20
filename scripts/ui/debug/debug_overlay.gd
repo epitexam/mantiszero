@@ -31,8 +31,14 @@ var _accumulator := 0.0
 func _ready() -> void:
 	_section_scene = load(SECTION_PATH) as PackedScene
 	_mode_button.pressed.connect(_on_mode_pressed)
+	get_tree().root.size_changed.connect(_refresh_compact_bounds)
+	_refresh_compact_bounds()
 	_build_sections()
 	set_compact(false)
+
+
+func _refresh_compact_bounds() -> void:
+	_compact_view.offset_right = minf(720.0, get_viewport_rect().size.x - 16.0)
 
 
 func _process(delta: float) -> void:
