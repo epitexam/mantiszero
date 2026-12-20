@@ -2,12 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/ui/screens/pause_menu.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/images/ui/bg_pause_hd.png" id="2_bg"]
-[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_panel.tscn" id="3_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_frame.tscn" id="3_frame"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_header.tscn" id="4_header"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_button.tscn" id="5_button"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="6_footer"]
-
-[ext_resource type="Script" path="res://scripts/ui/components/menu_scrim.gd" id="20_scrim"]
 
 [node name="PauseMenu" type="Control"]
 layout_mode = 3
@@ -18,126 +16,86 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Backdrop" type="TextureRect" parent="."]
+[node name="Frame" parent="." instance=ExtResource("3_frame")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("2_bg")
-expand_mode = 1
-stretch_mode = 7
+backdrop = ExtResource("2_bg")
+panel_min_size = Vector2(448, 0)
 
-[node name="Scrim" type="ColorRect" parent="."]
-script = ExtResource("20_scrim")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.0784314, 0.0745098, 0.0745098, 0.55)
-
-[node name="SafeMargin" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="Center" type="CenterContainer" parent="SafeMargin"]
-layout_mode = 2
-
-[node name="Panel" parent="SafeMargin/Center" instance=ExtResource("3_panel")]
-custom_minimum_size = Vector2(448, 0)
-layout_mode = 2
-
-[node name="Header" parent="SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
-unique_name_in_owner = true
+[node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 layout_mode = 2
 title = "PAUSE"
 screen_id = "N02"
 
-[node name="InfoMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+[node name="InfoMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 8
 
-[node name="InfoStrip" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/InfoMargin"]
+[node name="InfoStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/InfoMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Sector" type="Label" parent="SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
-unique_name_in_owner = true
+[node name="Sector" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "SECTOR 01"
 
-[node name="Room" type="Label" parent="SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
-unique_name_in_owner = true
+[node name="Room" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "ROOM 0,0"
 horizontal_alignment = 2
 
-[node name="Rule" type="Panel" parent="SafeMargin/Center/Panel/Content"]
+[node name="Rule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Rule"
 
-[node name="Items" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content"]
+[node name="Items" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Resume" parent="SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
-unique_name_in_owner = true
+[node name="Resume" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 layout_mode = 2
 index_text = "01"
 label_text = "RESUME"
 shortcut_text = "[ESC]"
 primary = true
 
-[node name="Restart" parent="SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
-unique_name_in_owner = true
+[node name="Restart" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 layout_mode = 2
 index_text = "02"
 label_text = "RESTART"
 shortcut_text = "[R]"
 
-[node name="Settings" parent="SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
-unique_name_in_owner = true
+[node name="Settings" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 layout_mode = 2
 index_text = "03"
 label_text = "SETTINGS"
 shortcut_text = "[P]"
 
-[node name="MainMenu" parent="SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
-unique_name_in_owner = true
+[node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 layout_mode = 2
 index_text = "04"
 label_text = "MAIN MENU"
 shortcut_text = "[Q]"
 
-[node name="FooterMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+[node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 8
 
-[node name="Footer" parent="SafeMargin/Center/Panel/Content/FooterMargin" instance=ExtResource("6_footer")]
-unique_name_in_owner = true
+[node name="Footer" parent="Frame/SafeMargin/Center/Panel/Content/FooterMargin" instance=ExtResource("6_footer")]
 layout_mode = 2
 right_hint = "[ESC] RESUME"

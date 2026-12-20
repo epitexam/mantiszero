@@ -2,15 +2,16 @@ extends MenuScreen
 
 # N02 - Menu pause. Ouvre au-dessus du gameplay figé (get_tree().paused).
 # Émet des actions vers l'UIRouter, ne connaît ni le router ni le monde.
+# Le contenu vit sous MenuFrame : résolution via _frame.content().
 
-@onready var _header: MenuHeader = %Header
-@onready var _footer: MenuFooter = %Footer
-@onready var _sector: Label = %Sector
-@onready var _room: Label = %Room
-@onready var _resume: MenuRowButton = %Resume
-@onready var _restart: MenuRowButton = %Restart
-@onready var _settings: MenuRowButton = %Settings
-@onready var _main_menu: MenuRowButton = %MainMenu
+@onready var _frame: MenuFrame = $Frame
+@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
+@onready var _sector: Label = _frame.content().get_node("InfoMargin/InfoStrip/Sector") as Label
+@onready var _room: Label = _frame.content().get_node("InfoMargin/InfoStrip/Room") as Label
+@onready var _resume: MenuRowButton = _frame.content().get_node("Items/Resume") as MenuRowButton
+@onready var _restart: MenuRowButton = _frame.content().get_node("Items/Restart") as MenuRowButton
+@onready var _settings: MenuRowButton = _frame.content().get_node("Items/Settings") as MenuRowButton
+@onready var _main_menu: MenuRowButton = _frame.content().get_node("Items/MainMenu") as MenuRowButton
 
 
 func _ready() -> void:
