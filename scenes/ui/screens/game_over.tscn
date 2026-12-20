@@ -1,0 +1,167 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/screens/game_over.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/images/ui/bg_pause_hd.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_panel.tscn" id="3_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_header.tscn" id="4_header"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_button.tscn" id="5_button"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="6_footer"]
+
+[node name="GameOver" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 7
+
+[node name="Scrim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0784314, 0.0745098, 0.0745098, 0.65)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Center" type="CenterContainer" parent="SafeMargin"]
+layout_mode = 2
+
+[node name="Panel" parent="SafeMargin/Center" instance=ExtResource("3_panel")]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+
+[node name="Header" parent="SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "MISSION FAILED"
+screen_id = "N09"
+show_back = false
+
+[node name="ReasonMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 8
+
+[node name="Reason" type="Label" parent="SafeMargin/Center/Panel/Content/ReasonMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+text = "INTEGRITY ZERO // SECTOR 01"
+
+[node name="TelemetryMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Telemetry" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/TelemetryMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TimeCell" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "TIME"
+
+[node name="TimeValue" type="Label" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadlineMD"
+text = "00:00:00"
+
+[node name="KillsCell" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "KILLS"
+
+[node name="KillsValue" type="Label" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadlineMD"
+text = "0"
+
+[node name="DamageCell" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "DAMAGE"
+
+[node name="DamageValue" type="Label" parent="SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadlineMD"
+text = "0"
+
+[node name="Items" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Retry" parent="SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
+layout_mode = 2
+index_text = "01"
+label_text = "RETRY"
+shortcut_text = "[ENTER]"
+primary = true
+
+[node name="MainMenu" parent="SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
+layout_mode = 2
+index_text = "02"
+label_text = "MAIN MENU"
+shortcut_text = "[Q]"
+
+[node name="FooterMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="Footer" parent="SafeMargin/Center/Panel/Content/FooterMargin" instance=ExtResource("6_footer")]
+layout_mode = 2
+right_hint = "[ESC] MAIN MENU"

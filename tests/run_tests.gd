@@ -30,6 +30,7 @@ func _run() -> void:
 	await _test_level()
 	await _test_ui_services()
 	await _test_debug()
+	await _test_endgame_screens()
 	_print_summary()
 
 
@@ -296,6 +297,23 @@ func _test_debug() -> void:
 	debug_node.toggle_layer(&"boxes")
 	_check("Debug bascule un calque", debug_node.is_layer_enabled(&"boxes") != boxes_before)
 	debug_node.toggle_layer(&"boxes")
+
+
+func _test_endgame_screens() -> void:
+	var router: Node = root.get_node("UIRouter")
+	var event_bus: Node = root.get_node("EventBus")
+	var game_state: Node = root.get_node("GameState")
+	event_bus.player_died.emit()
+	await _wait(2)
+	_check("mort -> N09 affiché", paused and router._has_screen(&"N09"))
+	router.clear_stack()
+	await _wait(2)
+	_check("fin de partie nettoyée", not paused)
+	event_bus.mission_completed.emit(game_state.run_stats)
+	await _wait(2)
+	_check("mission -> N10 affiché", paused and router._has_screen(&"N10"))
+	router.clear_stack()
+	await _wait(2)
 
 
 func _contrast(a: Color, b: Color) -> float:

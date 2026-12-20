@@ -43,7 +43,6 @@ window/stretch/aspect="expand"
 [gui]
 
 common/auto_focus_strategy=1
-common/snap_controls_to_pixels=true
 theme/custom="res://theme/mantiszero_theme.tres"
 
 [input]
@@ -444,10 +443,6 @@ debug_toggle={
 [input_devices]
 
 joypads/ignore_joypad_on_unfocused_application=true
-
-[internationalization]
-
-locale/fallback="en"
 
 [layer_names]
 

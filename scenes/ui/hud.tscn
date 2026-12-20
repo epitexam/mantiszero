@@ -14,8 +14,20 @@ offset_top = 120.0
 offset_right = 220.0
 offset_bottom = 180.0
 pivot_offset = Vector2(220, 30)
-theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
-theme_override_font_sizes/font_size = 40
+theme_type_variation = &"DisplayLG"
 text = "PERFECT DODGE !"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="FpsLabel" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -120.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 40.0
+grow_horizontal = 0
+theme_type_variation = &"MonoTelemetry"
+text = "60 FPS"
+horizontal_alignment = 2

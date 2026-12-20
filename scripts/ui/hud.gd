@@ -1,15 +1,28 @@
 extends CanvasLayer
 
-# HUD du jeu : notifications de combat (perfect dodge...).
-# Toujours visible, indépendant de l'overlay de debug.
+# HUD du jeu : notifications de combat (perfect dodge...) et compteur FPS
+# optionnel. Toujours visible, indépendant du panneau de debug N08.
 
 @onready var perfect_label: Label = $PerfectLabel
+@onready var _fps: Label = %FpsLabel
 
 var _tween: Tween
 
 
 func _ready() -> void:
 	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)
+	SettingsManager.settings_changed.connect(_on_settings_changed)
+	_fps.visible = SettingsManager.show_fps
+
+
+func _process(_delta: float) -> void:
+	if _fps.visible:
+		_fps.text = "%d FPS" % Engine.get_frames_per_second()
+
+
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"accessibility" or section == &"all":
+		_fps.visible = SettingsManager.show_fps
 
 
 func _on_perfect_dodge(_result: HitResult) -> void:

@@ -20,6 +20,8 @@ func resolve(result: HitResult) -> void:
 		return
 
 	defender.take_hit(result)
+	if defender.is_in_group(&"player") and result.hit_frame != null:
+		GameState.record_stat(&"damage_taken", result.hit_frame.damage)
 	EventBus.hit_resolved.emit(result)
 
 	if result.hit_frame and result.hit_frame.hitstop > 0.0:

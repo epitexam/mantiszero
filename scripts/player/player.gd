@@ -160,6 +160,7 @@ func can_perfect_dodge() -> bool:
 
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
 func notify_dodged_hit(result: HitResult) -> void:
+	GameState.record_stat(&"perfect_dodges")
 	attack_dodged.emit(result)
 	EventBus.perfect_dodge_performed.emit(result)
 	TimeDirector.bullet_time()
@@ -173,9 +174,7 @@ func take_hit(result: HitResult) -> void:
 
 
 func _on_died() -> void:
-	var tree := get_tree()
-	if tree.current_scene:
-		tree.reload_current_scene()
+	EventBus.player_died.emit()
 
 
 # --- Visuel / utilitaires ---

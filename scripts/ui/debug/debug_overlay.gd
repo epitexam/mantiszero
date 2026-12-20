@@ -83,6 +83,7 @@ func _build_sections() -> void:
 	_build_legend()
 	_build_keys()
 	_build_camera()
+	_build_actions()
 
 
 func _add_provider(provider: DebugProvider, index: String,
@@ -136,6 +137,25 @@ func _build_camera() -> void:
 		button.theme_type_variation = &"MenuButtonSecondary"
 		button.pressed.connect(_on_camera_profile.bind(index))
 		section.add_extra(button)
+
+
+func _build_actions() -> void:
+	var section := _new_section("ACTIONS", "08", _right)
+	_static_sections.append(section)
+	var rows: Array[DebugRow] = [DebugRow.make("DEV ONLY", "USE WITH CARE")]
+	section.update_rows(rows)
+	_add_action_button(section, "SAVE STATE", func() -> void: Debug.quick_save())
+	_add_action_button(section, "LOAD STATE", func() -> void: Debug.quick_load())
+	_add_action_button(section, "MISSION CLEAR",
+		func() -> void: EventBus.mission_completed.emit(GameState.run_stats))
+
+
+func _add_action_button(section: DebugSection, label: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = label
+	button.theme_type_variation = &"MenuButtonSecondary"
+	button.pressed.connect(callback)
+	section.add_extra(button)
 
 
 func _refresh() -> void:

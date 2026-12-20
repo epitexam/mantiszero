@@ -13,6 +13,7 @@ const MODAL_LAYER := 30
 
 const TITLE_SCENE := "res://scenes/ui/screens/title_screen.tscn"
 const GAMEPLAY_SCENE := "res://scenes/levels/level.tscn"
+const CATALOG_PATH := "res://data/levels/catalog.tres"
 const CONFIRM_SCENE := "res://scenes/ui/modals/confirm_modal.tscn"
 const TOAST_SCENE := "res://scenes/ui/modals/toast_banner.tscn"
 const LOADING_SCENE := "res://scenes/ui/modals/loading_screen.tscn"
@@ -52,6 +53,8 @@ func _ready() -> void:
 	_modal_layer.layer = MODAL_LAYER
 	add_child(_modal_layer)
 	EventBus.controller_disconnected.connect(_on_controller_disconnected)
+	EventBus.player_died.connect(_on_player_died)
+	EventBus.mission_completed.connect(_on_mission_completed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -205,6 +208,25 @@ func restart_game() -> void:
 		get_tree().reload_current_scene()
 
 
+func deploy_next_sector() -> void:
+	var catalog := load(CATALOG_PATH) as LevelCatalog
+	if catalog == null:
+		return
+	var ids := catalog.get_ordered_ids()
+	if ids.is_empty():
+		return
+	var index := ids.find(GameState.level_id)
+	var next_id := ids[(index + 1) % ids.size()]
+	var level := catalog.get_level(next_id)
+	deploy(next_id, level.start_cell if level != null else Vector2i.ZERO)
+
+
+func replay_sector() -> void:
+	var catalog := load(CATALOG_PATH) as LevelCatalog
+	var level := catalog.get_level(GameState.level_id) if catalog != null else null
+	deploy(GameState.level_id, level.start_cell if level != null else Vector2i.ZERO)
+
+
 func request_quit() -> void:
 	confirm("QUIT TO DESKTOP", "Unsaved progress will be lost.",
 			func() -> void: get_tree().quit())
@@ -312,6 +334,10 @@ func _on_screen_action(action: StringName, payload: Variant) -> void:
 			close_pause()
 		MenuActions.GAME_RESTART:
 			restart_game()
+		MenuActions.GAME_NEXT_SECTOR:
+			deploy_next_sector()
+		MenuActions.GAME_REPLAY:
+			replay_sector()
 		MenuActions.GAME_DEPLOY:
 			_deploy_from_payload(payload)
 		MenuActions.GAME_QUIT:
@@ -347,6 +373,20 @@ func _deploy_from_payload(payload: Variant) -> void:
 
 
 # --- Périphériques ---
+
+func _on_player_died() -> void:
+	if _has_screen(&"N09"):
+		return
+	get_tree().paused = true
+	push_screen(&"N09")
+
+
+func _on_mission_completed(_stats: Dictionary[StringName, int]) -> void:
+	if _has_screen(&"N10"):
+		return
+	get_tree().paused = true
+	push_screen(&"N10")
+
 
 func _on_controller_disconnected() -> void:
 	var resume := func() -> void: get_tree().paused = false

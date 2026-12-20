@@ -140,9 +140,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _overlay != null and _overlay.has_method("reopen_all"):
 				_overlay.call("reopen_all")
 		KEY_F5:
-			GameState.save_to()
+			quick_save()
 		KEY_F9:
-			_quick_load()
+			quick_load()
 		_:
 			var digit := key.physical_keycode - KEY_1
 			if digit >= 0 and digit <= 6 and _overlay != null and _overlay.has_method("apply_camera_profile"):
@@ -152,7 +152,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _quick_load() -> void:
+func quick_save() -> void:
+	GameState.save_to()
+
+
+func quick_load() -> void:
 	if not GameState.load_from():
 		return
 	var world := get_tree().current_scene

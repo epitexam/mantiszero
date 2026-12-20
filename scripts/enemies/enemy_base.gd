@@ -36,6 +36,7 @@ func _despawn() -> void:
 
 
 func _on_died() -> void:
+	GameState.record_stat(&"kills")
 	Persistent.set_value(persistence_id, "dead", find_room())
 	_despawn()
 
