@@ -2,10 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/ui/screens/credits.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/images/ui/bg_settings_hd.png" id="2_bg"]
-[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_panel.tscn" id="3_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_frame.tscn" id="3_frame"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_header.tscn" id="4_header"]
-
-[ext_resource type="Script" path="res://scripts/ui/components/menu_scrim.gd" id="20_scrim"]
 
 [node name="Credits" type="Control"]
 layout_mode = 3
@@ -16,61 +14,28 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Backdrop" type="TextureRect" parent="."]
+[node name="Frame" parent="." instance=ExtResource("3_frame")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("2_bg")
-expand_mode = 1
-stretch_mode = 7
+backdrop = ExtResource("2_bg")
+panel_min_size = Vector2(576, 440)
 
-[node name="Scrim" type="ColorRect" parent="."]
-script = ExtResource("20_scrim")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.0784314, 0.0745098, 0.0745098, 0.65)
-
-[node name="SafeMargin" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="Center" type="CenterContainer" parent="SafeMargin"]
-layout_mode = 2
-
-[node name="Panel" parent="SafeMargin/Center" instance=ExtResource("3_panel")]
-custom_minimum_size = Vector2(576, 440)
-layout_mode = 2
-
-[node name="Header" parent="SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
-unique_name_in_owner = true
+[node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 layout_mode = 2
 title = "CREDITS"
 screen_id = "N11"
 
-[node name="Scroll" type="ScrollContainer" parent="SafeMargin/Center/Panel/Content"]
+[node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true
 
-[node name="BodyMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content/Scroll"]
+[node name="BodyMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 16
@@ -78,124 +43,123 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="Body" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin"]
+[node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Row1" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="Row1" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Role" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row1"]
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row1"]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "DIRECTION & GAME DESIGN"
 horizontal_alignment = 2
 
-[node name="Name" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row1"]
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row1"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "MANTISZERO STUDIO"
 
-[node name="Row2" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="Row2" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Role" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row2"]
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row2"]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "ENGINE & TOOLING"
 horizontal_alignment = 2
 
-[node name="Name" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row2"]
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row2"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Godot Engine 4.8 // GDScript"
 
-[node name="Row3" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="Row3" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Role" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row3"]
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row3"]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "ART DIRECTION"
 horizontal_alignment = 2
 
-[node name="Name" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row3"]
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row3"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Monochrome Brutalism // Notan Method"
 
-[node name="Row4" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="Row4" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Role" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row4"]
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row4"]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "UI/UX DESIGN"
 horizontal_alignment = 2
 
-[node name="Name" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row4"]
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row4"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Tactical System N00-N11 // WCAG 2.2 AA"
 
-[node name="Row5" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="Row5" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Role" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row5"]
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row5"]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "AUDIO & UI FOLEY"
 horizontal_alignment = 2
 
-[node name="Name" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row5"]
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row5"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Industrial Synthesis // Bus UI"
 
-[node name="Row6" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="Row6" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Role" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row6"]
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row6"]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "TYPOGRAPHY"
 horizontal_alignment = 2
 
-[node name="Name" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row6"]
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row6"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Unbounded, Space Grotesk, Space Mono"
 
-[node name="Footer" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content"]
+[node name="Footer" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
 
-[node name="Hint" type="Label" parent="SafeMargin/Center/Panel/Content/Footer"]
+[node name="Hint" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "[↑↓] SCROLL · [ESC] BACK"
 vertical_alignment = 1
 
-[node name="Close" type="Button" parent="SafeMargin/Center/Panel/Content/Footer"]
-unique_name_in_owner = true
+[node name="Close" type="Button" parent="Frame/SafeMargin/Center/Panel/Content/Footer"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_type_variation = &"MenuButtonPrimary"
