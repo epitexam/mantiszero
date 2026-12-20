@@ -35,6 +35,7 @@ const SCREEN_PATHS := {
 var _menu_layer: CanvasLayer
 var _modal_layer: CanvasLayer
 var _stack: Array[MenuScreen] = []
+var _focus_memory: Array[WeakRef] = []
 var _boot_screen: MenuScreen
 var _confirm: ConfirmModal
 var _toast: ToastBanner
@@ -122,9 +123,12 @@ func push_screen(id: StringName,
 	var screen := scene.instantiate() as MenuScreen
 	if screen == null:
 		return null
-	_menu_layer.add_child(screen)
+	_focus_memory.push_back(weakref(get_viewport().gui_get_focus_owner()))
 	if not _stack.is_empty():
-		_stack.back().visible = false
+		var previous := _stack.back() as MenuScreen
+		previous.visible = false
+		previous.process_mode = Node.PROCESS_MODE_DISABLED
+	_menu_layer.add_child(screen)
 	_stack.push_back(screen)
 	screen.action_requested.connect(_on_screen_action)
 	screen.on_context(context)
@@ -140,12 +144,24 @@ func pop_screen() -> void:
 	var screen := _stack.pop_back() as MenuScreen
 	var id := screen.screen_id
 	_detach(screen)
+	var memory: WeakRef = _focus_memory.pop_back() if not _focus_memory.is_empty() else null
+	var remembered: Control = null
+	if memory != null:
+		remembered = memory.get_ref() as Control
 	if not _stack.is_empty():
 		var previous := _stack.back() as MenuScreen
 		previous.visible = true
-		previous.call_deferred("focus_first")
+		previous.process_mode = Node.PROCESS_MODE_INHERIT
+		if remembered != null and is_instance_valid(remembered) and remembered.is_visible_in_tree():
+			remembered.grab_focus.call_deferred()
+		else:
+			previous.call_deferred("focus_first")
 	elif get_tree().current_scene is MenuScreen:
-		(get_tree().current_scene as MenuScreen).call_deferred("focus_first")
+		var boot := get_tree().current_scene as MenuScreen
+		if remembered != null and is_instance_valid(remembered) and remembered.is_visible_in_tree():
+			remembered.grab_focus.call_deferred()
+		else:
+			boot.call_deferred("focus_first")
 	if not _has_screen(&"N02"):
 		get_tree().paused = false
 	screen_popped.emit(id)
@@ -155,6 +171,7 @@ func clear_stack() -> void:
 	for screen in _stack.duplicate():
 		_detach(screen)
 	_stack.clear()
+	_focus_memory.clear()
 	get_tree().paused = false
 
 
