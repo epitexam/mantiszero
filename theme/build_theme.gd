@@ -78,7 +78,7 @@ func _initialize() -> void:
 			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
 	theme.set_type_variation(&"DebugPanel", &"PanelContainer")
 	theme.set_stylebox(&"panel", &"DebugPanel",
-			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
+			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 8, 4))
 
 	# --- Labels ---
 	_label(theme, &"DisplayXL", unbounded_black, UiTokens.FONT_DISPLAY_XL, UiTokens.ON_SURFACE)
