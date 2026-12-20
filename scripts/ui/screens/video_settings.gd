@@ -2,6 +2,7 @@ extends MenuScreen
 
 # N04 - Paramètres vidéo : résolution, mode d'affichage, limite FPS,
 # échelle UI et synchronisation verticale.
+# Contenu sous MenuFrame : résolution via _frame.content().
 
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720),
@@ -13,15 +14,16 @@ const RESOLUTIONS: Array[Vector2i] = [
 const FPS_OPTIONS: Array[int] = [30, 60, 120, 0]
 const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25]
 
-@onready var _header: MenuHeader = %Header
-@onready var _scroll: ScrollContainer = %Scroll
-@onready var _resolution: OptionCycler = %Resolution
-@onready var _display_mode: SegmentedGroup = %DisplayMode
-@onready var _fps_limit: SegmentedGroup = %FpsLimit
-@onready var _ui_scale: SegmentedGroup = %UiScale
-@onready var _vsync: ToggleRow = %VSync
-@onready var _reset: Button = %Reset
-@onready var _apply: Button = %Apply
+@onready var _frame: MenuFrame = $Frame
+@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
+@onready var _scroll: ScrollContainer = _frame.content().get_node("Scroll") as ScrollContainer
+@onready var _resolution: OptionCycler = _frame.content().get_node("Scroll/BodyMargin/Body/OutputRows/ResolutionRow/Resolution") as OptionCycler
+@onready var _display_mode: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/OutputRows/DisplayModeRow/DisplayMode") as SegmentedGroup
+@onready var _fps_limit: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/OutputRows/FpsRow/FpsLimit") as SegmentedGroup
+@onready var _ui_scale: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/QualityRows/UiScaleRow/UiScale") as SegmentedGroup
+@onready var _vsync: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/SignalRows/VSync") as ToggleRow
+@onready var _reset: Button = _frame.content().get_node("Actions/Reset") as Button
+@onready var _apply: Button = _frame.content().get_node("Actions/Apply") as Button
 
 
 func _ready() -> void:
