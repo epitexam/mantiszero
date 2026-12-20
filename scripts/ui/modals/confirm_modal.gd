@@ -11,8 +11,9 @@ signal cancelled
 @onready var _eyebrow: Label = %Eyebrow
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
-@onready var _cancel: Button = %Cancel
-@onready var _confirm: Button = %Confirm
+@onready var _action_bar: MenuActionBar = $Center/Panel/VBox/ActionBar
+@onready var _cancel: Button = _action_bar.secondary_button()
+@onready var _confirm: Button = _action_bar.primary_button()
 @onready var _close: Button = %Close
 
 var _previous_focus: Control
@@ -33,6 +34,14 @@ func open(title: String, message: String, eyebrow := "CONFIRMATION") -> void:
 	_eyebrow.text = eyebrow
 	visible = true
 	_cancel.grab_focus()
+
+
+func cancel_button() -> Button:
+	return _cancel
+
+
+func confirm_button() -> Button:
+	return _confirm
 
 
 func close() -> void:

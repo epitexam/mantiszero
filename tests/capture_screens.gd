@@ -55,4 +55,19 @@ func _capture_all() -> void:
 		print("capture: ", file)
 		screen.queue_free()
 		await process_frame
+	var modal_scene := load("res://scenes/ui/modals/confirm_modal.tscn") as PackedScene
+	if modal_scene != null:
+		var modal := modal_scene.instantiate() as ConfirmModal
+		root.add_child(modal)
+		for i in 4:
+			await process_frame
+		modal.open("QUIT TO DESKTOP", "Unsaved progress will be lost.")
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var modal_file := "%s/modal_confirm_%dx%d.png" % [_dir, _width, _height]
+		root.get_texture().get_image().save_png(modal_file)
+		print("capture: ", modal_file)
+		modal.queue_free()
+		await process_frame
 	quit()

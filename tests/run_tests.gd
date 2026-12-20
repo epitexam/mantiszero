@@ -312,7 +312,7 @@ func _test_ui_services() -> void:
 	_check("modale bloque la couche menu",
 		router.is_blocking()
 		and router._menu_layer.process_mode == Node.PROCESS_MODE_DISABLED)
-	(router._confirm.get_node("%Cancel") as Button).pressed.emit()
+	router._confirm.cancel_button().pressed.emit()
 	await _wait(2)
 	_check("fermeture modale débloque la couche menu",
 		not router.is_blocking()
@@ -323,7 +323,7 @@ func _test_ui_services() -> void:
 		{"level_id": "level_01", "cell": Vector2i.ZERO})
 	await _wait(2)
 	_check("déploiement : confirmation demandée", router._confirm.visible)
-	(router._confirm.get_node("%Cancel") as Button).pressed.emit()
+	router._confirm.cancel_button().pressed.emit()
 	await _wait(2)
 	_check("déploiement annulé : aucun chargement", not router.is_blocking())
 
@@ -571,6 +571,26 @@ func _test_action_bar_norm() -> void:
 				and bar.primary_button().custom_minimum_size.y >= 44)
 		screen.queue_free()
 		await _wait(1)
+
+	# Modale de confirmation : même norme que les écrans.
+	var modal_scene := load("res://scenes/ui/modals/confirm_modal.tscn") as PackedScene
+	var modal := modal_scene.instantiate() as ConfirmModal
+	root.add_child(modal)
+	await _wait(1)
+	var modal_bar := modal.get_node("Center/Panel/VBox/ActionBar") as MenuActionBar
+	_check("confirm_modal.tscn : barre d'actions normalisée", modal_bar != null)
+	if modal_bar != null:
+		var modal_row := modal_bar.get_node("Row") as HBoxContainer
+		_check("confirm_modal.tscn : marges 16/8",
+			modal_bar.get_theme_constant(&"margin_left") == 16
+			and modal_bar.get_theme_constant(&"margin_bottom") == 8)
+		_check("confirm_modal.tscn : séparation 16",
+			modal_row.get_theme_constant(&"separation") == 16)
+		_check("confirm_modal.tscn : cibles >= 44 px",
+			modal_bar.secondary_button().custom_minimum_size.y >= 44
+			and modal_bar.primary_button().custom_minimum_size.y >= 44)
+	modal.queue_free()
+	await _wait(1)
 
 
 func _test_focus_rows() -> void:
