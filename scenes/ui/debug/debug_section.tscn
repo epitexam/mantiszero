@@ -33,7 +33,7 @@ text = "01"
 
 [node name="Close" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"MenuButtonIcon"

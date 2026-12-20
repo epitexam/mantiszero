@@ -9,7 +9,7 @@ script = ExtResource("1_script")
 
 [node name="Minus" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"MenuButtonIcon"
@@ -24,7 +24,7 @@ theme_override_constants/separation = 4
 
 [node name="Plus" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"MenuButtonIcon"

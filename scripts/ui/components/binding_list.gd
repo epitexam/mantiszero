@@ -105,7 +105,7 @@ func _add_binding_row(action: StringName) -> void:
 
 func _make_binding_button(action: StringName, slot: int) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(96, 36)
+	button.custom_minimum_size = Vector2(96, 44)
 	button.theme_type_variation = &"MenuButtonSecondary"
 	button.set_meta(&"action", action)
 	button.set_meta(&"slot", slot)
