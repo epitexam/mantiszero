@@ -260,6 +260,18 @@ func _test_ui_services() -> void:
 	settings.master_volume = previous_master
 	settings.load_settings()
 
+	# Migration de l'ancien schéma [display].
+	var legacy := ConfigFile.new()
+	legacy.set_value("display", "fullscreen", true)
+	legacy.set_value("display", "vsync", false)
+	legacy.save("user://test_legacy.cfg")
+	settings.load_settings("user://test_legacy.cfg")
+	_check("migration [display] fullscreen -> window_mode",
+		settings.window_mode == settings.WINDOW_MODE_FULLSCREEN)
+	_check("migration [display] vsync", settings.vsync == false)
+	DirAccess.remove_absolute("user://test_legacy.cfg")
+	settings.load_settings()
+
 	# UIRouter : ouverture / fermeture de la pause.
 	var router: Node = root.get_node("UIRouter")
 	router.open_pause()

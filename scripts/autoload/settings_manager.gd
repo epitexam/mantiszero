@@ -78,6 +78,8 @@ func save_settings(path := SETTINGS_PATH) -> Error:
 
 
 func _store_all() -> void:
+	if _config.has_section("display"):
+		_config.erase_section("display")
 	_config.set_value("audio", "master", master_volume)
 	_config.set_value("audio", "music", music_volume)
 	_config.set_value("audio", "sfx", sfx_volume)

@@ -58,14 +58,14 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Badge" type="Label" parent="SafeMargin/Center/Panel/Content/TopStrip"]
+[node name="Badge" type="Label" parent="SafeMargin/Center/Panel/Content/TopMargin/TopStrip"]
 layout_mode = 2
 theme_type_variation = &"BadgeNumeric"
 text = "N00"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Version" type="Label" parent="SafeMargin/Center/Panel/Content/TopStrip"]
+[node name="Version" type="Label" parent="SafeMargin/Center/Panel/Content/TopMargin/TopStrip"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
