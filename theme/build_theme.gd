@@ -1,0 +1,144 @@
+extends SceneTree
+
+# Génère les FontVariation et le Theme global MANTISZERO.
+# Usage : godot --headless --script theme/build_theme.gd
+# Les tokens viennent de scripts/ui/ui_tokens.gd (source de vérité).
+
+const FONT_DIR := "res://assets/fonts/"
+const THEME_PATH := "res://theme/mantiszero_theme.tres"
+
+var _wght: int
+
+
+func _initialize() -> void:
+	_wght = TextServerManager.get_primary_interface().name_to_tag("wght")
+
+	var unbounded: Font = _font_variation("unbounded_extra_bold", "Unbounded[wght].ttf", 800.0)
+	var unbounded_black: Font = _font_variation("unbounded_black", "Unbounded[wght].ttf", 900.0)
+	var grotesk: Font = _font_variation("space_grotesk_bold", "SpaceGrotesk[wght].ttf", 700.0)
+	var mono: Font = load(FONT_DIR + "SpaceMono-Bold.ttf") as Font
+	if unbounded == null or unbounded_black == null or grotesk == null or mono == null:
+		push_error("build_theme : polices manquantes dans " + FONT_DIR)
+		quit(1)
+		return
+
+	var theme := Theme.new()
+	theme.default_font = grotesk
+	theme.default_font_size = UiTokens.FONT_BODY
+
+	# --- Boutons ---
+	_button(theme, &"Button", grotesk, UiTokens.FONT_LABEL_LG,
+			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
+	_button(theme, &"MenuButtonPrimary", grotesk, UiTokens.FONT_LABEL_LG,
+			UiTokens.PRIMARY, UiTokens.PRIMARY, UiTokens.ON_PRIMARY)
+	_button(theme, &"MenuButtonSecondary", grotesk, UiTokens.FONT_LABEL_LG,
+			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
+	_button(theme, &"MenuButtonIcon", grotesk, UiTokens.FONT_LABEL_SM,
+			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
+	_button(theme, &"ToggleCell", mono, UiTokens.FONT_LABEL_SM,
+			UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE, UiTokens.ON_SURFACE_VARIANT)
+	_button(theme, &"SegmentCell", mono, UiTokens.FONT_LABEL_SM,
+			UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE, UiTokens.ON_SURFACE_VARIANT)
+	_button(theme, &"SectorCard", grotesk, UiTokens.FONT_BODY,
+			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
+
+	# --- Panneaux ---
+	theme.set_type_variation(&"MenuPanel", &"PanelContainer")
+	theme.set_stylebox(&"panel", &"MenuPanel",
+			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
+	theme.set_stylebox(&"panel", &"PanelContainer",
+			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
+	theme.set_type_variation(&"DebugPanel", &"PanelContainer")
+	theme.set_stylebox(&"panel", &"DebugPanel",
+			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
+
+	# --- Labels ---
+	_label(theme, &"DisplayXL", unbounded_black, UiTokens.FONT_DISPLAY_XL, UiTokens.ON_SURFACE)
+	_label(theme, &"DisplayLG", unbounded, UiTokens.FONT_DISPLAY_LG, UiTokens.ON_SURFACE)
+	_label(theme, &"HeadlineLG", unbounded, UiTokens.FONT_HEADLINE_LG, UiTokens.ON_SURFACE)
+	_label(theme, &"HeadlineMD", unbounded, UiTokens.FONT_HEADLINE_MD, UiTokens.ON_SURFACE)
+	_label(theme, &"BodyMD", grotesk, UiTokens.FONT_BODY, UiTokens.ON_SURFACE)
+	_label(theme, &"LabelLG", grotesk, UiTokens.FONT_LABEL_LG, UiTokens.ON_SURFACE)
+	_label(theme, &"MonoTelemetry", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
+	_label(theme, &"SectionTitle", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
+	_label(theme, &"DebugHeader", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE)
+	_label(theme, &"DebugValue", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
+	_label(theme, &"BadgeNumeric", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_PRIMARY)
+	theme.set_stylebox(&"normal", &"BadgeNumeric",
+			_style(UiTokens.PRIMARY, UiTokens.PRIMARY, 0, 8, 4))
+
+	theme.set_color(&"font_color", &"Label", UiTokens.ON_SURFACE)
+	theme.set_font(&"font", &"Label", grotesk)
+	theme.set_constant(&"outline_size", &"Button", 0)
+	theme.set_constant(&"h_separation", &"Button", 8)
+
+	var err := ResourceSaver.save(theme, THEME_PATH)
+	if err != OK:
+		push_error("build_theme : impossible d'écrire %s (%d)" % [THEME_PATH, err])
+		quit(1)
+		return
+	print("Theme généré : ", THEME_PATH)
+	quit(0)
+
+
+func _font_variation(resource_name: String, file: String, weight: float) -> Font:
+	var base := load(FONT_DIR + file) as FontFile
+	if base == null:
+		return null
+	var path := FONT_DIR + resource_name + ".tres"
+	var variation := FontVariation.new()
+	variation.base_font = base
+	variation.variation_opentype = {_wght: weight}
+	var err := ResourceSaver.save(variation, path)
+	if err != OK:
+		return variation
+	return load(path) as Font
+
+
+func _style(bg: Color, border: Color, width: int = 1,
+		margin_h: int = 16, margin_v: int = 12) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = bg
+	box.border_color = border
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(0)
+	box.anti_aliasing = false
+	box.shadow_size = 0
+	box.content_margin_left = margin_h
+	box.content_margin_right = margin_h
+	box.content_margin_top = margin_v
+	box.content_margin_bottom = margin_v
+	return box
+
+
+func _button(theme: Theme, type: StringName, font: Font, font_size: int,
+		normal_bg: Color, normal_border: Color, normal_fg: Color) -> void:
+	if type != &"Button":
+		theme.set_type_variation(type, &"Button")
+	theme.set_font(&"font", type, font)
+	theme.set_font_size(&"font_size", type, font_size)
+	theme.set_stylebox(&"normal", type,
+			_style(normal_bg, normal_border, 1, 16, 12))
+	theme.set_stylebox(&"hover", type,
+			_style(UiTokens.ON_SURFACE, UiTokens.ON_SURFACE, 1, 16, 12))
+	theme.set_stylebox(&"focus", type,
+			_style(UiTokens.PRIMARY, UiTokens.PRIMARY, 2, 16, 12))
+	theme.set_stylebox(&"pressed", type,
+			_style(UiTokens.SECONDARY, UiTokens.PRIMARY, 2, 16, 12))
+	theme.set_stylebox(&"disabled", type,
+			_style(UiTokens.SURFACE_LOW, UiTokens.OUTLINE_VARIANT, 1, 16, 12))
+	theme.set_color(&"font_color", type, normal_fg)
+	theme.set_color(&"font_hover_color", type, UiTokens.SURFACE)
+	theme.set_color(&"font_focus_color", type, UiTokens.ON_PRIMARY)
+	theme.set_color(&"font_pressed_color", type, UiTokens.ON_PRIMARY)
+	theme.set_color(&"font_disabled_color", type, UiTokens.ON_SURFACE_VARIANT)
+	theme.set_color(&"font_outline_color", type, UiTokens.SURFACE)
+	theme.set_constant(&"outline_size", type, 0)
+
+
+func _label(theme: Theme, type: StringName, font: Font, font_size: int,
+		color: Color) -> void:
+	theme.set_type_variation(type, &"Label")
+	theme.set_font(&"font", type, font)
+	theme.set_font_size(&"font_size", type, font_size)
+	theme.set_color(&"font_color", type, color)
