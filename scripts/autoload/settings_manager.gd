@@ -59,6 +59,18 @@ func load_settings(path := SETTINGS_PATH) -> void:
 	reduced_motion = bool(_config.get_value("accessibility", "reduced_motion", false))
 	show_fps = bool(_config.get_value("accessibility", "show_fps", false))
 
+	# Migration de l'ancien schéma [display] vers [video].
+	if not _config.has_section_key("video", "window_mode"):
+		var legacy_fullscreen: Variant = _config.get_value("display", "fullscreen", null)
+		if legacy_fullscreen is bool:
+			window_mode = (
+				WINDOW_MODE_FULLSCREEN if legacy_fullscreen
+				else WINDOW_MODE_WINDOWED)
+	if not _config.has_section_key("video", "vsync"):
+		var legacy_vsync: Variant = _config.get_value("display", "vsync", null)
+		if legacy_vsync is bool:
+			vsync = legacy_vsync
+
 
 func save_settings(path := SETTINGS_PATH) -> Error:
 	_store_all()

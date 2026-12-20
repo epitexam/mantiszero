@@ -51,6 +51,7 @@ theme_override_constants/margin_bottom = 24
 layout_mode = 2
 
 [node name="Panel" parent="SafeMargin/Center" instance=ExtResource("3_panel")]
+custom_minimum_size = Vector2(672, 0)
 layout_mode = 2
 
 [node name="TopStrip" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content"]

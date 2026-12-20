@@ -57,7 +57,7 @@ theme_override_constants/margin_bottom = 24
 layout_mode = 2
 
 [node name="Panel" parent="SafeMargin/Center" instance=ExtResource("3_panel")]
-custom_minimum_size = Vector2(640, 480)
+custom_minimum_size = Vector2(576, 480)
 layout_mode = 2
 
 [node name="Header" parent="SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
