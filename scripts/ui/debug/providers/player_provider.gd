@@ -15,7 +15,7 @@ func collect() -> Array[DebugRow]:
 	var rows: Array[DebugRow] = []
 	var player := _get_player()
 	if player == null:
-		rows.append(DebugRow.make("PLAYER", "NOT FOUND"))
+		rows.append(DebugRow.make("PLAYER", "NOT FOUND", DebugRow.Tone.ERROR))
 		return rows
 	rows.append(DebugRow.make("STATE", _state_name(player)))
 	rows.append(DebugRow.make("VELOCITY", "(%.0f, %.0f)" % [player.velocity.x, player.velocity.y]))
@@ -30,8 +30,12 @@ func collect() -> Array[DebugRow]:
 		"%d / %d" % [player.air_jumps_left, player.air_dashes_left]))
 	rows.append(DebugRow.make("DASH / DODGE CD",
 		"%.2f / %.2f" % [player.dash_cooldown_timer, player.dodge_cooldown_timer]))
+	var health_ratio := (
+		float(player.health.current) / float(player.health.max_health)
+		if player.health.max_health > 0 else 1.0)
 	rows.append(DebugRow.make("HEALTH",
-		"%d / %d" % [player.health.current, player.health.max_health]))
+		"%d / %d" % [player.health.current, player.health.max_health],
+		DebugRow.Tone.ERROR if health_ratio < 0.3 else DebugRow.Tone.NORMAL))
 	rows.append(DebugRow.make("COMBO",
 		player.combo.attack.display_name if player.combo.attack != null else "—"))
 	return rows

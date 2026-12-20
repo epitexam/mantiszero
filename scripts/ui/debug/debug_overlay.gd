@@ -120,6 +120,9 @@ func _build_legend() -> void:
 	_add_legend_chip(section, UiTokens.DEBUG_PUSHBOX, "PUSHBOX")
 	_add_legend_chip(section, UiTokens.DEBUG_HITBOX, "ACTIVE HIT")
 	_add_legend_chip(section, UiTokens.DEBUG_PERCEPTION, "PERCEPTION")
+	_add_legend_chip(section, UiTokens.OUTLINE, "MUTED")
+	_add_legend_chip(section, UiTokens.DEBUG_WARN, "WARNING")
+	_add_legend_chip(section, UiTokens.ERROR, "CRITICAL")
 
 
 func _add_legend_chip(section: DebugSection, color: Color, label_text: String) -> void:
@@ -144,6 +147,7 @@ func _build_keys() -> void:
 		DebugRow.make("F3", "TOGGLE PANEL"),
 		DebugRow.make("F11 / F10", "MODE / CYCLE"),
 		DebugRow.make("F1 F2 F4 F12", "LAYERS"),
+		DebugRow.make("F6 / F8", "PAUSE / REOPEN"),
 		DebugRow.make("F5 / F9", "SAVE / LOAD"),
 		DebugRow.make("1-7", "CAMERA PROFILE"),
 	]

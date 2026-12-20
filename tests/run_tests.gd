@@ -335,6 +335,7 @@ func _test_ui_services() -> void:
 		_check("variation MenuButtonPrimary", &"MenuButtonPrimary" in types)
 		_check("variation BadgeNumeric", &"BadgeNumeric" in types)
 		_check("variation DebugPanel", &"DebugPanel" in types)
+		_check("variation DebugValueWarn", &"DebugValueWarn" in types)
 
 	# Contraste WCAG 2.2 AA des paires principales.
 	_check("contraste on-surface/surface >= 4.5",
@@ -373,6 +374,17 @@ func _test_debug() -> void:
 	section.set_collapsed(false)
 	_check("N08 : section dépliable",
 		not section.is_collapsed() and section.get_node("%Body").visible)
+	var section_scene := load("res://scenes/ui/debug/debug_section.tscn") as PackedScene
+	var probe := section_scene.instantiate() as DebugSection
+	root.add_child(probe)
+	await _wait(1)
+	probe.setup("PROBE", "99")
+	probe.update_rows([DebugRow.make("T", "V", DebugRow.Tone.WARN)])
+	_check("N08 : ton WARN appliqué",
+		(probe.get_node("%Rows").get_child(0).get_child(1) as Label).theme_type_variation
+		== &"DebugValueWarn")
+	probe.queue_free()
+	await _wait(1)
 	var was_available: bool = debug_node._available
 	debug_node._available = false
 	_check("Debug inerte quand indisponible", not debug_node.is_layer_enabled(&"boxes"))

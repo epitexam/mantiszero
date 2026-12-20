@@ -95,6 +95,9 @@ func _initialize() -> void:
 	_label(theme, &"SectionTitle", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
 	_label(theme, &"DebugHeader", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE)
 	_label(theme, &"DebugValue", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
+	_label(theme, &"DebugValueMuted", mono, UiTokens.FONT_LABEL_SM, UiTokens.OUTLINE)
+	_label(theme, &"DebugValueWarn", mono, UiTokens.FONT_LABEL_SM, UiTokens.DEBUG_WARN)
+	_label(theme, &"DebugValueError", mono, UiTokens.FONT_LABEL_SM, UiTokens.ERROR)
 	_label(theme, &"BadgeNumeric", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_PRIMARY)
 	theme.set_stylebox(&"normal", &"BadgeNumeric",
 			_style(UiTokens.PRIMARY, UiTokens.PRIMARY, 0, 8, 4))

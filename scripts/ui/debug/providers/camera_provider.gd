@@ -35,7 +35,7 @@ func collect() -> Array[DebugRow]:
 	var rows: Array[DebugRow] = []
 	var camera := _get_camera()
 	if camera == null:
-		rows.append(DebugRow.make("CAMERA", "NOT FOUND"))
+		rows.append(DebugRow.make("CAMERA", "NOT FOUND", DebugRow.Tone.ERROR))
 		return rows
 	rows.append(DebugRow.make("ZOOM", "%.2f" % camera.zoom.x))
 	rows.append(DebugRow.make("LOOK AHEAD", "%.0f" % camera.look_ahead))

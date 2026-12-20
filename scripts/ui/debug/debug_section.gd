@@ -5,6 +5,13 @@ extends PanelContainer
 
 signal collapsed_changed(collapsed: bool)
 
+const TONE_VARIATIONS: Dictionary[int, StringName] = {
+	DebugRow.Tone.NORMAL: &"DebugValue",
+	DebugRow.Tone.MUTED: &"DebugValueMuted",
+	DebugRow.Tone.WARN: &"DebugValueWarn",
+	DebugRow.Tone.ERROR: &"DebugValueError",
+}
+
 @onready var _title: Label = %Title
 @onready var _index: Label = %Index
 @onready var _toggle: Button = %Toggle
@@ -46,7 +53,10 @@ func update_rows(rows: Array[DebugRow]) -> void:
 		if not has_row:
 			continue
 		(row.get_child(0) as Label).text = rows[index].label
-		(row.get_child(1) as Label).text = rows[index].value
+		var value := row.get_child(1) as Label
+		value.text = rows[index].value
+		var variation: StringName = TONE_VARIATIONS.get(rows[index].tone, &"DebugValue")
+		value.theme_type_variation = variation
 
 
 func add_extra(control: Control) -> void:

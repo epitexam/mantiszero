@@ -29,6 +29,7 @@ const DEBUG_PUSHBOX := Color("#3B82F6")
 const DEBUG_HITBOX := Color("#F97316")
 const DEBUG_PERCEPTION := Color("#22D3EE")
 const DEBUG_ANCHOR := Color("#FACC15")
+const DEBUG_WARN := Color("#FACC15")
 
 # --- Espacements (grille 8 px, 4 px pour les micro-espacements) ---
 const SPACE_XS := 4
