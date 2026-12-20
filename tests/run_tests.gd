@@ -393,7 +393,8 @@ func _test_boot_screen_routing() -> void:
 	current_scene = title
 	router._sync_boot_screen()
 	await _wait(2)
-	var start := title.get_node("%Start") as Button
+	var frame := title.get_node("Frame") as MenuFrame
+	var start := frame.content().get_node("Start") as Button
 	start.pressed.emit()
 	await _wait(2)
 	_check("PRESS START route vers N01", router._has_screen(&"N01"))
