@@ -33,6 +33,7 @@ func _run() -> void:
 	await _test_endgame_screens()
 	await _test_menu_screens()
 	await _test_boot_screen_routing()
+	await _test_menu_input()
 	_print_summary()
 
 
@@ -366,6 +367,24 @@ func _test_boot_screen_routing() -> void:
 	current_scene = null
 	title.queue_free()
 	await _wait(2)
+
+
+func _test_menu_input() -> void:
+	MenuInput.ensure_defaults()
+	var accept_has_joy := false
+	for event in InputMap.action_get_events(&"ui_accept"):
+		if event is InputEventJoypadButton:
+			accept_has_joy = true
+	_check("ui_accept a un binding manette", accept_has_joy)
+	var cancel_has_joy := false
+	for event in InputMap.action_get_events(&"ui_cancel"):
+		if event is InputEventJoypadButton:
+			cancel_has_joy = true
+	_check("ui_cancel a un binding manette", cancel_has_joy)
+	var joy_a := InputEventJoypadButton.new()
+	joy_a.button_index = JOY_BUTTON_A
+	_check("conflit gameplay/UI ignoré",
+		InputBindingRegistry.find_conflict(joy_a, &"jump") == &"")
 
 
 func _contrast(a: Color, b: Color) -> float:

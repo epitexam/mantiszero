@@ -49,6 +49,12 @@ func _build_list() -> void:
 		card.pressed.connect(_on_sector_pressed.bind(level_id, data))
 	if not ids.is_empty():
 		_select(ids[0], catalog.get_level(ids[0]))
+	var chain: Array[Control] = []
+	for child in _list.get_children():
+		if child is Control:
+			chain.append(child)
+	chain.append_array([_deploy, _main_menu])
+	setup_focus_chain(chain)
 
 
 func _on_sector_pressed(level_id: String, data: LevelData) -> void:

@@ -11,6 +11,7 @@ func _ready() -> void:
 	screen_title = "CREDITS"
 	_header.back_pressed.connect(_on_back)
 	_close.pressed.connect(_on_back)
+	setup_focus_chain([_close])
 
 
 func _on_back() -> void:

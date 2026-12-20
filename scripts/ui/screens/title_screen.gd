@@ -9,6 +9,7 @@ func _ready() -> void:
 	screen_id = &"N00"
 	screen_title = "MANTISZERO"
 	_start.pressed.connect(_on_start)
+	setup_focus_chain([_start])
 	_start.grab_focus()
 
 

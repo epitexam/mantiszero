@@ -20,6 +20,11 @@ func _ready() -> void:
 	_settings.pressed.connect(_on_settings)
 	_credits.pressed.connect(_on_credits)
 	_quit.pressed.connect(_on_quit)
+	var chain: Array[Control] = []
+	if not _continue.disabled:
+		chain.append(_continue)
+	chain.append_array([_new_game, _settings, _credits, _quit])
+	setup_focus_chain(chain)
 
 
 func focus_first() -> void:

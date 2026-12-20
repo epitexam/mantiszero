@@ -55,6 +55,7 @@ func mark_clean() -> void:
 
 func reset_bindings() -> void:
 	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
 	_dirty = false
 	dirty_changed.emit(false)
 	refresh()
@@ -145,6 +146,7 @@ func _apply_capture(event: InputEvent) -> void:
 		_remove_event(conflict, event)
 		status_changed.emit("REPLACED %s" % InputBindingRegistry.action_label(conflict))
 	InputBindingRegistry.set_binding(_capture_action, _capture_slot, event)
+	MenuInput.ensure_defaults()
 	_dirty = true
 	dirty_changed.emit(true)
 	_stop_capture("BINDING UPDATED")

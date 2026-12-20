@@ -38,7 +38,10 @@ static func is_reserved(event: InputEvent) -> bool:
 
 
 static func find_conflict(event: InputEvent, ignored_action: StringName) -> StringName:
-	for action in InputMap.get_actions():
+	# Gameplay et navigation UI vivent dans des contextes différents : A peut
+	# être à la fois "jump" en jeu et "ui_accept" dans les menus.
+	var scope := MENU_ACTIONS if String(ignored_action).begins_with("ui_") else GAMEPLAY_ACTIONS
+	for action in scope:
 		if action == ignored_action:
 			continue
 		for existing in InputMap.action_get_events(action):

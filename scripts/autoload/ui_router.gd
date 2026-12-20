@@ -45,6 +45,7 @@ var _cancel_callback: Callable
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	MenuInput.ensure_defaults()
 	_menu_layer = CanvasLayer.new()
 	_menu_layer.name = "MenuLayer"
 	_menu_layer.layer = MENU_LAYER
@@ -69,12 +70,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _confirm != null and is_instance_valid(_confirm) and _confirm.visible:
 		return
-	if event.is_action_pressed(&"ui_cancel") and not _stack.is_empty():
+	if _is_cancel_event(event) and not _stack.is_empty():
 		pop_screen()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"pause") and _stack.is_empty():
 		open_pause()
 		get_viewport().set_input_as_handled()
+
+
+# Échap et B manette sont des sorties universelles, même si l'InputMap a été
+# remappé : on ne dépend jamais entièrement de ui_cancel pour quitter un menu.
+func _is_cancel_event(event: InputEvent) -> bool:
+	if event.is_action_pressed(&"ui_cancel"):
+		return true
+	if event is InputEventKey:
+		return (event as InputEventKey).physical_keycode == KEY_ESCAPE
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).button_index == MenuInput.JOY_CANCEL
+	return false
 
 
 # --- Pile de navigation ---

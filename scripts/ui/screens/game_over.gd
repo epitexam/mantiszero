@@ -26,6 +26,7 @@ func _ready() -> void:
 	_retry.pressed.connect(_on_retry)
 	_main_menu.pressed.connect(_on_main_menu)
 	_unlock_at = Time.get_ticks_msec() + LOCK_MS
+	setup_focus_chain([_retry, _main_menu])
 	_retry.grab_focus()
 
 
