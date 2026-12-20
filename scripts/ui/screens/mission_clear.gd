@@ -1,19 +1,21 @@
 extends MenuScreen
 
 # N10 - Bilan de secteur : rang tactique, télémétrie de run et navigation.
+# Contenu sous MenuFrame : résolution via _frame.content().
 
 const CATALOG_PATH := "res://data/levels/catalog.tres"
 
-@onready var _header: MenuHeader = %Header
-@onready var _rank: Label = %Rank
-@onready var _time: Label = %TimeValue
-@onready var _damage: Label = %DamageValue
-@onready var _kills: Label = %KillsValue
-@onready var _dodges: Label = %DodgesValue
-@onready var _next: Label = %NextValue
-@onready var _next_sector: MenuRowButton = %NextSector
-@onready var _replay: MenuRowButton = %Replay
-@onready var _main_menu: MenuRowButton = %MainMenu
+@onready var _frame: MenuFrame = $Frame
+@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
+@onready var _rank: Label = _frame.content().get_node("RankStrip/Rank") as Label
+@onready var _time: Label = _frame.content().get_node("TelemetryMargin/Telemetry/TimeCell/TimeValue") as Label
+@onready var _damage: Label = _frame.content().get_node("TelemetryMargin/Telemetry/DamageCell/DamageValue") as Label
+@onready var _kills: Label = _frame.content().get_node("TelemetryMargin/Telemetry/KillsCell/KillsValue") as Label
+@onready var _dodges: Label = _frame.content().get_node("TelemetryMargin/Telemetry/DodgesCell/DodgesValue") as Label
+@onready var _next: Label = _frame.content().get_node("NextStrip/NextValue") as Label
+@onready var _next_sector: MenuRowButton = _frame.content().get_node("Items/NextSector") as MenuRowButton
+@onready var _replay: MenuRowButton = _frame.content().get_node("Items/Replay") as MenuRowButton
+@onready var _main_menu: MenuRowButton = _frame.content().get_node("Items/MainMenu") as MenuRowButton
 
 
 func _ready() -> void:
