@@ -63,7 +63,15 @@ layout_mode = 2
 title = "SECTORS"
 screen_id = "N05"
 
-[node name="BodyGrid" type="GridContainer" parent="SafeMargin/Center/Panel/Content"]
+[node name="BodyMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="BodyGrid" type="GridContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/h_separation = 16
@@ -73,35 +81,40 @@ script = ExtResource("6_responsive")
 wide_columns = 2
 compact_columns = 1
 
-[node name="ListScroll" type="ScrollContainer" parent="SafeMargin/Center/Panel/Content/BodyGrid"]
+[node name="ListScroll" type="ScrollContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true
 
-[node name="SectorList" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyGrid/ListScroll"]
+[node name="SectorList" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/ListScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 0
 
-[node name="Details" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyGrid"]
+[node name="Details" type="PanelContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid"]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_horizontal = 1
+theme_type_variation = &"InsetPanel"
+
+[node name="DetailsBox" type="VBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details"]
+layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="DetailsHeader" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details"]
+[node name="DetailsHeader" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
 layout_mode = 2
 
-[node name="DossierCode" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details/DetailsHeader"]
+[node name="DossierCode" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/DetailsHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "SEC-01"
 
-[node name="DossierStatus" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details/DetailsHeader"]
+[node name="DossierStatus" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/DetailsHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BadgeNumeric"
@@ -109,55 +122,77 @@ text = "ACTIVE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="DossierName" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details"]
+[node name="DossierName" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "NORTH VIADUCT"
 
-[node name="DossierBrief" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details"]
+[node name="DossierBrief" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BodyMD"
 text = "Suspended walkways and support pillars under acid rain."
 autowrap_mode = 3
 
-[node name="Rule" type="Panel" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details"]
+[node name="Rule" type="Panel" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Rule"
 
-[node name="RoomsRow" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details"]
+[node name="RoomsRow" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details/RoomsRow"]
+[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/RoomsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "ROOMS"
 
-[node name="DossierRooms" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details/RoomsRow"]
+[node name="DossierRooms" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/RoomsRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "0"
 horizontal_alignment = 2
 
-[node name="ThreatRow" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details"]
+[node name="ThreatRow" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details/ThreatRow"]
+[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/ThreatRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "THREAT"
 
-[node name="DossierThreat" type="Label" parent="SafeMargin/Center/Panel/Content/BodyGrid/Details/ThreatRow"]
+[node name="DossierThreat" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/ThreatRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "LOW"
+horizontal_alignment = 2
+
+[node name="Rule2" type="Panel" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Rule"
+
+[node name="StartRow" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/StartRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MonoTelemetry"
+text = "START"
+
+[node name="DossierStart" type="Label" parent="SafeMargin/Center/Panel/Content/BodyMargin/BodyGrid/Details/DetailsBox/StartRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "(0, 0)"
 horizontal_alignment = 2
 
 [node name="Actions" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content"]

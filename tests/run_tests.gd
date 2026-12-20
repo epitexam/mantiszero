@@ -36,6 +36,7 @@ func _run() -> void:
 	await _test_menu_input()
 	await _test_button_states()
 	await _test_scroll_follow()
+	await _test_level_select()
 	_print_summary()
 
 
@@ -428,6 +429,32 @@ func _test_scroll_follow() -> void:
 	target.grab_focus()
 	await _wait(2)
 	_check("le panneau défile vers le bas", scroll.scroll_vertical > 0)
+	screen.queue_free()
+	await _wait(2)
+
+
+func _test_level_select() -> void:
+	var scene := load("res://scenes/ui/screens/level_select.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	var list := screen.get_node("%SectorList") as VBoxContainer
+	_check("N05 : deux secteurs réels", list.get_child_count() == 2)
+	if list.get_child_count() < 2:
+		screen.queue_free()
+		await _wait(2)
+		return
+	var first := list.get_child(0) as SectorCard
+	var second := list.get_child(1) as SectorCard
+	_check("N05 : première carte active", first.is_active())
+	second.grab_focus()
+	await _wait(2)
+	_check("N05 : focus met à jour le détail",
+		(screen.get_node("%DossierName") as Label).text == "LOWER TURBINE")
+	_check("N05 : une seule carte active", not first.is_active() and second.is_active())
+	_check("N05 : flèche visible seulement sur l'active",
+		not (first.get_node("%Arrow") as TextureRect).visible
+		and (second.get_node("%Arrow") as TextureRect).visible)
 	screen.queue_free()
 	await _wait(2)
 

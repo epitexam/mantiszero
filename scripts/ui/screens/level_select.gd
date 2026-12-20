@@ -2,6 +2,7 @@ extends MenuScreen
 
 # N05 - Sélection de secteur. Les cartes sont générées depuis LevelCatalog
 # (deux niveaux réels pour l'instant) et le déploiement passe par pending_travel.
+# La carte active est persistante et pilote la fiche détail, au focus comme au clic.
 
 const CATALOG_PATH := "res://data/levels/catalog.tres"
 const CARD_PATH := "res://scenes/ui/components/sector_card.tscn"
@@ -14,11 +15,13 @@ const CARD_PATH := "res://scenes/ui/components/sector_card.tscn"
 @onready var _brief: Label = %DossierBrief
 @onready var _rooms: Label = %DossierRooms
 @onready var _threat: Label = %DossierThreat
+@onready var _start: Label = %DossierStart
 @onready var _deploy: Button = %Deploy
 @onready var _main_menu: Button = %MainMenu
 
 var _selected_id := ""
 var _selected_cell := Vector2i.ZERO
+var _active_card: SectorCard
 
 
 func _ready() -> void:
@@ -30,12 +33,20 @@ func _ready() -> void:
 	_build_list()
 
 
+func focus_first() -> void:
+	if _active_card != null:
+		_active_card.grab_focus()
+
+
 func _build_list() -> void:
 	var catalog := load(CATALOG_PATH) as LevelCatalog
 	if catalog == null:
 		return
 	var card_scene := load(CARD_PATH) as PackedScene
 	var ids := catalog.get_ordered_ids()
+	var first_id := ""
+	var first_data: LevelData
+	var first_card: SectorCard
 	for index in ids.size():
 		var level_id := ids[index]
 		var data := catalog.get_level(level_id)
@@ -45,10 +56,15 @@ func _build_list() -> void:
 		_list.add_child(card)
 		card.index_text = "%02d" % (index + 1)
 		card.title_text = data.display_name
-		card.meta_text = "%s // %s" % [data.sector_code, data.threat]
-		card.pressed.connect(_on_sector_pressed.bind(level_id, data))
-	if not ids.is_empty():
-		_select(ids[0], catalog.get_level(ids[0]))
+		card.meta_text = "%s // %d ROOMS" % [data.sector_code, data.rooms.size()]
+		card.pressed.connect(_select.bind(level_id, data, card))
+		card.focus_entered.connect(_select.bind(level_id, data, card))
+		if first_card == null:
+			first_card = card
+			first_id = level_id
+			first_data = data
+	if first_card != null:
+		_select(first_id, first_data, first_card)
 	var chain: Array[Control] = []
 	for child in _list.get_children():
 		if child is Control:
@@ -57,21 +73,23 @@ func _build_list() -> void:
 	setup_focus_chain(chain)
 
 
-func _on_sector_pressed(level_id: String, data: LevelData) -> void:
-	_select(level_id, data)
-
-
-func _select(level_id: String, data: LevelData) -> void:
+func _select(level_id: String, data: LevelData, card: SectorCard) -> void:
 	if data == null:
 		return
 	_selected_id = level_id
 	_selected_cell = data.start_cell
+	if _active_card != null and _active_card != card:
+		_active_card.set_active(false)
+	_active_card = card
+	if _active_card != null:
+		_active_card.set_active(true)
 	_code.text = data.sector_code
-	_status.text = "ACTIVE"
+	_status.text = "LOCKED" if card.locked else "READY"
 	_name.text = data.display_name
 	_brief.text = data.description
 	_rooms.text = str(data.rooms.size())
 	_threat.text = data.threat
+	_start.text = "(%d, %d)" % [data.start_cell.x, data.start_cell.y]
 
 
 func _on_deploy() -> void:

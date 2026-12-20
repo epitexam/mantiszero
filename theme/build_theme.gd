@@ -43,10 +43,13 @@ func _initialize() -> void:
 			UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE, UiTokens.ON_SURFACE_VARIANT)
 	_button(theme, &"SegmentCellActive", mono, UiTokens.FONT_LABEL_SM,
 			UiTokens.PRIMARY, UiTokens.PRIMARY, UiTokens.ON_PRIMARY)
-	_button(theme, &"SectorCard", grotesk, UiTokens.FONT_BODY,
-			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
+	_sector_variation(theme, &"SectorCard", false)
+	_sector_variation(theme, &"SectorCardActive", true)
 
 	# --- Panneaux utilitaires ---
+	theme.set_type_variation(&"InsetPanel", &"PanelContainer")
+	theme.set_stylebox(&"panel", &"InsetPanel",
+			_style(UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE, 1, 12, 8))
 	theme.set_type_variation(&"Rule", &"Panel")
 	theme.set_stylebox(&"panel", &"Rule",
 			_style(UiTokens.OUTLINE_VARIANT, UiTokens.OUTLINE_VARIANT, 0, 0, 0))
@@ -161,3 +164,30 @@ func _label(theme: Theme, type: StringName, font: Font, font_size: int,
 	theme.set_font(&"font", type, font)
 	theme.set_font_size(&"font_size", type, font_size)
 	theme.set_color(&"font_color", type, color)
+
+
+func _sector_variation(theme: Theme, type: StringName, active: bool) -> void:
+	theme.set_type_variation(type, &"Button")
+	theme.set_font(&"font", type, theme.default_font)
+	theme.set_font_size(&"font_size", type, UiTokens.FONT_BODY)
+	var base_bg := UiTokens.PRIMARY if active else UiTokens.SURFACE_CONTAINER
+	var base_fg := UiTokens.ON_PRIMARY if active else UiTokens.ON_SURFACE
+	theme.set_stylebox(&"normal", type, _row_style(base_bg, UiTokens.OUTLINE_VARIANT, 0))
+	theme.set_stylebox(&"hover", type, _row_style(UiTokens.ON_SURFACE, UiTokens.ON_SURFACE, 0))
+	theme.set_stylebox(&"focus", type, _row_style(UiTokens.PRIMARY, UiTokens.PRIMARY, 2))
+	theme.set_stylebox(&"pressed", type, _row_style(UiTokens.SECONDARY, UiTokens.PRIMARY, 2))
+	theme.set_stylebox(&"disabled", type,
+			_row_style(UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE_VARIANT, 0))
+	theme.set_color(&"font_color", type, base_fg)
+	theme.set_color(&"font_hover_color", type, UiTokens.SURFACE)
+	theme.set_color(&"font_focus_color", type, UiTokens.ON_PRIMARY)
+	theme.set_color(&"font_pressed_color", type, UiTokens.ON_PRIMARY)
+	theme.set_color(&"font_disabled_color", type, UiTokens.ON_SURFACE_VARIANT)
+
+
+# Rangée de liste : filet bas uniquement en état normal, bordure pleine au focus.
+func _row_style(bg: Color, border: Color, width: int) -> StyleBoxFlat:
+	var box := _style(bg, border, width, 8, 4)
+	if width == 0:
+		box.border_width_bottom = 1
+	return box
