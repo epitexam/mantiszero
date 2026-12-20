@@ -24,6 +24,8 @@ var _sections: Array[DebugSection] = []
 var _static_sections: Array[DebugSection] = []
 var _provider_sections: Dictionary[StringName, DebugSection] = {}
 var _camera_provider: CameraProvider
+var _focus_controller: MenuFocusController
+var _extra_buttons: Array[Button] = []
 var _compact_index := 0
 var _accumulator := 0.0
 
@@ -90,6 +92,7 @@ func _build_sections() -> void:
 	_build_keys()
 	_build_camera()
 	_build_actions()
+	_setup_focus()
 
 
 func _add_provider(provider: DebugProvider, index: String,
@@ -155,6 +158,7 @@ func _build_camera() -> void:
 		button.theme_type_variation = &"MenuButtonSecondary"
 		button.pressed.connect(_on_camera_profile.bind(index))
 		section.add_extra(button)
+		_extra_buttons.append(button)
 
 
 func _build_actions() -> void:
@@ -174,6 +178,22 @@ func _add_action_button(section: DebugSection, label: String, callback: Callable
 	button.theme_type_variation = &"MenuButtonSecondary"
 	button.pressed.connect(callback)
 	section.add_extra(button)
+	_extra_buttons.append(button)
+
+
+# Chaîne de focus manette du panneau : mode, profils caméra, actions.
+# Les boutons de fermeture de section restent à la souris pour éviter les
+# arrêts sur des contrôles masqués quand une section est fermée.
+func _setup_focus() -> void:
+	if _focus_controller != null:
+		_focus_controller.queue_free()
+	_focus_controller = MenuFocusController.new()
+	_focus_controller.name = "DebugFocusController"
+	add_child(_focus_controller)
+	var rows: Array = [MenuRow.for_button(_mode_button)]
+	for button in _extra_buttons:
+		rows.append(MenuRow.for_button(button))
+	_focus_controller.register_rows(rows)
 
 
 func _refresh() -> void:

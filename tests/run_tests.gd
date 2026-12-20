@@ -331,6 +331,9 @@ func _test_debug() -> void:
 	debug_node.toggle_layer(&"boxes")
 	_check("Debug bascule un calque", debug_node.is_layer_enabled(&"boxes") != boxes_before)
 	debug_node.toggle_layer(&"boxes")
+	_check("N08 : navigation en rangées",
+		debug_node._overlay._focus_controller != null
+		and debug_node._overlay._focus_controller.row_count() > 0)
 	var was_available: bool = debug_node._available
 	debug_node._available = false
 	_check("Debug inerte quand indisponible", not debug_node.is_layer_enabled(&"boxes"))
