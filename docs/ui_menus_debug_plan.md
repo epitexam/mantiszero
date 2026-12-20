@@ -218,8 +218,10 @@ res://
 | Composant | Rôle | Signal |
 |---|---|---|
 | `MenuPanel` | Panneau central header/corps/footer | — |
+| `MenuFrame` | Cadre commun : fond, voile dégradé, panneau | `content()` |
 | `MenuHeader` | RETOUR + titre + badge `N*` | `back_pressed` |
 | `MenuFooter` | Rappels de raccourcis | `set_hints(left, right)` |
+| `MenuActionBar` | Barre d'actions de fin de menu (norme) | `secondary_pressed`, `primary_pressed` |
 | `MenuButton` | Index / libellé / raccourci | `pressed` (hérite de `Button`) |
 | `BrutalMeter` | Jauge segmentée | `value_changed(value)` |
 | `ToggleRow` | OFF/ON | `toggled(on)` |
@@ -229,6 +231,8 @@ res://
 | `ResponsiveGrid` | Colonnes dynamiques | — |
 
 Les enfants décoratifs des boutons ont `mouse_filter = MOUSE_FILTER_IGNORE`.
+
+**Norme de fin de menu** : les paires d'actions utilisent `MenuActionBar` - marges 16/8, séparation 16, boutons d'au moins 44 px de haut, secondaire à gauche puis primaire à droite. Adoptée par N03, N04, N05, N06, N07 et N11, et vérifiée par un test structurel dans `tests/run_tests.gd`.
 
 ### 3.6 `SettingsManager`, inputs & persistance
 
@@ -346,7 +350,7 @@ Chaque phase se termine par une suite headless verte et un commit conventionnel 
 
 ### Phase 1 — Composants & base d'écran
 - [ ] `MenuScreen`, `MenuActions`
-- [ ] `MenuPanel`, `MenuHeader`, `MenuFooter`, `MenuButton`
+- [ ] `MenuPanel`, `MenuFrame`, `MenuHeader`, `MenuFooter`, `MenuActionBar`, `MenuButton`
 - [ ] `BrutalMeter`, `ToggleRow`, `SegmentedGroup`, `OptionCycler`, `SectorCard`, `ResponsiveGrid`
 - [ ] Focus clavier/manette, `mouse_filter = IGNORE` sur les enfants décoratifs
 - **Critère de sortie** : navigation complète au clavier dans `ui_lab`, états hover/focus/pressed/disabled visibles.
