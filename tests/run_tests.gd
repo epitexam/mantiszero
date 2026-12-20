@@ -473,7 +473,7 @@ func _test_level_select() -> void:
 	var screen := scene.instantiate() as MenuScreen
 	root.add_child(screen)
 	await _wait(2)
-	var list := screen.get_node("%SectorList") as VBoxContainer
+	var list := screen.get_node("Frame").call("content").get_node("BodyMargin/BodyGrid/ListScroll/SectorList") as VBoxContainer
 	_check("N05 : deux secteurs réels", list.get_child_count() == 2)
 	if list.get_child_count() < 2:
 		screen.queue_free()
@@ -485,7 +485,7 @@ func _test_level_select() -> void:
 	second.grab_focus()
 	await _wait(2)
 	_check("N05 : focus met à jour le détail",
-		(screen.get_node("%DossierName") as Label).text == "LOWER TURBINE")
+		(screen.get_node("Frame").call("content").get_node("BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label).text == "LOWER TURBINE")
 	_check("N05 : une seule carte active", not first.is_active() and second.is_active())
 	_check("N05 : flèche visible seulement sur l'active",
 		not (first.get_node("%Arrow") as TextureRect).visible

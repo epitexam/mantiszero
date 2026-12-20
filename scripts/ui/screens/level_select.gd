@@ -3,21 +3,23 @@ extends MenuScreen
 # N05 - Sélection de secteur. Les cartes sont générées depuis LevelCatalog
 # (deux niveaux réels pour l'instant) et le déploiement passe par pending_travel.
 # La carte active est persistante et pilote la fiche détail, au focus comme au clic.
+# Contenu sous MenuFrame : résolution via _frame.content().
 
 const CATALOG_PATH := "res://data/levels/catalog.tres"
 const CARD_PATH := "res://scenes/ui/components/sector_card.tscn"
 
-@onready var _header: MenuHeader = %Header
-@onready var _list: VBoxContainer = %SectorList
-@onready var _code: Label = %DossierCode
-@onready var _status: Label = %DossierStatus
-@onready var _name: Label = %DossierName
-@onready var _brief: Label = %DossierBrief
-@onready var _rooms: Label = %DossierRooms
-@onready var _threat: Label = %DossierThreat
-@onready var _start: Label = %DossierStart
-@onready var _deploy: Button = %Deploy
-@onready var _main_menu: Button = %MainMenu
+@onready var _frame: MenuFrame = $Frame
+@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
+@onready var _list: VBoxContainer = _frame.content().get_node("BodyMargin/BodyGrid/ListScroll/SectorList") as VBoxContainer
+@onready var _code: Label = _frame.content().get_node("BodyMargin/BodyGrid/Details/DetailsBox/DetailsHeader/DossierCode") as Label
+@onready var _status: Label = _frame.content().get_node("BodyMargin/BodyGrid/Details/DetailsBox/DetailsHeader/DossierStatus") as Label
+@onready var _name: Label = _frame.content().get_node("BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label
+@onready var _brief: Label = _frame.content().get_node("BodyMargin/BodyGrid/Details/DetailsBox/DossierBrief") as Label
+@onready var _rooms: Label = _frame.content().get_node("BodyMargin/BodyGrid/Details/DetailsBox/RoomsRow/DossierRooms") as Label
+@onready var _threat: Label = _frame.content().get_node("BodyMargin/BodyGrid/Details/DetailsBox/ThreatRow/DossierThreat") as Label
+@onready var _start: Label = _frame.content().get_node("BodyMargin/BodyGrid/Details/DetailsBox/StartRow/DossierStart") as Label
+@onready var _deploy: Button = _frame.content().get_node("Actions/Deploy") as Button
+@onready var _main_menu: Button = _frame.content().get_node("Actions/MainMenu") as Button
 
 var _selected_id := ""
 var _selected_cell := Vector2i.ZERO
