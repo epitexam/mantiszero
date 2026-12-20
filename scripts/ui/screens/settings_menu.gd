@@ -18,8 +18,7 @@ extends MenuScreen
 @onready var _video_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/VideoButton") as MenuRowButton
 @onready var _controls_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/ControlsButton") as MenuRowButton
 @onready var _menu_controls_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/MenuControlsButton") as MenuRowButton
-@onready var _reset: Button = _frame.content().get_node("Actions/Reset") as Button
-@onready var _apply: Button = _frame.content().get_node("Actions/Apply") as Button
+@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
 
 
 func _ready() -> void:
@@ -38,8 +37,8 @@ func _ready() -> void:
 	_video_button.pressed.connect(_on_video_pressed)
 	_controls_button.pressed.connect(_on_controls_pressed)
 	_menu_controls_button.pressed.connect(_on_menu_controls_pressed)
-	_reset.pressed.connect(_on_reset)
-	_apply.pressed.connect(_on_apply)
+	_action_bar.secondary_pressed.connect(_on_reset)
+	_action_bar.primary_pressed.connect(_on_apply)
 	SettingsManager.settings_changed.connect(_on_settings_changed)
 	register_rows([
 		MenuRow.for_composite(_master),
@@ -52,8 +51,8 @@ func _ready() -> void:
 		MenuRow.for_button(_video_button),
 		MenuRow.for_button(_controls_button),
 		MenuRow.for_button(_menu_controls_button),
-		MenuRow.for_button(_reset),
-		MenuRow.for_button(_apply),
+		MenuRow.for_button(_action_bar.secondary_button()),
+		MenuRow.for_button(_action_bar.primary_button()),
 	])
 	setup_scroll_follow(_scroll)
 	_refresh()

@@ -7,8 +7,7 @@ extends MenuScreen
 @onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
 @onready var _binding_list: BindingList = _frame.content().get_node("Scroll/BodyMargin/BindingList") as BindingList
 @onready var _footer: MenuFooter = _frame.content().get_node("FooterMargin/Footer") as MenuFooter
-@onready var _reset: Button = _frame.content().get_node("Actions/Reset") as Button
-@onready var _apply: Button = _frame.content().get_node("Actions/Apply") as Button
+@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
 
 
 func _ready() -> void:
@@ -17,13 +16,13 @@ func _ready() -> void:
 	_header.back_pressed.connect(_on_back)
 	_binding_list.setup(InputBindingRegistry.GAMEPLAY_ACTIONS, BindingList.GAMEPLAY_GROUPS)
 	_binding_list.status_changed.connect(_on_status)
-	_reset.pressed.connect(_on_reset)
-	_apply.pressed.connect(_on_apply)
+	_action_bar.secondary_pressed.connect(_on_reset)
+	_action_bar.primary_pressed.connect(_on_apply)
 	var rows: Array = []
 	for control in _binding_list.get_row_controls():
 		rows.append(MenuRow.for_button(control as BaseButton))
-	rows.append(MenuRow.for_button(_reset))
-	rows.append(MenuRow.for_button(_apply))
+	rows.append(MenuRow.for_button(_action_bar.secondary_button()))
+	rows.append(MenuRow.for_button(_action_bar.primary_button()))
 	register_rows(rows)
 
 

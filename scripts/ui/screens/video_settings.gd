@@ -22,8 +22,7 @@ const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25]
 @onready var _fps_limit: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/OutputRows/FpsRow/FpsLimit") as SegmentedGroup
 @onready var _ui_scale: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/QualityRows/UiScaleRow/UiScale") as SegmentedGroup
 @onready var _vsync: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/SignalRows/VSync") as ToggleRow
-@onready var _reset: Button = _frame.content().get_node("Actions/Reset") as Button
-@onready var _apply: Button = _frame.content().get_node("Actions/Apply") as Button
+@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
 
 
 func _ready() -> void:
@@ -36,8 +35,8 @@ func _ready() -> void:
 	_fps_limit.option_selected.connect(_on_fps_changed)
 	_ui_scale.option_selected.connect(_on_ui_scale_changed)
 	_vsync.toggled.connect(SettingsManager.set_vsync)
-	_reset.pressed.connect(_on_reset)
-	_apply.pressed.connect(_on_apply)
+	_action_bar.secondary_pressed.connect(_on_reset)
+	_action_bar.primary_pressed.connect(_on_apply)
 	SettingsManager.settings_changed.connect(_on_settings_changed)
 	register_rows([
 		MenuRow.for_composite(_resolution),
@@ -45,8 +44,8 @@ func _ready() -> void:
 		MenuRow.for_composite(_fps_limit),
 		MenuRow.for_composite(_ui_scale),
 		MenuRow.for_composite(_vsync),
-		MenuRow.for_button(_reset),
-		MenuRow.for_button(_apply),
+		MenuRow.for_button(_action_bar.secondary_button()),
+		MenuRow.for_button(_action_bar.primary_button()),
 	])
 	setup_scroll_follow(_scroll)
 	_refresh()

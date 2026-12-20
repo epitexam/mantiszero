@@ -39,6 +39,7 @@ func _run() -> void:
 	await _test_button_states()
 	await _test_scroll_follow()
 	await _test_level_select()
+	await _test_action_bar_norm()
 	await _test_focus_rows()
 	await _test_controller_navigation()
 	await _test_focus_skips_invalid()
@@ -523,6 +524,36 @@ func _test_level_select() -> void:
 			"BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/StartRow") == null)
 	screen.queue_free()
 	await _wait(2)
+
+
+func _test_action_bar_norm() -> void:
+	var paths := [
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/level_select.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+		"res://scenes/ui/screens/menu_controls.tscn",
+	]
+	for path in paths:
+		var scene := load(path) as PackedScene
+		var screen := scene.instantiate() as MenuScreen
+		root.add_child(screen)
+		await _wait(1)
+		var file: String = (path as String).get_file()
+		var bar := _content(screen).get_node_or_null("ActionBar") as MenuActionBar
+		_check("%s : barre d'actions normalisée" % file, bar != null)
+		if bar != null:
+			var row := bar.get_node("Row") as HBoxContainer
+			_check("%s : marges 16/8" % file,
+				bar.get_theme_constant(&"margin_left") == 16
+				and bar.get_theme_constant(&"margin_bottom") == 8)
+			_check("%s : séparation 16" % file,
+				row.get_theme_constant(&"separation") == 16)
+			_check("%s : cibles >= 44 px" % file,
+				bar.secondary_button().custom_minimum_size.y >= 44
+				and bar.primary_button().custom_minimum_size.y >= 44)
+		screen.queue_free()
+		await _wait(1)
 
 
 func _test_focus_rows() -> void:

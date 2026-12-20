@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_header.tscn" id="4_header"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/binding_list.tscn" id="5_bindings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="6_footer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_action_bar.tscn" id="7_action_bar"]
 
 [node name="MenuControls" type="Control"]
 layout_mode = 3
@@ -48,23 +49,8 @@ theme_override_constants/margin_bottom = 16
 [node name="BindingList" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin" instance=ExtResource("5_bindings")]
 layout_mode = 2
 
-[node name="Actions" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("7_action_bar")]
 layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="Reset" type="Button" parent="Frame/SafeMargin/Center/Panel/Content/Actions"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"MenuButtonSecondary"
-text = "RESET"
-
-[node name="Apply" type="Button" parent="Frame/SafeMargin/Center/Panel/Content/Actions"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"MenuButtonPrimary"
-text = "APPLY"
 
 [node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
