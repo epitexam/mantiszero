@@ -533,6 +533,7 @@ func _test_action_bar_norm() -> void:
 		"res://scenes/ui/screens/level_select.tscn",
 		"res://scenes/ui/screens/keybindings_menu.tscn",
 		"res://scenes/ui/screens/menu_controls.tscn",
+		"res://scenes/ui/screens/credits.tscn",
 	]
 	for path in paths:
 		var scene := load(path) as PackedScene
