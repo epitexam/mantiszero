@@ -105,13 +105,25 @@ func _new_section(title: String, index: String, column: VBoxContainer) -> DebugS
 func _build_legend() -> void:
 	var section := _new_section("LEGEND", "05", _right)
 	_static_sections.append(section)
-	var rows: Array[DebugRow] = [
-		DebugRow.make("■ HURTBOX", "GREEN"),
-		DebugRow.make("■ PUSHBOX", "BLUE"),
-		DebugRow.make("■ ACTIVE HIT", "ORANGE"),
-		DebugRow.make("■ PERCEPTION", "CYAN"),
-	]
-	section.update_rows(rows)
+	_add_legend_chip(section, UiTokens.DEBUG_HURTBOX, "HURTBOX")
+	_add_legend_chip(section, UiTokens.DEBUG_PUSHBOX, "PUSHBOX")
+	_add_legend_chip(section, UiTokens.DEBUG_HITBOX, "ACTIVE HIT")
+	_add_legend_chip(section, UiTokens.DEBUG_PERCEPTION, "PERCEPTION")
+
+
+func _add_legend_chip(section: DebugSection, color: Color, label_text: String) -> void:
+	var chip := HBoxContainer.new()
+	chip.add_theme_constant_override(&"separation", 8)
+	var swatch := ColorRect.new()
+	swatch.color = color
+	swatch.custom_minimum_size = Vector2(8, 8)
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chip.add_child(swatch)
+	var label := Label.new()
+	label.text = label_text
+	label.theme_type_variation = &"DebugValue"
+	chip.add_child(label)
+	section.add_extra(chip)
 
 
 func _build_keys() -> void:

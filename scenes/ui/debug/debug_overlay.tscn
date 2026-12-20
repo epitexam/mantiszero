@@ -76,26 +76,32 @@ theme_override_constants/margin_top = 64
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="Columns" type="HBoxContainer" parent="FullView"]
+[node name="Scroll" type="ScrollContainer" parent="FullView"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Columns" type="HBoxContainer" parent="FullView/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="LeftColumn" type="VBoxContainer" parent="FullView/Columns"]
+[node name="LeftColumn" type="VBoxContainer" parent="FullView/Scroll/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="CenterColumn" type="VBoxContainer" parent="FullView/Columns"]
+[node name="CenterColumn" type="VBoxContainer" parent="FullView/Scroll/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="RightColumn" type="VBoxContainer" parent="FullView/Columns"]
+[node name="RightColumn" type="VBoxContainer" parent="FullView/Scroll/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
