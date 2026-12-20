@@ -29,6 +29,7 @@ func _run() -> void:
 	await _wait(2)
 	await _test_level()
 	await _test_ui_services()
+	await _test_debug()
 	_print_summary()
 
 
@@ -280,6 +281,21 @@ func _test_ui_services() -> void:
 		_contrast(UiTokens.ON_PRIMARY, UiTokens.PRIMARY) >= 4.5)
 	_check("contraste outline/surface >= 3.0",
 		_contrast(UiTokens.OUTLINE, UiTokens.SURFACE) >= 3.0)
+
+
+func _test_debug() -> void:
+	var debug_node: Node = root.get_node("Debug")
+	_check("Debug disponible en build debug", debug_node.is_available() == OS.is_debug_build())
+	debug_node.toggle()
+	await _wait(2)
+	_check("Debug ouvre le panneau N08", debug_node.is_open())
+	debug_node.toggle()
+	await _wait(2)
+	_check("Debug ferme le panneau N08", not debug_node.is_open())
+	var boxes_before: bool = debug_node.is_layer_enabled(&"boxes")
+	debug_node.toggle_layer(&"boxes")
+	_check("Debug bascule un calque", debug_node.is_layer_enabled(&"boxes") != boxes_before)
+	debug_node.toggle_layer(&"boxes")
 
 
 func _contrast(a: Color, b: Color) -> float:

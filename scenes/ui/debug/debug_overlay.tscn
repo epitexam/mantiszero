@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/debug/debug_overlay.gd" id="1_script"]
+
+[node name="DebugOverlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="TopBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 40.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"DebugPanel"
+
+[node name="TopMargin" type="MarginContainer" parent="TopBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="TopRow" type="HBoxContainer" parent="TopBar/TopMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Badge" type="Label" parent="TopBar/TopMargin/TopRow"]
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "N08 // DEBUG=1"
+vertical_alignment = 1
+
+[node name="SceneLabel" type="Label" parent="TopBar/TopMargin/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "SECTOR 01 // ROOM 0,0"
+vertical_alignment = 1
+
+[node name="LayersLabel" type="Label" parent="TopBar/TopMargin/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MonoTelemetry"
+text = "BOXES:ON  LABELS:ON  VELOCITIES:OFF  AI:ON"
+vertical_alignment = 1
+
+[node name="ModeButton" type="Button" parent="TopBar/TopMargin/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_type_variation = &"MenuButtonSecondary"
+text = "[F11] COMPACT"
+
+[node name="FullView" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Columns" type="HBoxContainer" parent="FullView"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="LeftColumn" type="VBoxContainer" parent="FullView/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CenterColumn" type="VBoxContainer" parent="FullView/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="RightColumn" type="VBoxContainer" parent="FullView/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CompactView" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 64.0
+offset_right = 720.0
+offset_bottom = 120.0
+mouse_filter = 2
+
+[node name="CompactBox" type="VBoxContainer" parent="CompactView"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PerfStrip" type="Label" parent="CompactView/CompactBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "FPS 60.0 · 16.4MS · DRAW 0"
+
+[node name="CycleBar" type="HBoxContainer" parent="CompactView/CompactBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CompactTitle" type="Label" parent="CompactView/CompactBox/CycleBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "PERFORMANCE"
+
+[node name="CompactBody" type="Label" parent="CompactView/CompactBox/CycleBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MonoTelemetry"
+text = "FPS: 60"
+autowrap_mode = 3

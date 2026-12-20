@@ -1,0 +1,193 @@
+class_name DebugOverlay
+extends Control
+
+# Vue N08 : barre de contrôle, mode complet en 3 colonnes, mode compact.
+# Rafraîchissement throttlé à ~10 Hz, uniquement quand le panneau est visible.
+
+const SECTION_PATH := "res://scenes/ui/debug/debug_section.tscn"
+
+@onready var _full_view: Control = %FullView
+@onready var _compact_view: Control = %CompactView
+@onready var _left: VBoxContainer = %LeftColumn
+@onready var _center: VBoxContainer = %CenterColumn
+@onready var _right: VBoxContainer = %RightColumn
+@onready var _mode_button: Button = %ModeButton
+@onready var _scene_label: Label = %SceneLabel
+@onready var _layers_label: Label = %LayersLabel
+@onready var _perf_strip: Label = %PerfStrip
+@onready var _compact_title: Label = %CompactTitle
+@onready var _compact_body: Label = %CompactBody
+
+var _section_scene: PackedScene
+var _providers: Array[DebugProvider] = []
+var _sections: Array[DebugSection] = []
+var _static_sections: Array[DebugSection] = []
+var _provider_sections: Dictionary[StringName, DebugSection] = {}
+var _camera_provider: CameraProvider
+var _compact_index := 0
+var _accumulator := 0.0
+
+
+func _ready() -> void:
+	_section_scene = load(SECTION_PATH) as PackedScene
+	_mode_button.pressed.connect(_on_mode_pressed)
+	_build_sections()
+	set_compact(false)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_accumulator += delta
+	if _accumulator < 0.1:
+		return
+	_accumulator = 0.0
+	_refresh()
+
+
+func set_compact(compact: bool) -> void:
+	_full_view.visible = not compact
+	_compact_view.visible = compact
+	_mode_button.text = "[F11] FULL MODE" if compact else "[F11] COMPACT"
+	_refresh()
+
+
+func cycle_section() -> void:
+	if not _compact_view.visible or _providers.is_empty():
+		return
+	_compact_index = (_compact_index + 1) % _providers.size()
+	_update_compact()
+
+
+func reopen_all() -> void:
+	for section in _sections:
+		section.visible = true
+	for section in _static_sections:
+		section.visible = true
+
+
+func refresh_layers() -> void:
+	_update_layers_label()
+
+
+func apply_camera_profile(index: int) -> void:
+	if _camera_provider != null:
+		_camera_provider.apply(index)
+
+
+func _build_sections() -> void:
+	_add_provider(PerformanceProvider.new(), "01", _left)
+	_add_provider(PlayerProvider.new(), "02", _left)
+	_add_provider(CombatProvider.new(), "03", _center)
+	_add_provider(SceneProvider.new(), "04", _right)
+	_build_legend()
+	_build_keys()
+	_build_camera()
+
+
+func _add_provider(provider: DebugProvider, index: String,
+		column: VBoxContainer) -> DebugSection:
+	var section := _new_section(provider.get_title(), index, column)
+	_providers.append(provider)
+	_sections.append(section)
+	_provider_sections[provider.get_id()] = section
+	return section
+
+
+func _new_section(title: String, index: String, column: VBoxContainer) -> DebugSection:
+	var section := _section_scene.instantiate() as DebugSection
+	column.add_child(section)
+	section.setup(title, index)
+	return section
+
+
+func _build_legend() -> void:
+	var section := _new_section("LEGEND", "05", _right)
+	_static_sections.append(section)
+	var rows: Array[DebugRow] = [
+		DebugRow.make("■ HURTBOX", "GREEN"),
+		DebugRow.make("■ PUSHBOX", "BLUE"),
+		DebugRow.make("■ ACTIVE HIT", "ORANGE"),
+		DebugRow.make("■ PERCEPTION", "CYAN"),
+	]
+	section.update_rows(rows)
+
+
+func _build_keys() -> void:
+	var section := _new_section("DEBUG KEYS", "06", _right)
+	_static_sections.append(section)
+	var rows: Array[DebugRow] = [
+		DebugRow.make("F3", "TOGGLE PANEL"),
+		DebugRow.make("F11 / F10", "MODE / CYCLE"),
+		DebugRow.make("F1 F2 F4 F12", "LAYERS"),
+		DebugRow.make("F5 / F9", "SAVE / LOAD"),
+		DebugRow.make("1-7", "CAMERA PROFILE"),
+	]
+	section.update_rows(rows)
+
+
+func _build_camera() -> void:
+	_camera_provider = CameraProvider.new()
+	var section := _add_provider(_camera_provider, "07", _right)
+	for index in _camera_provider.get_profiles().size():
+		var profile := _camera_provider.get_profiles()[index]
+		var button := Button.new()
+		button.text = "%d - %s" % [index + 1, profile.display_name]
+		button.theme_type_variation = &"MenuButtonSecondary"
+		button.pressed.connect(_on_camera_profile.bind(index))
+		section.add_extra(button)
+
+
+func _refresh() -> void:
+	for provider in _providers:
+		var section := _provider_sections.get(provider.get_id()) as DebugSection
+		if section != null and section.visible:
+			section.update_rows(provider.collect())
+	_update_compact()
+	_update_perf_strip()
+	_update_scene_label()
+	_update_layers_label()
+
+
+func _update_compact() -> void:
+	if not _compact_view.visible or _providers.is_empty():
+		return
+	_compact_index = clampi(_compact_index, 0, _providers.size() - 1)
+	var provider := _providers[_compact_index]
+	var parts := PackedStringArray()
+	for row in provider.collect():
+		parts.append("%s: %s" % [row.label, row.value])
+	_compact_title.text = provider.get_title()
+	_compact_body.text = "  |  ".join(parts)
+
+
+func _update_perf_strip() -> void:
+	_perf_strip.text = "FPS %.1f · %.1fMS · DRAW %d" % [
+		Engine.get_frames_per_second(),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+	]
+
+
+func _update_scene_label() -> void:
+	_scene_label.text = "SECTOR %s // ROOM %d,%d" % [
+		GameState.level_id.to_upper().replace("_", " "),
+		GameState.room_cell.x,
+		GameState.room_cell.y,
+	]
+
+
+func _update_layers_label() -> void:
+	var parts := PackedStringArray()
+	for layer_name in [&"boxes", &"labels", &"velocities", &"ai"]:
+		var state := "ON" if Debug.is_layer_enabled(layer_name) else "OFF"
+		parts.append("%s:%s" % [String(layer_name).to_upper(), state])
+	_layers_label.text = "  ".join(parts)
+
+
+func _on_mode_pressed() -> void:
+	Debug.toggle_mode()
+
+
+func _on_camera_profile(index: int) -> void:
+	apply_camera_profile(index)
