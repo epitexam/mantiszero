@@ -5,7 +5,7 @@ extends MenuScreen
 
 @onready var _frame: MenuFrame = $Frame
 @onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _close: Button = _frame.content().get_node("Footer/Close") as Button
+@onready var _close: Button = _frame.content().get_node("FooterMargin/Footer/Close") as Button
 
 
 func _ready() -> void:

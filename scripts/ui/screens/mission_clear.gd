@@ -7,12 +7,12 @@ const CATALOG_PATH := "res://data/levels/catalog.tres"
 
 @onready var _frame: MenuFrame = $Frame
 @onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _rank: Label = _frame.content().get_node("RankStrip/Rank") as Label
+@onready var _rank: Label = _frame.content().get_node("RankMargin/RankStrip/Rank") as Label
 @onready var _time: Label = _frame.content().get_node("TelemetryMargin/Telemetry/TimeCell/TimeValue") as Label
 @onready var _damage: Label = _frame.content().get_node("TelemetryMargin/Telemetry/DamageCell/DamageValue") as Label
 @onready var _kills: Label = _frame.content().get_node("TelemetryMargin/Telemetry/KillsCell/KillsValue") as Label
 @onready var _dodges: Label = _frame.content().get_node("TelemetryMargin/Telemetry/DodgesCell/DodgesValue") as Label
-@onready var _next: Label = _frame.content().get_node("NextStrip/NextValue") as Label
+@onready var _next: Label = _frame.content().get_node("NextMargin/NextStrip/NextValue") as Label
 @onready var _next_sector: MenuRowButton = _frame.content().get_node("Items/NextSector") as MenuRowButton
 @onready var _replay: MenuRowButton = _frame.content().get_node("Items/Replay") as MenuRowButton
 @onready var _main_menu: MenuRowButton = _frame.content().get_node("Items/MainMenu") as MenuRowButton

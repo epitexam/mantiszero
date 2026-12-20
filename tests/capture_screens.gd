@@ -1,0 +1,58 @@
+extends SceneTree
+
+# Capture chaque écran de menu en PNG pour la QA visuelle.
+# Usage : godot --script tests/capture_screens.gd [largeur hauteur dossier]
+
+const SCREENS: Array = [
+	["n00_title", "res://scenes/ui/screens/title_screen.tscn"],
+	["n01_main", "res://scenes/ui/screens/main_menu.tscn"],
+	["n02_pause", "res://scenes/ui/screens/pause_menu.tscn"],
+	["n03_settings", "res://scenes/ui/screens/settings_menu.tscn"],
+	["n04_video", "res://scenes/ui/screens/video_settings.tscn"],
+	["n05_levels", "res://scenes/ui/screens/level_select.tscn"],
+	["n06_controls", "res://scenes/ui/screens/keybindings_menu.tscn"],
+	["n07_menu_controls", "res://scenes/ui/screens/menu_controls.tscn"],
+	["n09_game_over", "res://scenes/ui/screens/game_over.tscn"],
+	["n10_mission_clear", "res://scenes/ui/screens/mission_clear.tscn"],
+	["n11_credits", "res://scenes/ui/screens/credits.tscn"],
+]
+
+var _width := 1280
+var _height := 720
+var _dir := "/tmp/opencode/ui_captures"
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() >= 2:
+		_width = int(args[0])
+		_height = int(args[1])
+	if args.size() >= 3:
+		_dir = args[2]
+	DisplayServer.window_set_size(Vector2i(_width, _height))
+	DirAccess.make_dir_recursive_absolute(_dir)
+	_capture_all.call_deferred()
+
+
+func _capture_all() -> void:
+	await process_frame
+	await process_frame
+	for entry in SCREENS:
+		var name: String = entry[0]
+		var path: String = entry[1]
+		var scene := load(path) as PackedScene
+		if scene == null:
+			push_error("scène introuvable: " + path)
+			continue
+		var screen := scene.instantiate() as Control
+		root.add_child(screen)
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		var file := "%s/%s_%dx%d.png" % [_dir, name, _width, _height]
+		image.save_png(file)
+		print("capture: ", file)
+		screen.queue_free()
+		await process_frame
+	quit()

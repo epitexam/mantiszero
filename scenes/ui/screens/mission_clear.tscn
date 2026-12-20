@@ -32,18 +32,23 @@ title = "SECTOR REPORT"
 screen_id = "N10"
 show_back = false
 
-[node name="RankStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="RankMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+
+[node name="RankStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/RankMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/RankStrip"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/RankMargin/RankStrip"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "TACTICAL RANK"
 vertical_alignment = 1
 
-[node name="Rank" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/RankStrip"]
+[node name="Rank" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/RankMargin/RankStrip"]
 layout_mode = 2
 theme_type_variation = &"DisplayLG"
 text = "S"
@@ -125,17 +130,24 @@ layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
 
-[node name="NextStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="NextMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="NextStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/NextMargin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/NextStrip"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/NextMargin/NextStrip"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "NEXT SECTOR"
 
-[node name="NextValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/NextStrip"]
+[node name="NextValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/NextMargin/NextStrip"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "SECTOR 02 // UNLOCKED"

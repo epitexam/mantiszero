@@ -149,17 +149,24 @@ size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Unbounded, Space Grotesk, Space Mono"
 
-[node name="Footer" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="Footer" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/FooterMargin"]
 layout_mode = 2
 
-[node name="Hint" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Footer"]
+[node name="Hint" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/FooterMargin/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "[↑↓] SCROLL · [ESC] BACK"
 vertical_alignment = 1
 
-[node name="Close" type="Button" parent="Frame/SafeMargin/Center/Panel/Content/Footer"]
+[node name="Close" type="Button" parent="Frame/SafeMargin/Center/Panel/Content/FooterMargin/Footer"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_type_variation = &"MenuButtonPrimary"
