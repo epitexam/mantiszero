@@ -1,0 +1,224 @@
+extends Node
+
+# Autoload "SettingsManager" : réglages persistants (user://settings.cfg) et
+# application aux sous-systèmes (buses audio, affichage, accessibilité, inputs).
+# L'InputMap modifié à l'exécution n'est jamais sauvegardé par le moteur
+# (doc Godot 4.8, Using InputEvent) : ce manager persiste donc explicitement
+# les overrides d'entrées dans la section [input] du ConfigFile.
+
+signal settings_changed(section: StringName)
+
+const SETTINGS_PATH := "user://settings.cfg"
+
+const WINDOW_MODE_WINDOWED := 0
+const WINDOW_MODE_BORDERLESS := 1
+const WINDOW_MODE_FULLSCREEN := 2
+
+var master_volume := 1.0
+var music_volume := 0.8
+var sfx_volume := 0.8
+var ui_volume := 0.8
+var window_mode := WINDOW_MODE_WINDOWED
+var resolution := Vector2i(1280, 720)
+var vsync := true
+var fps_limit := 60
+var ui_scale := 1.0
+var camera_impact := 3
+var reduced_motion := false
+var show_fps := false
+
+var _config := ConfigFile.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_settings()
+	apply_input_overrides()
+	_apply_all()
+
+
+# --- Chargement / sauvegarde ---
+
+func load_settings(path := SETTINGS_PATH) -> void:
+	_config = ConfigFile.new()
+	_config.load(path)
+
+	master_volume = clampf(float(_config.get_value("audio", "master", 1.0)), 0.0, 1.0)
+	music_volume = clampf(float(_config.get_value("audio", "music", 0.8)), 0.0, 1.0)
+	sfx_volume = clampf(float(_config.get_value("audio", "sfx", 0.8)), 0.0, 1.0)
+	ui_volume = clampf(float(_config.get_value("audio", "ui", 0.8)), 0.0, 1.0)
+
+	window_mode = clampi(int(_config.get_value("video", "window_mode", 0)), 0, 2)
+	var stored_resolution: Variant = _config.get_value("video", "resolution", Vector2i(1280, 720))
+	resolution = stored_resolution if stored_resolution is Vector2i else Vector2i(1280, 720)
+	vsync = bool(_config.get_value("video", "vsync", true))
+	fps_limit = clampi(int(_config.get_value("video", "fps_limit", 60)), 0, 360)
+	ui_scale = clampf(float(_config.get_value("video", "ui_scale", 1.0)), 0.85, 1.25)
+
+	camera_impact = clampi(int(_config.get_value("game", "camera_impact", 3)), 0, 4)
+	reduced_motion = bool(_config.get_value("accessibility", "reduced_motion", false))
+	show_fps = bool(_config.get_value("accessibility", "show_fps", false))
+
+
+func save_settings(path := SETTINGS_PATH) -> Error:
+	_store_all()
+	return _config.save(path)
+
+
+func _store_all() -> void:
+	_config.set_value("audio", "master", master_volume)
+	_config.set_value("audio", "music", music_volume)
+	_config.set_value("audio", "sfx", sfx_volume)
+	_config.set_value("audio", "ui", ui_volume)
+	_config.set_value("video", "window_mode", window_mode)
+	_config.set_value("video", "resolution", resolution)
+	_config.set_value("video", "vsync", vsync)
+	_config.set_value("video", "fps_limit", fps_limit)
+	_config.set_value("video", "ui_scale", ui_scale)
+	_config.set_value("game", "camera_impact", camera_impact)
+	_config.set_value("accessibility", "reduced_motion", reduced_motion)
+	_config.set_value("accessibility", "show_fps", show_fps)
+
+
+func reset_to_defaults() -> void:
+	master_volume = 1.0
+	music_volume = 0.8
+	sfx_volume = 0.8
+	ui_volume = 0.8
+	window_mode = WINDOW_MODE_WINDOWED
+	resolution = Vector2i(1280, 720)
+	vsync = true
+	fps_limit = 60
+	ui_scale = 1.0
+	camera_impact = 3
+	reduced_motion = false
+	show_fps = false
+	_apply_all()
+	settings_changed.emit(&"all")
+
+
+# --- Mutateurs typés ---
+
+func set_audio_volume(bus_name: StringName, value: float) -> void:
+	var clamped := clampf(value, 0.0, 1.0)
+	match bus_name:
+		&"Master": master_volume = clamped
+		&"Music": music_volume = clamped
+		&"SFX": sfx_volume = clamped
+		&"UI": ui_volume = clamped
+		_: return
+	_apply_audio()
+	settings_changed.emit(&"audio")
+
+
+func set_window_mode(mode: int) -> void:
+	window_mode = clampi(mode, 0, 2)
+	_apply_video()
+	settings_changed.emit(&"video")
+
+
+func set_resolution(size: Vector2i) -> void:
+	resolution = size
+	_apply_video()
+	settings_changed.emit(&"video")
+
+
+func set_vsync(enabled: bool) -> void:
+	vsync = enabled
+	_apply_video()
+	settings_changed.emit(&"video")
+
+
+func set_fps_limit(limit: int) -> void:
+	fps_limit = clampi(limit, 0, 360)
+	_apply_video()
+	settings_changed.emit(&"video")
+
+
+func set_ui_scale(value: float) -> void:
+	ui_scale = clampf(value, 0.85, 1.25)
+	_apply_video()
+	settings_changed.emit(&"video")
+
+
+func set_camera_impact(value: int) -> void:
+	camera_impact = clampi(value, 0, 4)
+	settings_changed.emit(&"game")
+
+
+func set_reduced_motion(enabled: bool) -> void:
+	reduced_motion = enabled
+	settings_changed.emit(&"accessibility")
+
+
+func set_show_fps(enabled: bool) -> void:
+	show_fps = enabled
+	settings_changed.emit(&"accessibility")
+
+
+# --- Application ---
+
+func _apply_all() -> void:
+	_apply_audio()
+	_apply_video()
+
+
+func _apply_audio() -> void:
+	_set_bus_volume(&"Master", master_volume)
+	_set_bus_volume(&"Music", music_volume)
+	_set_bus_volume(&"SFX", sfx_volume)
+	_set_bus_volume(&"UI", ui_volume)
+
+
+func _set_bus_volume(bus_name: StringName, value: float) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		return
+	AudioServer.set_bus_mute(index, value <= 0.0)
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.0001)))
+
+
+func _apply_video() -> void:
+	match window_mode:
+		WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+		WINDOW_MODE_BORDERLESS:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		_:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	if DisplayServer.get_name() != "headless":
+		get_window().size = resolution
+	DisplayServer.window_set_vsync_mode(
+		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = fps_limit
+	get_tree().root.content_scale_factor = ui_scale
+
+
+# --- Inputs ---
+
+func apply_input_overrides() -> void:
+	InputMap.load_from_project_settings()
+	if not _config.has_section("input"):
+		return
+	for key in _config.get_section_keys("input"):
+		var action := StringName(key)
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		InputMap.action_erase_events(action)
+		var stored: Variant = _config.get_value("input", key)
+		if stored is not Array:
+			continue
+		for event in stored:
+			if event is InputEvent:
+				InputMap.action_add_event(action, event)
+
+
+func save_input_overrides() -> Error:
+	if _config.has_section("input"):
+		_config.erase_section("input")
+	for action in InputBindingRegistry.REMAPPABLE_ACTIONS:
+		_config.set_value("input", String(action), InputMap.action_get_events(action))
+	return save_settings()

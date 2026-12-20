@@ -11,6 +11,12 @@ const SAVE_VERSION := 1
 var level_id := "level_01"
 var room_cell := Vector2i.ZERO
 var flags: Dictionary[String, Variant] = {}
+## Voyage demandé par un menu : consommé par WorldManager au démarrage.
+var pending_travel: Dictionary = {}
+
+
+func has_save(path := SAVE_PATH) -> bool:
+	return FileAccess.file_exists(path)
 
 
 func set_flag(key: String, value: Variant = true) -> void:

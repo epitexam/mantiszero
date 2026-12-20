@@ -5,6 +5,7 @@ extends RefCounted
 # Les écrans ne connaissent que ces identifiants, pas la navigation concrète.
 
 const BACK := &"back"
+const MAIN_MENU := &"screen.main_menu"
 const SETTINGS := &"screen.settings"
 const VIDEO := &"screen.video"
 const KEYBINDS := &"screen.keybinds"
@@ -16,5 +17,7 @@ const PAUSE_RESUME := &"pause.resume"
 const GAME_RESTART := &"game.restart"
 const GAME_DEPLOY := &"game.deploy"
 const GAME_QUIT := &"game.quit"
+const CONTINUE := &"game.continue"
+const NEW_GAME := &"game.new"
 const SETTINGS_APPLY := &"settings.apply"
 const SETTINGS_RESET := &"settings.reset"

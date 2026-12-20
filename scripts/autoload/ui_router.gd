@@ -1,0 +1,351 @@
+extends Node
+
+# Autoload "UIRouter" : pile de navigation des menus N00-N11, pause du jeu,
+# modales, toasts et écrans de chargement.
+# Signal Up / Call Down : les écrans émettent action_requested, le router
+# décide de la navigation et appelle leurs méthodes publiques.
+
+signal screen_pushed(screen_id: StringName)
+signal screen_popped(screen_id: StringName)
+
+const MENU_LAYER := 20
+const MODAL_LAYER := 30
+
+const TITLE_SCENE := "res://scenes/ui/screens/title_screen.tscn"
+const GAMEPLAY_SCENE := "res://scenes/levels/level.tscn"
+const CONFIRM_SCENE := "res://scenes/ui/modals/confirm_modal.tscn"
+const TOAST_SCENE := "res://scenes/ui/modals/toast_banner.tscn"
+const LOADING_SCENE := "res://scenes/ui/modals/loading_screen.tscn"
+
+const SCREEN_PATHS := {
+	&"N00": "res://scenes/ui/screens/title_screen.tscn",
+	&"N01": "res://scenes/ui/screens/main_menu.tscn",
+	&"N02": "res://scenes/ui/screens/pause_menu.tscn",
+	&"N03": "res://scenes/ui/screens/settings_menu.tscn",
+	&"N04": "res://scenes/ui/screens/video_settings.tscn",
+	&"N05": "res://scenes/ui/screens/level_select.tscn",
+	&"N06": "res://scenes/ui/screens/keybindings_menu.tscn",
+	&"N07": "res://scenes/ui/screens/menu_controls.tscn",
+	&"N09": "res://scenes/ui/screens/game_over.tscn",
+	&"N10": "res://scenes/ui/screens/mission_clear.tscn",
+	&"N11": "res://scenes/ui/screens/credits.tscn",
+}
+
+var _menu_layer: CanvasLayer
+var _modal_layer: CanvasLayer
+var _stack: Array[MenuScreen] = []
+var _confirm: ConfirmModal
+var _toast: ToastBanner
+var _loading: LoadingScreen
+var _confirm_callback: Callable
+var _cancel_callback: Callable
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_menu_layer = CanvasLayer.new()
+	_menu_layer.name = "MenuLayer"
+	_menu_layer.layer = MENU_LAYER
+	add_child(_menu_layer)
+	_modal_layer = CanvasLayer.new()
+	_modal_layer.name = "ModalLayer"
+	_modal_layer.layer = MODAL_LAYER
+	add_child(_modal_layer)
+	EventBus.controller_disconnected.connect(_on_controller_disconnected)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	if _loading != null and is_instance_valid(_loading) and _loading.visible:
+		return
+	if _confirm != null and is_instance_valid(_confirm) and _confirm.visible:
+		return
+	if event.is_action_pressed(&"ui_cancel") and not _stack.is_empty():
+		pop_screen()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"pause") and _stack.is_empty():
+		open_pause()
+		get_viewport().set_input_as_handled()
+
+
+# --- Pile de navigation ---
+
+func push_screen(id: StringName,
+		context: Dictionary[StringName, Variant] = {}) -> MenuScreen:
+	var path: String = SCREEN_PATHS.get(id, "")
+	if path.is_empty() or not ResourceLoader.exists(path):
+		push_warning("UIRouter : écran introuvable %s" % id)
+		return null
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return null
+	var screen := scene.instantiate() as MenuScreen
+	if screen == null:
+		return null
+	_menu_layer.add_child(screen)
+	if not _stack.is_empty():
+		_stack.back().visible = false
+	_stack.push_back(screen)
+	screen.action_requested.connect(_on_screen_action)
+	screen.on_context(context)
+	_animate_enter(screen)
+	screen.call_deferred("focus_first")
+	screen_pushed.emit(id)
+	return screen
+
+
+func pop_screen() -> void:
+	if _stack.is_empty():
+		return
+	var screen := _stack.pop_back() as MenuScreen
+	var id := screen.screen_id
+	_detach(screen)
+	if not _stack.is_empty():
+		var previous := _stack.back() as MenuScreen
+		previous.visible = true
+		previous.call_deferred("focus_first")
+	if not _has_screen(&"N02"):
+		get_tree().paused = false
+	screen_popped.emit(id)
+
+
+func clear_stack() -> void:
+	for screen in _stack.duplicate():
+		_detach(screen)
+	_stack.clear()
+	get_tree().paused = false
+
+
+func _detach(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	var parent := node.get_parent()
+	if parent != null:
+		parent.remove_child(node)
+	node.queue_free()
+
+
+func _has_screen(id: StringName) -> bool:
+	for screen in _stack:
+		if screen.screen_id == id:
+			return true
+	return false
+
+
+func _animate_enter(screen: Control) -> void:
+	if SettingsManager.reduced_motion:
+		return
+	screen.modulate.a = 0.0
+	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(screen, "modulate:a", 1.0, UiTokens.MOTION_ENTER)
+
+
+# --- Pause ---
+
+func open_pause() -> void:
+	if _has_screen(&"N02"):
+		return
+	get_tree().paused = true
+	if push_screen(&"N02") == null:
+		get_tree().paused = false
+
+
+func close_pause() -> void:
+	while _has_screen(&"N02"):
+		pop_screen()
+	get_tree().paused = false
+
+
+func toggle_pause() -> void:
+	if _has_screen(&"N02"):
+		close_pause()
+	else:
+		open_pause()
+
+
+# --- Flux de jeu ---
+
+func continue_game() -> void:
+	if not GameState.load_from():
+		toast("NO SAVE DATA")
+		return
+	deploy(GameState.level_id, GameState.room_cell)
+
+
+func new_game() -> void:
+	if GameState.has_save():
+		confirm("OVERWRITE SAVE",
+				"The existing campaign profile will be replaced.",
+				_start_new_game)
+	else:
+		_start_new_game()
+
+
+func _start_new_game() -> void:
+	GameState.reset()
+	push_screen(&"N05")
+
+
+func deploy(level_id: String, cell: Vector2i) -> void:
+	GameState.pending_travel = {"level_id": level_id, "cell": cell}
+	show_loading(GAMEPLAY_SCENE, "SECTOR")
+
+
+func return_to_title() -> void:
+	show_loading(TITLE_SCENE, "MANTISZERO")
+
+
+func restart_game() -> void:
+	clear_stack()
+	if get_tree().current_scene != null:
+		get_tree().reload_current_scene()
+
+
+func request_quit() -> void:
+	confirm("QUIT TO DESKTOP", "Unsaved progress will be lost.",
+			func() -> void: get_tree().quit())
+
+
+# --- Modales & toasts ---
+
+func confirm(title: String, message: String, on_confirm: Callable,
+		on_cancel := Callable()) -> void:
+	if _confirm == null or not is_instance_valid(_confirm):
+		var scene := load(CONFIRM_SCENE) as PackedScene
+		if scene == null:
+			return
+		_confirm = scene.instantiate() as ConfirmModal
+		_modal_layer.add_child(_confirm)
+		_confirm.confirmed.connect(_on_confirm_accepted)
+		_confirm.cancelled.connect(_on_confirm_cancelled)
+	_confirm_callback = on_confirm
+	_cancel_callback = on_cancel
+	_confirm.open(title, message)
+
+
+func _on_confirm_accepted() -> void:
+	if _confirm_callback.is_valid():
+		_confirm_callback.call()
+	_confirm_callback = Callable()
+	_cancel_callback = Callable()
+
+
+func _on_confirm_cancelled() -> void:
+	if _cancel_callback.is_valid():
+		_cancel_callback.call()
+	_confirm_callback = Callable()
+	_cancel_callback = Callable()
+
+
+func toast(message: String) -> void:
+	if _toast == null or not is_instance_valid(_toast):
+		var scene := load(TOAST_SCENE) as PackedScene
+		if scene == null:
+			return
+		_toast = scene.instantiate() as ToastBanner
+		_modal_layer.add_child(_toast)
+	_toast.show_message(message)
+
+
+# --- Chargement de scène ---
+
+func show_loading(path: String, title := "LOADING") -> void:
+	if _loading != null and is_instance_valid(_loading):
+		return
+	var scene := load(LOADING_SCENE) as PackedScene
+	if scene == null:
+		return
+	_loading = scene.instantiate() as LoadingScreen
+	_modal_layer.add_child(_loading)
+	_loading.load_completed.connect(_on_load_completed)
+	_loading.load_failed.connect(_on_load_failed)
+	_loading.start(path, title)
+
+
+func _on_load_completed(scene: PackedScene) -> void:
+	_free_loading()
+	if scene == null:
+		toast("LOAD FAILED")
+		return
+	clear_stack()
+	get_tree().change_scene_to_packed(scene)
+
+
+func _on_load_failed(message: String) -> void:
+	_free_loading()
+	toast(message)
+
+
+func _free_loading() -> void:
+	if _loading == null or not is_instance_valid(_loading):
+		_loading = null
+		return
+	_detach(_loading)
+	_loading = null
+
+
+# --- Dispatch des actions d'écran ---
+
+func _on_screen_action(action: StringName, payload: Variant) -> void:
+	match action:
+		MenuActions.BACK:
+			pop_screen()
+		MenuActions.MAIN_MENU:
+			push_screen(&"N01")
+		MenuActions.SETTINGS:
+			push_screen(&"N03")
+		MenuActions.VIDEO:
+			push_screen(&"N04")
+		MenuActions.KEYBINDS:
+			push_screen(&"N06")
+		MenuActions.MENU_CONTROLS:
+			push_screen(&"N07")
+		MenuActions.CREDITS:
+			push_screen(&"N11")
+		MenuActions.LEVEL_SELECT:
+			push_screen(&"N05")
+		MenuActions.PAUSE_RESUME:
+			close_pause()
+		MenuActions.GAME_RESTART:
+			restart_game()
+		MenuActions.GAME_DEPLOY:
+			_deploy_from_payload(payload)
+		MenuActions.GAME_QUIT:
+			request_quit()
+		MenuActions.CONTINUE:
+			continue_game()
+		MenuActions.NEW_GAME:
+			new_game()
+		MenuActions.TITLE:
+			return_to_title()
+		_:
+			push_warning("UIRouter : action inconnue %s" % action)
+
+
+func _deploy_from_payload(payload: Variant) -> void:
+	if not payload is Dictionary:
+		return
+	var data := payload as Dictionary
+	var level_id: String = str(data.get("level_id", "level_01"))
+	var cell := Vector2i.ZERO
+	var stored: Variant = data.get("cell", Vector2i.ZERO)
+	if stored is Vector2i:
+		cell = stored
+	elif stored is Array and (stored as Array).size() == 2:
+		cell = Vector2i(int(stored[0]), int(stored[1]))
+	deploy(level_id, cell)
+
+
+# --- Périphériques ---
+
+func _on_controller_disconnected() -> void:
+	var resume := func() -> void: get_tree().paused = false
+	if _stack.is_empty():
+		get_tree().paused = true
+		confirm("CONTROLLER DISCONNECTED",
+				"Reconnect the controller or continue with keyboard.",
+				resume, resume)
+	else:
+		toast("CONTROLLER DISCONNECTED")

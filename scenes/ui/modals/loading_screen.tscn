@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/modals/loading_screen.gd" id="1_script"]
+
+[node name="LoadingScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0784314, 0.0745098, 0.0745098, 0.96)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Box" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(512, 0)
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Code" type="Label" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "N05 // SECTOR"
+
+[node name="Title" type="Label" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DisplayLG"
+text = "SECTOR"
+autowrap_mode = 3
+
+[node name="Segments" type="HBoxContainer" parent="Center/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Tip" type="Label" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyMD"
+text = "A perfect parry cancels knockback and refills one dash charge."
+autowrap_mode = 3

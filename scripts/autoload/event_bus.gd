@@ -8,3 +8,17 @@ extends Node
 # warning UNUSED_SIGNAL est un faux positif dans ce cas.
 @warning_ignore("unused_signal")
 signal perfect_dodge_performed(result: HitResult)
+@warning_ignore("unused_signal")
+signal hit_resolved(result: HitResult)
+@warning_ignore("unused_signal")
+signal player_died
+@warning_ignore("unused_signal")
+signal mission_completed(stats: Dictionary[StringName, int])
+@warning_ignore("unused_signal")
+signal restart_requested
+@warning_ignore("unused_signal")
+signal return_to_title_requested
+@warning_ignore("unused_signal")
+signal toast_requested(message: String)
+@warning_ignore("unused_signal")
+signal controller_disconnected

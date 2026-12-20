@@ -1,0 +1,71 @@
+class_name ConfirmModal
+extends Control
+
+# Modale de confirmation bloquante.
+# Focus trap strict entre CANCEL et CONFIRM ; CANCEL est pré-focalisé.
+# Le fond est bloqué par le Control plein écran (mouse_filter STOP).
+
+signal confirmed
+signal cancelled
+
+@onready var _eyebrow: Label = %Eyebrow
+@onready var _title: Label = %Title
+@onready var _message: Label = %Message
+@onready var _cancel: Button = %Cancel
+@onready var _confirm: Button = %Confirm
+@onready var _close: Button = %Close
+
+var _previous_focus: Control
+
+
+func _ready() -> void:
+	visible = false
+	_cancel.pressed.connect(_on_cancel)
+	_confirm.pressed.connect(_on_confirm)
+	_close.pressed.connect(_on_cancel)
+	_trap_focus()
+
+
+func open(title: String, message: String, eyebrow := "CONFIRMATION") -> void:
+	_previous_focus = get_viewport().gui_get_focus_owner()
+	_title.text = title
+	_message.text = message
+	_eyebrow.text = eyebrow
+	visible = true
+	_cancel.grab_focus()
+
+
+func close() -> void:
+	visible = false
+	if is_instance_valid(_previous_focus):
+		_previous_focus.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		_on_cancel()
+		get_viewport().set_input_as_handled()
+
+
+func _on_cancel() -> void:
+	cancelled.emit()
+	close()
+
+
+func _on_confirm() -> void:
+	confirmed.emit()
+	close()
+
+
+func _trap_focus() -> void:
+	for source in [_cancel, _confirm]:
+		var target: Button = _confirm if source == _cancel else _cancel
+		var path := target.get_path()
+		source.focus_neighbor_left = path
+		source.focus_neighbor_right = path
+		source.focus_neighbor_top = path
+		source.focus_neighbor_bottom = path
+		source.focus_next = path
+		source.focus_previous = path

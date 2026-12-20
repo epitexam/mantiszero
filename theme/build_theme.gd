@@ -75,6 +75,7 @@ func _initialize() -> void:
 	_label(theme, &"BodyMD", grotesk, UiTokens.FONT_BODY, UiTokens.ON_SURFACE)
 	_label(theme, &"LabelLG", grotesk, UiTokens.FONT_LABEL_LG, UiTokens.ON_SURFACE)
 	_label(theme, &"MonoTelemetry", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
+	_label(theme, &"ErrorLabel", mono, UiTokens.FONT_LABEL_SM, UiTokens.ERROR)
 	_label(theme, &"SectionTitle", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
 	_label(theme, &"DebugHeader", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE)
 	_label(theme, &"DebugValue", mono, UiTokens.FONT_LABEL_SM, UiTokens.ON_SURFACE_VARIANT)
