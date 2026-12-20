@@ -15,6 +15,13 @@ static func ensure_defaults() -> void:
 	_ensure_button(&"ui_cancel", JOY_CANCEL)
 	_ensure_button(&"ui_focus_next", JOY_BUTTON_RIGHT_SHOULDER)
 	_ensure_button(&"ui_focus_prev", JOY_BUTTON_LEFT_SHOULDER)
+	_ensure_key(&"ui_accept", KEY_ENTER)
+	_ensure_key(&"ui_accept", KEY_SPACE)
+	_ensure_key(&"ui_cancel", KEY_ESCAPE)
+	_ensure_key(&"ui_up", KEY_UP)
+	_ensure_key(&"ui_down", KEY_DOWN)
+	_ensure_key(&"ui_left", KEY_LEFT)
+	_ensure_key(&"ui_right", KEY_RIGHT)
 
 
 static func _ensure_button(action: StringName, button: int) -> void:
@@ -22,6 +29,17 @@ static func _ensure_button(action: StringName, button: int) -> void:
 		InputMap.add_action(action)
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
+	for existing in InputMap.action_get_events(action):
+		if existing.is_match(event):
+			return
+	InputMap.action_add_event(action, event)
+
+
+static func _ensure_key(action: StringName, keycode: int) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var event := InputEventKey.new()
+	event.keycode = keycode
 	for existing in InputMap.action_get_events(action):
 		if existing.is_match(event):
 			return

@@ -90,6 +90,30 @@ static func clear_binding(action: StringName, slot: int) -> void:
 	_apply_events(action, events)
 
 
+# Échange atomique : la nouvelle touche est donnée à l'action capturée et
+# l'ancienne touche du slot part à l'action en conflit (jamais de perte).
+static func rebind_with_swap(action: StringName, slot: int,
+		event: InputEvent) -> Dictionary[StringName, Variant]:
+	var result: Dictionary[StringName, Variant] = {&"ok": true, &"swapped": &""}
+	var old_events := InputMap.action_get_events(action)
+	var old_event: InputEvent = old_events[slot] if slot < old_events.size() else null
+	var conflict := find_conflict(event, action)
+	if conflict != &"":
+		var conflict_events := InputMap.action_get_events(conflict)
+		if old_event == null and conflict_events.size() <= 1:
+			result[&"ok"] = false
+			result[&"swapped"] = conflict
+			return result
+		for index in range(conflict_events.size() - 1, -1, -1):
+			if conflict_events[index].is_match(event):
+				clear_binding(conflict, index)
+		if old_event != null:
+			InputMap.action_add_event(conflict, old_event)
+		result[&"swapped"] = conflict
+	set_binding(action, slot, event)
+	return result
+
+
 static func _apply_events(action: StringName, events: Array[InputEvent]) -> void:
 	InputMap.action_erase_events(action)
 	for event in events:

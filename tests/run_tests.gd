@@ -34,6 +34,7 @@ func _run() -> void:
 	await _test_menu_screens()
 	await _test_boot_screen_routing()
 	await _test_menu_input()
+	await _test_binding_swap()
 	await _test_button_states()
 	await _test_scroll_follow()
 	await _test_level_select()
@@ -504,6 +505,29 @@ func _test_focus_rows() -> void:
 		root.gui_get_focus_owner() == screen.get_node("%MusicMeter"))
 	screen.queue_free()
 	await _wait(2)
+
+
+func _test_binding_swap() -> void:
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
+	var attack_events := InputMap.action_get_events(&"attack")
+	var jump_events := InputMap.action_get_events(&"jump")
+	_check("bindings jump/attack présents",
+		not attack_events.is_empty() and not jump_events.is_empty())
+	if attack_events.is_empty() or jump_events.is_empty():
+		return
+	var old_attack: InputEvent = attack_events[0]
+	var jump_event: InputEvent = jump_events[0]
+	var result := InputBindingRegistry.rebind_with_swap(&"attack", 0, jump_event)
+	var swapped: StringName = result[&"swapped"]
+	_check("conflit de binding échangé", bool(result[&"ok"]) and swapped == &"jump")
+	var jump_has_old_attack := false
+	for event in InputMap.action_get_events(&"jump"):
+		if event.is_match(old_attack):
+			jump_has_old_attack = true
+	_check("ancienne touche transférée à jump", jump_has_old_attack)
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
 
 
 func _contrast(a: Color, b: Color) -> float:

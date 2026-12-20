@@ -28,6 +28,7 @@ var reduced_motion := false
 var show_fps := false
 
 var _config := ConfigFile.new()
+var _needs_save := false
 
 
 func _ready() -> void:
@@ -35,6 +36,9 @@ func _ready() -> void:
 	load_settings()
 	apply_input_overrides()
 	_apply_all()
+	if _needs_save:
+		save_settings()
+		_needs_save = false
 
 
 # --- Chargement / sauvegarde ---
@@ -70,6 +74,8 @@ func load_settings(path := SETTINGS_PATH) -> void:
 		var legacy_vsync: Variant = _config.get_value("display", "vsync", null)
 		if legacy_vsync is bool:
 			vsync = legacy_vsync
+	# L'ancien schéma est réécrit au prochain boot dans le nouveau format.
+	_needs_save = _config.has_section("display")
 
 
 func save_settings(path := SETTINGS_PATH) -> Error:
@@ -223,7 +229,7 @@ func apply_input_overrides() -> void:
 			InputMap.add_action(action)
 		InputMap.action_erase_events(action)
 		var stored: Variant = _config.get_value("input", key)
-		if stored is not Array:
+		if stored is not Array or (stored as Array).is_empty():
 			continue
 		for event in stored:
 			if event is InputEvent:

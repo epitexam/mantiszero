@@ -151,15 +151,20 @@ func _apply_capture(event: InputEvent) -> void:
 		_stop_capture("RESERVED KEY")
 		UIAudio.play_error_buzz()
 		return
-	var conflict := InputBindingRegistry.find_conflict(event, _capture_action)
-	if conflict != &"":
-		_remove_event(conflict, event)
-		status_changed.emit("REPLACED %s" % InputBindingRegistry.action_label(conflict))
-	InputBindingRegistry.set_binding(_capture_action, _capture_slot, event)
+	var result := InputBindingRegistry.rebind_with_swap(_capture_action, _capture_slot, event)
+	if not bool(result[&"ok"]):
+		var blocked: StringName = result[&"swapped"]
+		_stop_capture("CONFLICT: %s" % InputBindingRegistry.action_label(blocked))
+		UIAudio.play_error_buzz()
+		return
+	var swapped: StringName = result[&"swapped"]
 	MenuInput.ensure_defaults()
 	_dirty = true
 	dirty_changed.emit(true)
-	_stop_capture("BINDING UPDATED")
+	var status := "BINDING UPDATED"
+	if swapped != &"":
+		status = "SWAPPED WITH %s" % InputBindingRegistry.action_label(swapped)
+	_stop_capture(status)
 	UIAudio.play_confirm_clack()
 
 
