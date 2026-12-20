@@ -63,18 +63,25 @@ layout_mode = 2
 title = "PAUSE"
 screen_id = "N02"
 
-[node name="InfoStrip" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content"]
+[node name="InfoMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="InfoStrip" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/InfoMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Sector" type="Label" parent="SafeMargin/Center/Panel/Content/InfoStrip"]
+[node name="Sector" type="Label" parent="SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "SECTOR 01"
 
-[node name="Room" type="Label" parent="SafeMargin/Center/Panel/Content/InfoStrip"]
+[node name="Room" type="Label" parent="SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
