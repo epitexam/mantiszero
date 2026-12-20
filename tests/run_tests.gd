@@ -37,6 +37,7 @@ func _run() -> void:
 	await _test_button_states()
 	await _test_scroll_follow()
 	await _test_level_select()
+	await _test_focus_rows()
 	_print_summary()
 
 
@@ -378,6 +379,19 @@ func _test_boot_screen_routing() -> void:
 	start.pressed.emit()
 	await _wait(2)
 	_check("PRESS START route vers N01", router._has_screen(&"N01"))
+	var n01 := router._stack.back() as MenuScreen
+	var new_game := n01.get_node("%NewGame") as Control
+	new_game.grab_focus()
+	await _wait(1)
+	router.push_screen(&"N03")
+	await _wait(2)
+	_check("écran précédent masqué et inactif",
+		not n01.visible and n01.process_mode == Node.PROCESS_MODE_DISABLED)
+	router.pop_screen()
+	await _wait(2)
+	_check("focus restauré au retour", root.gui_get_focus_owner() == new_game)
+	_check("écran précédent réactivé",
+		n01.visible and n01.process_mode == Node.PROCESS_MODE_INHERIT)
 	router.clear_stack()
 	current_scene = null
 	title.queue_free()
@@ -455,6 +469,27 @@ func _test_level_select() -> void:
 	_check("N05 : flèche visible seulement sur l'active",
 		not (first.get_node("%Arrow") as TextureRect).visible
 		and (second.get_node("%Arrow") as TextureRect).visible)
+	screen.queue_free()
+	await _wait(2)
+
+
+func _test_focus_rows() -> void:
+	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	var controller: MenuFocusController = screen._focus_controller
+	_check("N03 : 12 rangées focusables", controller.row_count() == 12)
+	var meter := screen.get_node("%MasterMeter") as BrutalMeter
+	_check("N03 : boutons internes non focusables",
+		(meter.get_node("%Minus") as Button).focus_mode == Control.FOCUS_NONE)
+	var before: int = meter.value
+	meter.row_adjust(1)
+	_check("N03 : ←→ ajuste la valeur", meter.value == before + 1)
+	controller.focus_row(1)
+	await _wait(1)
+	_check("N03 : rangée 2 focusée",
+		root.gui_get_focus_owner() == screen.get_node("%MusicMeter"))
 	screen.queue_free()
 	await _wait(2)
 
