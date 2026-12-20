@@ -43,6 +43,12 @@ func request_action(action: StringName, payload: Variant = null) -> void:
 	action_requested.emit(action, payload)
 
 
+## Recalcule la chaîne de voisins (après activation/désactivation d'une rangée).
+func refresh_rows() -> void:
+	if _focus_controller != null:
+		_focus_controller.refresh_neighbors()
+
+
 ## Fait suivre le focus par un ScrollContainer et force la visibilité du
 ## contrôle focalisé (garde-fou en plus de follow_focus).
 func setup_scroll_follow(scroll: ScrollContainer) -> void:

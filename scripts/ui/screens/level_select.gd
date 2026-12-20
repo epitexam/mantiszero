@@ -98,6 +98,7 @@ func _select(level_id: String, data: LevelData, card: SectorCard) -> void:
 	_rooms.text = str(data.rooms.size())
 	_threat.text = data.threat
 	_deploy.disabled = card.locked
+	refresh_rows()
 
 
 func _on_deploy() -> void:

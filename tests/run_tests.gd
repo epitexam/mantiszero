@@ -511,6 +511,8 @@ func _test_level_select() -> void:
 	_check("N05 : détail synchronisé sur la sélection",
 		name_label.text == "LOWER TURBINE")
 	_check("N05 : DEPLOY activé après sélection", not deploy.disabled)
+	_check("N05 : DEPLOY intégré au parcours manette",
+		second.focus_neighbor_bottom == second.get_path_to(deploy))
 	_check("N05 : flèche visible seulement sur l'active",
 		not (first.get_node("%Arrow") as TextureRect).visible
 		and (second.get_node("%Arrow") as TextureRect).visible)

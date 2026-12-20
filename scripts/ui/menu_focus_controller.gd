@@ -52,6 +52,11 @@ func row_count() -> int:
 	return _rows.size()
 
 
+## Recalcule les voisins de focus (après activation/désactivation d'une rangée).
+func refresh_neighbors() -> void:
+	_install_neighbors()
+
+
 func _is_valid(row: MenuRow) -> bool:
 	if row == null or row.control == null:
 		return false
