@@ -1,12 +1,14 @@
 extends MenuScreen
 
 # N06 - Contrôles gameplay. Capture et validation déléguées à BindingList.
+# Contenu sous MenuFrame : résolution via _frame.content().
 
-@onready var _header: MenuHeader = %Header
-@onready var _footer: MenuFooter = %Footer
-@onready var _binding_list: BindingList = %BindingList
-@onready var _reset: Button = %Reset
-@onready var _apply: Button = %Apply
+@onready var _frame: MenuFrame = $Frame
+@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
+@onready var _binding_list: BindingList = _frame.content().get_node("Scroll/BodyMargin/BindingList") as BindingList
+@onready var _footer: MenuFooter = _frame.content().get_node("FooterMargin/Footer") as MenuFooter
+@onready var _reset: Button = _frame.content().get_node("Actions/Reset") as Button
+@onready var _apply: Button = _frame.content().get_node("Actions/Apply") as Button
 
 
 func _ready() -> void:
