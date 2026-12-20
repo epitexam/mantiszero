@@ -6,7 +6,7 @@ extends Node2D
 
 const MAX_CACHED_ROOMS := 5
 
-@export var levels: Dictionary[String, LevelData] = {}
+@export var catalog: LevelCatalog
 @export var start_level := "level_01"
 @export var fade_duration := 0.15
 
@@ -31,8 +31,24 @@ func _ready() -> void:
 	get_window().grab_focus()
 	fade_rect.visible = true
 	fade_rect.modulate.a = 1.0
-	var level := levels.get(start_level) as LevelData
-	await travel_to(start_level, level.start_cell if level else Vector2i.ZERO)
+	var level_id := start_level
+	var cell := Vector2i.ZERO
+	var level := _catalog_level(level_id)
+	if level != null:
+		cell = level.start_cell
+	if not GameState.pending_travel.is_empty():
+		level_id = str(GameState.pending_travel.get("level_id", level_id))
+		var stored: Variant = GameState.pending_travel.get("cell", cell)
+		if stored is Vector2i:
+			cell = stored
+		GameState.pending_travel.clear()
+	await travel_to(level_id, cell)
+
+
+func _catalog_level(level_id: String) -> LevelData:
+	if catalog == null:
+		return null
+	return catalog.get_level(level_id)
 
 
 func _physics_process(_delta: float) -> void:
@@ -108,7 +124,7 @@ func _unload_room() -> void:
 
 
 func _switch_level(level_id: String, cell: Vector2i) -> bool:
-	var level := levels.get(level_id) as LevelData
+	var level := _catalog_level(level_id)
 	if level == null or not level.rooms.has(cell):
 		return false
 
@@ -192,7 +208,7 @@ func _prefetch_neighbors() -> void:
 	for exit in current_room.get_exits():
 		var path := ""
 		if exit.target_level != "":
-			var target_level := levels.get(exit.target_level) as LevelData
+			var target_level := _catalog_level(exit.target_level)
 			if target_level and target_level.rooms.has(exit.target_cell):
 				path = target_level.rooms[exit.target_cell]
 		else:

@@ -4,6 +4,11 @@
 
 [resource]
 script = ExtResource("1_level_data")
+display_name = "LOWER TURBINE"
+sector_code = "SEC-02"
+description = "Hydraulic conduits and compression chambers with reduced visibility."
+threat = "MODERATE"
+order = 1
 rooms = Dictionary[Vector2i, String]({
 Vector2i(0, 0): "res://scenes/rooms/room_portal_back.tscn"
 })

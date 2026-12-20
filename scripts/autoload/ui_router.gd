@@ -105,6 +105,8 @@ func pop_screen() -> void:
 		var previous := _stack.back() as MenuScreen
 		previous.visible = true
 		previous.call_deferred("focus_first")
+	elif get_tree().current_scene is MenuScreen:
+		(get_tree().current_scene as MenuScreen).call_deferred("focus_first")
 	if not _has_screen(&"N02"):
 		get_tree().paused = false
 	screen_popped.emit(id)

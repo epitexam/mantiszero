@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/screens/title_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/images/ui/bg_title_hd.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_panel.tscn" id="3_panel"]
+
+[node name="TitleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 7
+
+[node name="Scrim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0784314, 0.0745098, 0.0745098, 0.5)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Center" type="CenterContainer" parent="SafeMargin"]
+layout_mode = 2
+
+[node name="Panel" parent="SafeMargin/Center" instance=ExtResource("3_panel")]
+layout_mode = 2
+
+[node name="TopStrip" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Badge" type="Label" parent="SafeMargin/Center/Panel/Content/TopStrip"]
+layout_mode = 2
+theme_type_variation = &"BadgeNumeric"
+text = "N00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Version" type="Label" parent="SafeMargin/Center/Panel/Content/TopStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MonoTelemetry"
+text = "V0.1.0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="TitleBlock" type="MarginContainer" parent="SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="Title" type="Label" parent="SafeMargin/Center/Panel/Content/TitleBlock"]
+layout_mode = 2
+theme_type_variation = &"DisplayXL"
+text = "MANTISZERO"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Start" type="Button" parent="SafeMargin/Center/Panel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_type_variation = &"MenuButtonPrimary"
+text = "PRESS START  [ENTER]"
