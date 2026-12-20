@@ -579,7 +579,7 @@ func _test_focus_rows() -> void:
 	root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 12 rangées focusables", controller.row_count() == 12)
+	_check("N03 : 13 rangées focusables", controller.row_count() == 13)
 	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
 	_check("N03 : boutons internes non focusables",
 		(meter.get_node("%Minus") as Button).focus_mode == Control.FOCUS_NONE)
@@ -590,6 +590,11 @@ func _test_focus_rows() -> void:
 	await _wait(1)
 	_check("N03 : rangée 2 focusée",
 		root.gui_get_focus_owner() == _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MusicRow/MusicMeter"))
+	var language := _content(screen).get_node("Scroll/BodyMargin/Body/GameRows/LanguageRow/Language") as OptionCycler
+	controller.focus_row(7)
+	await _wait(1)
+	_check("N03 : la manette atteint le sélecteur de langue",
+		root.gui_get_focus_owner() == language)
 	screen.queue_free()
 	await _wait(2)
 

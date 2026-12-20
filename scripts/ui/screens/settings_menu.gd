@@ -48,6 +48,7 @@ func _ready() -> void:
 		MenuRow.for_composite(_vsync),
 		MenuRow.for_composite(_show_fps),
 		MenuRow.for_composite(_camera),
+		MenuRow.for_composite(_language),
 		MenuRow.for_button(_video_button),
 		MenuRow.for_button(_controls_button),
 		MenuRow.for_button(_menu_controls_button),
