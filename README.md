@@ -8,13 +8,20 @@ Hack'n'slash 2D en développement, sous **Godot 4.8** (GDScript), vue de côté.
 
 ## Lancer le jeu
 
-Ouvrir le projet dans Godot 4.8 et lancer la scène principale (`scenes/levels/level.tscn`), ou :
+Ouvrir le projet dans Godot 4.8 et lancer la scène principale (écran titre `N00`), ou :
+
+```
+godot
+```
+
+Pour tester directement le gameplay sans passer par le menu :
 
 ```
 godot res://scenes/levels/level.tscn
 ```
 
 `scenes/levels/sandbox.tscn` est la scène de test (parcours de mouvement, dummy, grunt) : à lancer avec F6.
+`scenes/ui/ui_lab.tscn` prévisualise les composants d'interface.
 
 ## Tests
 
@@ -23,6 +30,10 @@ Suite de tests headless (aucune fenêtre requise) :
 ```
 godot --headless --script tests/run_tests.gd
 ```
+
+Elle couvre le gameplay, les services UI (settings, router, pause), le thème
+(variations + contraste WCAG), le panneau de debug, les écrans N00–N11 et leur
+focus initial.
 
 ## Contrôles
 
@@ -34,20 +45,47 @@ godot --headless --script tests/run_tests.gd
 | Dash / air dash | L ou Shift | RB |
 | Esquive | Ctrl | B / Rond |
 | S'accroupir / ramper | Bas | Stick bas |
-| Plan caméra / debug | F3 + touches 1-7 | - |
+| Pause | Échap | Start |
+| Panneau debug | F3 | - |
+
+### Panneau de debug (N08, build debug uniquement)
+
+| Touche | Effet |
+|---|---|
+| F3 | Afficher / masquer |
+| F11 / F10 | Mode complet / compact · section suivante |
+| F1 / F2 / F4 / F12 | Calques boîtes / étiquettes / vitesses / IA |
+| F5 / F9 | Sauvegarde / chargement rapide |
+| 1–7 | Profils caméra |
+| F6 / F8 | Gel du jeu / rouvrir tous les panneaux |
 
 ## Structure
 
 ```
+assets/     polices, icônes, fonds d'interface
+audio/      bus audio (Master / Music / SFX / UI)
+data/       Resources (attaques, mouvement, caméra, salles, catalogue de niveaux)
+docs/       plan de jeu et plan UI/debug
 scenes/     scènes Godot (player, enemies, levels, ui)
-scripts/    GDScript (player, combat, enemies, state_machine, components, data...)
-data/       Resources (attaques, mouvement, caméra, salles)
-docs/       plan de jeu (docs/plan.md)
+scripts/    GDScript (player, combat, enemies, state_machine, components, ui, autoload...)
 tests/      tests headless
+theme/      Theme global et générateur
 ```
+
+## Interface
+
+- Menus N00–N11 gérés par l'autoload `UIRouter` (pile de navigation, pause,
+  modales, toasts, écran de chargement).
+- Panneau de debug N08 isolé dans l'autoload `Debug`, inerte hors build de
+  debug (`OS.is_debug_build()`).
+- Chaînes d'interface en anglais, enveloppées de `tr()` : une traduction
+  française pourra être ajoutée via `TranslationServer` sans retoucher les scènes.
+- Style centralisé dans `theme/mantiszero_theme.tres` (néo-brutalisme
+  monochrome, angles droits, filets 1 px, inversion encre/craie au focus).
 
 ## Conventions
 
 - GDScript typé quand c'est raisonnable, tabs, `snake_case` pour les fichiers/fonctions, `PascalCase` pour les `class_name`.
 - Logique découplée de la présentation : les corps physiques ne sont jamais mirrorés, seuls les pivots visuel/hitbox le sont.
-- Le plan détaillé du jeu vit dans [`docs/plan.md`](docs/plan.md).
+- Signal Up, Call Down : les écrans émettent des actions, l'UIRouter décide de la navigation.
+- Le plan détaillé du jeu vit dans [`docs/plan.md`](docs/plan.md), le plan UI/debug dans [`docs/ui_menus_debug_plan.md`](docs/ui_menus_debug_plan.md).

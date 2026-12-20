@@ -31,6 +31,7 @@ func _run() -> void:
 	await _test_ui_services()
 	await _test_debug()
 	await _test_endgame_screens()
+	await _test_menu_screens()
 	_print_summary()
 
 
@@ -297,6 +298,10 @@ func _test_debug() -> void:
 	debug_node.toggle_layer(&"boxes")
 	_check("Debug bascule un calque", debug_node.is_layer_enabled(&"boxes") != boxes_before)
 	debug_node.toggle_layer(&"boxes")
+	var was_available: bool = debug_node._available
+	debug_node._available = false
+	_check("Debug inerte quand indisponible", not debug_node.is_layer_enabled(&"boxes"))
+	debug_node._available = was_available
 
 
 func _test_endgame_screens() -> void:
@@ -314,6 +319,34 @@ func _test_endgame_screens() -> void:
 	_check("mission -> N10 affiché", paused and router._has_screen(&"N10"))
 	router.clear_stack()
 	await _wait(2)
+
+
+func _test_menu_screens() -> void:
+	var paths := [
+		"res://scenes/ui/screens/title_screen.tscn",
+		"res://scenes/ui/screens/main_menu.tscn",
+		"res://scenes/ui/screens/pause_menu.tscn",
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/level_select.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+		"res://scenes/ui/screens/menu_controls.tscn",
+		"res://scenes/ui/screens/game_over.tscn",
+		"res://scenes/ui/screens/mission_clear.tscn",
+		"res://scenes/ui/screens/credits.tscn",
+	]
+	for path in paths:
+		var scene := load(path) as PackedScene
+		var screen := scene.instantiate() as MenuScreen
+		root.add_child(screen)
+		await _wait(2)
+		screen.focus_first()
+		await _wait(1)
+		var focused := screen.get_viewport().gui_get_focus_owner()
+		_check("focus initial %s" % path.get_file(),
+			focused != null and screen.is_ancestor_of(focused))
+		screen.queue_free()
+		await _wait(2)
 
 
 func _contrast(a: Color, b: Color) -> float:
