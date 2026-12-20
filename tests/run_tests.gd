@@ -40,6 +40,7 @@ func _run() -> void:
 	await _test_scroll_follow()
 	await _test_level_select()
 	await _test_focus_rows()
+	await _test_controller_navigation()
 	_print_summary()
 
 
@@ -538,6 +539,36 @@ func _test_localization() -> void:
 	TranslationServer.set_locale("en")
 	_check("traduction EN disponible", tr("CONTINUE") == "CONTINUE")
 	TranslationServer.set_locale(previous)
+
+
+func _test_controller_navigation() -> void:
+	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	screen.focus_first()
+	await _wait(1)
+	var first := root.gui_get_focus_owner()
+	var down := InputEventAction.new()
+	down.action = &"ui_down"
+	down.pressed = true
+	Input.parse_input_event(down)
+	await _wait(2)
+	var second := root.gui_get_focus_owner()
+	_check("manette ui_down change de rangée", second != null and second != first)
+	var meter := screen.get_node("%MasterMeter") as BrutalMeter
+	meter.grab_focus()
+	await _wait(1)
+	var value_before := meter.value
+	var right := InputEventAction.new()
+	right.action = &"ui_right"
+	right.pressed = true
+	Input.parse_input_event(right)
+	await _wait(2)
+	_check("manette ui_right ajuste la rangée",
+		meter.value == value_before + 1 and root.gui_get_focus_owner() == meter)
+	screen.queue_free()
+	await _wait(2)
 
 
 func _contrast(a: Color, b: Color) -> float:
