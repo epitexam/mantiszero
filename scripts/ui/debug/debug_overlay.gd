@@ -70,8 +70,10 @@ func cycle_section() -> void:
 func reopen_all() -> void:
 	for section in _sections:
 		section.visible = true
+		section.set_collapsed(false)
 	for section in _static_sections:
 		section.visible = true
+		section.set_collapsed(false)
 
 
 func refresh_layers() -> void:

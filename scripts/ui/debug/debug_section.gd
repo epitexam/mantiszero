@@ -1,21 +1,39 @@
 class_name DebugSection
 extends PanelContainer
 
-# Panneau élémentaire de N08 : en-tête, lignes réutilisées, zone extra.
+# Panneau élémentaire de N08 : en-tête pliable, lignes réutilisées, zone extra.
 
-signal closed
+signal collapsed_changed(collapsed: bool)
 
 @onready var _title: Label = %Title
 @onready var _index: Label = %Index
-@onready var _close: Button = %Close
+@onready var _toggle: Button = %Toggle
+@onready var _body: VBoxContainer = %Body
 @onready var _rows: VBoxContainer = %Rows
 @onready var _extra: VBoxContainer = %Extra
+
+var _collapsed := false
 
 
 func setup(title: String, index: String) -> void:
 	_title.text = title
 	_index.text = index
-	_close.pressed.connect(_on_close)
+	_toggle.pressed.connect(toggle_collapsed)
+
+
+func set_collapsed(collapsed: bool) -> void:
+	_collapsed = collapsed
+	_body.visible = not collapsed
+	_toggle.text = "▸" if collapsed else "▾"
+	collapsed_changed.emit(collapsed)
+
+
+func is_collapsed() -> bool:
+	return _collapsed
+
+
+func toggle_collapsed() -> void:
+	set_collapsed(not _collapsed)
 
 
 func update_rows(rows: Array[DebugRow]) -> void:
@@ -47,8 +65,3 @@ func _add_row_nodes() -> void:
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(value)
 	_rows.add_child(row)
-
-
-func _on_close() -> void:
-	visible = false
-	closed.emit()

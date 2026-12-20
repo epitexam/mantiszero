@@ -361,6 +361,18 @@ func _test_debug() -> void:
 	_check("N08 : navigation en rangées",
 		debug_node._overlay._focus_controller != null
 		and debug_node._overlay._focus_controller.row_count() > 0)
+	var overlay: Control = debug_node._overlay
+	_check("N08 : une zone de scroll par colonne",
+		overlay.get_node_or_null("FullView/Columns/LeftScroll") is ScrollContainer
+		and overlay.get_node_or_null("FullView/Columns/CenterScroll") is ScrollContainer
+		and overlay.get_node_or_null("FullView/Columns/RightScroll") is ScrollContainer)
+	var section: DebugSection = overlay._sections[0]
+	section.set_collapsed(true)
+	_check("N08 : section pliable",
+		section.is_collapsed() and not section.get_node("%Body").visible)
+	section.set_collapsed(false)
+	_check("N08 : section dépliable",
+		not section.is_collapsed() and section.get_node("%Body").visible)
 	var was_available: bool = debug_node._available
 	debug_node._available = false
 	_check("Debug inerte quand indisponible", not debug_node.is_layer_enabled(&"boxes"))
