@@ -453,14 +453,18 @@ func _test_button_states() -> void:
 	await _wait(2)
 
 
+func _content(screen: MenuScreen) -> Node:
+	return (screen.get_node("Frame") as MenuFrame).content()
+
+
 func _test_scroll_follow() -> void:
 	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
 	var screen := scene.instantiate() as MenuScreen
 	root.add_child(screen)
 	await _wait(2)
-	var scroll := screen.get_node("%Scroll") as ScrollContainer
+	var scroll := _content(screen).get_node("Scroll") as ScrollContainer
 	_check("ScrollContainer suit le focus", scroll.follow_focus)
-	var target := screen.get_node("%MenuControlsButton") as Button
+	var target := _content(screen).get_node("Scroll/BodyMargin/Body/NavRows/MenuControlsButton") as Button
 	target.grab_focus()
 	await _wait(2)
 	_check("le panneau défile vers le bas", scroll.scroll_vertical > 0)
@@ -473,7 +477,7 @@ func _test_level_select() -> void:
 	var screen := scene.instantiate() as MenuScreen
 	root.add_child(screen)
 	await _wait(2)
-	var list := screen.get_node("Frame").call("content").get_node("BodyMargin/BodyGrid/ListScroll/SectorList") as VBoxContainer
+	var list := _content(screen).get_node("BodyMargin/BodyGrid/ListScroll/SectorList") as VBoxContainer
 	_check("N05 : deux secteurs réels", list.get_child_count() == 2)
 	if list.get_child_count() < 2:
 		screen.queue_free()
@@ -485,7 +489,7 @@ func _test_level_select() -> void:
 	second.grab_focus()
 	await _wait(2)
 	_check("N05 : focus met à jour le détail",
-		(screen.get_node("Frame").call("content").get_node("BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label).text == "LOWER TURBINE")
+		(_content(screen).get_node("BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label).text == "LOWER TURBINE")
 	_check("N05 : une seule carte active", not first.is_active() and second.is_active())
 	_check("N05 : flèche visible seulement sur l'active",
 		not (first.get_node("%Arrow") as TextureRect).visible
@@ -501,7 +505,7 @@ func _test_focus_rows() -> void:
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
 	_check("N03 : 12 rangées focusables", controller.row_count() == 12)
-	var meter := screen.get_node("%MasterMeter") as BrutalMeter
+	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
 	_check("N03 : boutons internes non focusables",
 		(meter.get_node("%Minus") as Button).focus_mode == Control.FOCUS_NONE)
 	var before: int = meter.value
@@ -510,7 +514,7 @@ func _test_focus_rows() -> void:
 	controller.focus_row(1)
 	await _wait(1)
 	_check("N03 : rangée 2 focusée",
-		root.gui_get_focus_owner() == screen.get_node("%MusicMeter"))
+		root.gui_get_focus_owner() == _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MusicRow/MusicMeter"))
 	screen.queue_free()
 	await _wait(2)
 
@@ -562,7 +566,7 @@ func _test_controller_navigation() -> void:
 	await _wait(2)
 	var second := root.gui_get_focus_owner()
 	_check("manette ui_down change de rangée", second != null and second != first)
-	var meter := screen.get_node("%MasterMeter") as BrutalMeter
+	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
 	meter.grab_focus()
 	await _wait(1)
 	var value_before := meter.value
