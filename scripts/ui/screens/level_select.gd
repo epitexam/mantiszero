@@ -56,7 +56,7 @@ func _build_list() -> void:
 		_list.add_child(card)
 		card.index_text = "%02d" % (index + 1)
 		card.title_text = data.display_name
-		card.meta_text = "%s // %d ROOMS" % [data.sector_code, data.rooms.size()]
+		card.meta_text = tr("%s // %d ROOMS") % [data.sector_code, data.rooms.size()]
 		card.pressed.connect(_select.bind(level_id, data, card))
 		card.focus_entered.connect(_select.bind(level_id, data, card))
 		if first_card == null:

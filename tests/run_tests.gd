@@ -35,6 +35,7 @@ func _run() -> void:
 	await _test_boot_screen_routing()
 	await _test_menu_input()
 	await _test_binding_swap()
+	await _test_localization()
 	await _test_button_states()
 	await _test_scroll_follow()
 	await _test_level_select()
@@ -528,6 +529,15 @@ func _test_binding_swap() -> void:
 	_check("ancienne touche transférée à jump", jump_has_old_attack)
 	InputMap.load_from_project_settings()
 	MenuInput.ensure_defaults()
+
+
+func _test_localization() -> void:
+	var previous := TranslationServer.get_locale()
+	TranslationServer.set_locale("fr")
+	_check("traduction FR disponible", tr("CONTINUE") == "CONTINUER")
+	TranslationServer.set_locale("en")
+	_check("traduction EN disponible", tr("CONTINUE") == "CONTINUE")
+	TranslationServer.set_locale(previous)
 
 
 func _contrast(a: Color, b: Color) -> float:

@@ -21,8 +21,8 @@ func _ready() -> void:
 	_restart.pressed.connect(_on_restart)
 	_settings.pressed.connect(_on_settings)
 	_main_menu.pressed.connect(_on_main_menu)
-	_sector.text = "SECTOR %s" % GameState.level_id.to_upper().replace("_", " ")
-	_room.text = "ROOM %d,%d" % [GameState.room_cell.x, GameState.room_cell.y]
+	_sector.text = tr("SECTOR %s") % GameState.level_id.to_upper().replace("_", " ")
+	_room.text = tr("ROOM %d,%d") % [GameState.room_cell.x, GameState.room_cell.y]
 	register_rows([
 		MenuRow.for_button(_resume),
 		MenuRow.for_button(_restart),

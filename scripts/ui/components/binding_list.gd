@@ -59,7 +59,7 @@ func reset_bindings() -> void:
 	_dirty = false
 	dirty_changed.emit(false)
 	refresh()
-	status_changed.emit("DEFAULTS RESTORED")
+	status_changed.emit(tr("DEFAULTS RESTORED"))
 
 
 func refresh() -> void:
@@ -120,7 +120,7 @@ func _on_binding_pressed(button: Button) -> void:
 	_capture_action = button.get_meta(&"action")
 	_capture_slot = int(button.get_meta(&"slot"))
 	button.text = "LISTENING…"
-	status_changed.emit("PRESS A KEY OR BUTTON (ESC TO CANCEL)")
+	status_changed.emit(tr("PRESS A KEY OR BUTTON (ESC TO CANCEL)"))
 	set_process_input(true)
 
 
@@ -141,29 +141,29 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if event.is_action_pressed(&"ui_cancel"):
-		_stop_capture("CANCELLED")
+		_stop_capture(tr("CANCELLED"))
 		return
 	_apply_capture(event)
 
 
 func _apply_capture(event: InputEvent) -> void:
 	if InputBindingRegistry.is_reserved(event):
-		_stop_capture("RESERVED KEY")
+		_stop_capture(tr("RESERVED KEY"))
 		UIAudio.play_error_buzz()
 		return
 	var result := InputBindingRegistry.rebind_with_swap(_capture_action, _capture_slot, event)
 	if not bool(result[&"ok"]):
 		var blocked: StringName = result[&"swapped"]
-		_stop_capture("CONFLICT: %s" % InputBindingRegistry.action_label(blocked))
+		_stop_capture(tr("CONFLICT: %s") % InputBindingRegistry.action_label(blocked))
 		UIAudio.play_error_buzz()
 		return
 	var swapped: StringName = result[&"swapped"]
 	MenuInput.ensure_defaults()
 	_dirty = true
 	dirty_changed.emit(true)
-	var status := "BINDING UPDATED"
+	var status := tr("BINDING UPDATED")
 	if swapped != &"":
-		status = "SWAPPED WITH %s" % InputBindingRegistry.action_label(swapped)
+		status = tr("SWAPPED WITH %s") % InputBindingRegistry.action_label(swapped)
 	_stop_capture(status)
 	UIAudio.play_confirm_clack()
 

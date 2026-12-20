@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/toggle_row.tscn" id="7_toggle"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_button.tscn" id="8_button"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="9_footer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/option_cycler.tscn" id="10_cycler"]
 
 [node name="SettingsMenu" type="Control"]
 layout_mode = 3
@@ -206,6 +207,20 @@ max_value = 4
 value = 3
 percent_format = false
 focus_mode = 2
+
+[node name="LanguageRow" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "Language"
+
+[node name="Language" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow" instance=ExtResource("10_cycler")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="GameRule" type="Panel" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)

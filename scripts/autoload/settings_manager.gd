@@ -26,6 +26,7 @@ var ui_scale := 1.0
 var camera_impact := 3
 var reduced_motion := false
 var show_fps := false
+var language := "en"
 
 var _config := ConfigFile.new()
 var _needs_save := false
@@ -62,6 +63,9 @@ func load_settings(path := SETTINGS_PATH) -> void:
 	camera_impact = clampi(int(_config.get_value("game", "camera_impact", 3)), 0, 4)
 	reduced_motion = bool(_config.get_value("accessibility", "reduced_motion", false))
 	show_fps = bool(_config.get_value("accessibility", "show_fps", false))
+	language = str(_config.get_value("game", "language", "en"))
+	if language not in ["en", "fr"]:
+		language = "en"
 
 	# Migration de l'ancien schéma [display] vers [video].
 	if not _config.has_section_key("video", "window_mode"):
@@ -96,6 +100,7 @@ func _store_all() -> void:
 	_config.set_value("video", "fps_limit", fps_limit)
 	_config.set_value("video", "ui_scale", ui_scale)
 	_config.set_value("game", "camera_impact", camera_impact)
+	_config.set_value("game", "language", language)
 	_config.set_value("accessibility", "reduced_motion", reduced_motion)
 	_config.set_value("accessibility", "show_fps", show_fps)
 
@@ -113,6 +118,7 @@ func reset_to_defaults() -> void:
 	camera_impact = 3
 	reduced_motion = false
 	show_fps = false
+	language = "en"
 	_apply_all()
 	settings_changed.emit(&"all")
 
@@ -166,6 +172,12 @@ func set_camera_impact(value: int) -> void:
 	settings_changed.emit(&"game")
 
 
+func set_language(code: String) -> void:
+	language = code if code in ["en", "fr"] else "en"
+	TranslationServer.set_locale(language)
+	settings_changed.emit(&"game")
+
+
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
 	settings_changed.emit(&"accessibility")
@@ -179,6 +191,7 @@ func set_show_fps(enabled: bool) -> void:
 # --- Application ---
 
 func _apply_all() -> void:
+	TranslationServer.set_locale(language)
 	_apply_audio()
 	_apply_video()
 

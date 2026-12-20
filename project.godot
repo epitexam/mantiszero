@@ -443,6 +443,10 @@ debug_toggle={
 
 joypads/ignore_joypad_on_unfocused_application=true
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://localization/ui.en.translation", "res://localization/ui.fr.translation")
+
 [layer_names]
 
 2d_physics/layer_1="world"

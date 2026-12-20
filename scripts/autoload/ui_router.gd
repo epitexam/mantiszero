@@ -227,7 +227,7 @@ func toggle_pause() -> void:
 
 func continue_game() -> void:
 	if not GameState.load_from():
-		toast("NO SAVE DATA")
+		toast(tr("NO SAVE DATA"))
 		return
 	deploy(GameState.level_id, GameState.room_cell)
 
@@ -349,7 +349,7 @@ func _on_load_completed(scene: PackedScene) -> void:
 	_free_loading()
 	_set_menu_blocked(false)
 	if scene == null:
-		toast("LOAD FAILED")
+		toast(tr("LOAD FAILED"))
 		return
 	clear_stack()
 	get_tree().change_scene_to_packed(scene)
@@ -423,10 +423,10 @@ func _on_screen_action(action: StringName, payload: Variant) -> void:
 			return_to_title()
 		MenuActions.SETTINGS_APPLY:
 			SettingsManager.save_settings()
-			toast("SETTINGS SAVED")
+			toast(tr("SETTINGS SAVED"))
 		MenuActions.SETTINGS_RESET:
 			SettingsManager.reset_to_defaults()
-			toast("SETTINGS RESET")
+			toast(tr("SETTINGS RESET"))
 		_:
 			push_warning("UIRouter : action inconnue %s" % action)
 

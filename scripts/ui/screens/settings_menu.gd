@@ -9,6 +9,7 @@ extends MenuScreen
 @onready var _music: BrutalMeter = %MusicMeter
 @onready var _sfx: BrutalMeter = %SfxMeter
 @onready var _camera: BrutalMeter = %CameraMeter
+@onready var _language: OptionCycler = %Language
 @onready var _fullscreen: ToggleRow = %Fullscreen
 @onready var _vsync: ToggleRow = %VSync
 @onready var _show_fps: ToggleRow = %ShowFps
@@ -27,6 +28,8 @@ func _ready() -> void:
 	_music.value_changed.connect(_on_music_changed)
 	_sfx.value_changed.connect(_on_sfx_changed)
 	_camera.value_changed.connect(SettingsManager.set_camera_impact)
+	_language.options = PackedStringArray(["ENGLISH", "FRANÇAIS"])
+	_language.option_changed.connect(_on_language_changed)
 	_fullscreen.toggled.connect(_on_fullscreen_toggled)
 	_vsync.toggled.connect(SettingsManager.set_vsync)
 	_show_fps.toggled.connect(SettingsManager.set_show_fps)
@@ -63,6 +66,7 @@ func _refresh() -> void:
 	_music.set_value(roundi(SettingsManager.music_volume * 10.0), false)
 	_sfx.set_value(roundi(SettingsManager.sfx_volume * 10.0), false)
 	_camera.set_value(SettingsManager.camera_impact, false)
+	_language.select(1 if SettingsManager.language == "fr" else 0, false)
 	_fullscreen.set_on(SettingsManager.window_mode == SettingsManager.WINDOW_MODE_FULLSCREEN, false)
 	_vsync.set_on(SettingsManager.vsync, false)
 	_show_fps.set_on(SettingsManager.show_fps, false)
@@ -87,6 +91,10 @@ func _on_sfx_changed(value: int) -> void:
 func _on_fullscreen_toggled(on: bool) -> void:
 	SettingsManager.set_window_mode(
 		SettingsManager.WINDOW_MODE_FULLSCREEN if on else SettingsManager.WINDOW_MODE_WINDOWED)
+
+
+func _on_language_changed(index: int) -> void:
+	SettingsManager.set_language("fr" if index == 1 else "en")
 
 
 func _on_back() -> void:
