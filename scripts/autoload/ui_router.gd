@@ -299,10 +299,12 @@ func confirm(title: String, message: String, on_confirm: Callable,
 		_confirm.cancelled.connect(_on_confirm_cancelled)
 	_confirm_callback = on_confirm
 	_cancel_callback = on_cancel
+	_set_menu_blocked(true)
 	_confirm.open(title, message)
 
 
 func _on_confirm_accepted() -> void:
+	_set_menu_blocked(false)
 	if _confirm_callback.is_valid():
 		_confirm_callback.call()
 	_confirm_callback = Callable()
@@ -310,6 +312,7 @@ func _on_confirm_accepted() -> void:
 
 
 func _on_confirm_cancelled() -> void:
+	_set_menu_blocked(false)
 	if _cancel_callback.is_valid():
 		_cancel_callback.call()
 	_confirm_callback = Callable()
@@ -338,11 +341,13 @@ func show_loading(path: String, title := "LOADING") -> void:
 	_modal_layer.add_child(_loading)
 	_loading.load_completed.connect(_on_load_completed)
 	_loading.load_failed.connect(_on_load_failed)
+	_set_menu_blocked(true)
 	_loading.start(path, title)
 
 
 func _on_load_completed(scene: PackedScene) -> void:
 	_free_loading()
+	_set_menu_blocked(false)
 	if scene == null:
 		toast("LOAD FAILED")
 		return
@@ -352,6 +357,7 @@ func _on_load_completed(scene: PackedScene) -> void:
 
 func _on_load_failed(message: String) -> void:
 	_free_loading()
+	_set_menu_blocked(false)
 	toast(message)
 
 
@@ -361,6 +367,20 @@ func _free_loading() -> void:
 		return
 	_detach(_loading)
 	_loading = null
+
+
+## Vrai tant qu'une modale ou un chargement bloque les menus sous-jacents.
+func is_blocking() -> bool:
+	var loading_open := _loading != null and is_instance_valid(_loading) and _loading.visible
+	var confirm_open := _confirm != null and is_instance_valid(_confirm) and _confirm.visible
+	return loading_open or confirm_open
+
+
+func _set_menu_blocked(blocked: bool) -> void:
+	if _menu_layer == null:
+		return
+	_menu_layer.process_mode = (
+		Node.PROCESS_MODE_DISABLED if blocked else Node.PROCESS_MODE_ALWAYS)
 
 
 # --- Dispatch des actions d'écran ---

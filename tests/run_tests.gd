@@ -285,6 +285,18 @@ func _test_ui_services() -> void:
 	await _wait(2)
 	_check("UIRouter reprend le jeu", not paused and router._stack.is_empty())
 
+	# Modale : bloque la couche menu tant qu'elle est ouverte.
+	router.confirm("TEST", "TEST", Callable())
+	await _wait(2)
+	_check("modale bloque la couche menu",
+		router.is_blocking()
+		and router._menu_layer.process_mode == Node.PROCESS_MODE_DISABLED)
+	(router._confirm.get_node("%Cancel") as Button).pressed.emit()
+	await _wait(2)
+	_check("fermeture modale débloque la couche menu",
+		not router.is_blocking()
+		and router._menu_layer.process_mode == Node.PROCESS_MODE_ALWAYS)
+
 	# Theme : variations canoniques présentes.
 	var theme := load("res://theme/mantiszero_theme.tres") as Theme
 	_check("Theme chargé", theme != null)

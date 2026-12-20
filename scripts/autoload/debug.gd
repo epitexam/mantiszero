@@ -110,6 +110,8 @@ func _ensure_overlay() -> Control:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _available or not (event is InputEventKey):
 		return
+	if UIRouter.is_blocking():
+		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo:
 		return
