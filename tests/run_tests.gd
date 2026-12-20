@@ -34,6 +34,7 @@ func _run() -> void:
 	await _test_menu_screens()
 	await _test_boot_screen_routing()
 	await _test_menu_input()
+	await _test_button_states()
 	_print_summary()
 
 
@@ -385,6 +386,22 @@ func _test_menu_input() -> void:
 	joy_a.button_index = JOY_BUTTON_A
 	_check("conflit gameplay/UI ignoré",
 		InputBindingRegistry.find_conflict(joy_a, &"jump") == &"")
+
+
+func _test_button_states() -> void:
+	var scene := load("res://scenes/ui/components/menu_button.tscn") as PackedScene
+	var button := scene.instantiate() as MenuRowButton
+	root.add_child(button)
+	await _wait(1)
+	var label := button.get_node("%Label") as Label
+	button.primary = true
+	_check("bouton primaire -> libellé inversé",
+		label.theme_type_variation == &"LabelLGInverted")
+	button.primary = false
+	_check("bouton secondaire -> libellé clair",
+		label.theme_type_variation == &"LabelLG")
+	button.queue_free()
+	await _wait(2)
 
 
 func _contrast(a: Color, b: Color) -> float:

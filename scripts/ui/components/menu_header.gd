@@ -1,5 +1,5 @@
 class_name MenuHeader
-extends HBoxContainer
+extends VBoxContainer
 
 signal back_pressed
 

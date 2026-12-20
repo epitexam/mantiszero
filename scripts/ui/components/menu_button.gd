@@ -3,7 +3,9 @@ extends Button
 
 # Bouton de menu à trois cellules : index, libellé, raccourci.
 # Nommé MenuRowButton car MenuButton est une classe native Godot (bouton popup).
-# La variation de Theme gère les états (normal / hover / focus / pressed / disabled).
+# La variation de Theme gère les états (normal / hover / focus / pressed /
+# disabled) ; les libellés enfants basculent en variantes inversées quand le
+# fond devient clair, sinon on obtient du blanc sur blanc.
 
 @export var index_text := "01":
 	set(value):
@@ -28,10 +30,13 @@ extends Button
 		primary = value
 		if is_node_ready():
 			_apply_variation()
+			_refresh_tone()
 
 @onready var _index: Label = %Index
 @onready var _label: Label = %Label
 @onready var _shortcut: Label = %Shortcut
+
+var _hovered := false
 
 
 func _ready() -> void:
@@ -39,7 +44,33 @@ func _ready() -> void:
 	_label.text = label_text
 	_shortcut.text = shortcut_text
 	_apply_variation()
+	focus_entered.connect(_refresh_tone)
+	focus_exited.connect(_refresh_tone)
+	mouse_entered.connect(_on_mouse_entered)
+	mouse_exited.connect(_on_mouse_exited)
+	button_down.connect(_refresh_tone)
+	button_up.connect(_refresh_tone)
+	_refresh_tone()
 
 
 func _apply_variation() -> void:
 	theme_type_variation = &"MenuButtonPrimary" if primary else &"MenuButtonSecondary"
+
+
+func _on_mouse_entered() -> void:
+	_hovered = true
+	_refresh_tone()
+
+
+func _on_mouse_exited() -> void:
+	_hovered = false
+	_refresh_tone()
+
+
+func _refresh_tone() -> void:
+	if not is_node_ready():
+		return
+	var active := not disabled and (primary or has_focus() or _hovered or button_pressed)
+	_index.theme_type_variation = &"MonoTelemetryInverted" if active else &"MonoTelemetry"
+	_label.theme_type_variation = &"LabelLGInverted" if active else &"LabelLG"
+	_shortcut.theme_type_variation = &"MonoTelemetryInverted" if active else &"MonoTelemetry"

@@ -1,5 +1,5 @@
 class_name MenuFooter
-extends HBoxContainer
+extends VBoxContainer
 
 @export var left_hint := "[↑↓] NAVIGATE · [ENTER] VALIDATE"
 @export var right_hint := "[ESC] BACK"
