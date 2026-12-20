@@ -35,6 +35,14 @@ func _initialize() -> void:
 			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
 	_button(theme, &"MenuButtonIcon", grotesk, UiTokens.FONT_LABEL_SM,
 			UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE, UiTokens.ON_SURFACE)
+	# Rangées de menu : filet bas unique (les maquettes utilisent divide-y,
+	# pas un encadrement par bouton → pas de double bordure entre deux items).
+	var primary_normal := _style(UiTokens.PRIMARY, UiTokens.OUTLINE_VARIANT, 0, 16, 12)
+	primary_normal.border_width_bottom = 1
+	theme.set_stylebox(&"normal", &"MenuButtonPrimary", primary_normal)
+	var secondary_normal := _style(UiTokens.SURFACE_CONTAINER, UiTokens.OUTLINE_VARIANT, 0, 16, 12)
+	secondary_normal.border_width_bottom = 1
+	theme.set_stylebox(&"normal", &"MenuButtonSecondary", secondary_normal)
 	_button(theme, &"ToggleCell", mono, UiTokens.FONT_LABEL_SM,
 			UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE, UiTokens.ON_SURFACE_VARIANT)
 	_button(theme, &"ToggleCellActive", mono, UiTokens.FONT_LABEL_SM,
@@ -61,9 +69,11 @@ func _initialize() -> void:
 			_style(UiTokens.PRIMARY, UiTokens.ON_SURFACE, 1, 0, 0))
 
 	# --- Panneaux ---
+	var panel_bg := UiTokens.SURFACE
+	panel_bg.a = 0.95
 	theme.set_type_variation(&"MenuPanel", &"PanelContainer")
 	theme.set_stylebox(&"panel", &"MenuPanel",
-			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
+			_style(panel_bg, UiTokens.OUTLINE, 1, 0, 0))
 	theme.set_stylebox(&"panel", &"PanelContainer",
 			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
 	theme.set_type_variation(&"DebugPanel", &"PanelContainer")
