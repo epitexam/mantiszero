@@ -32,6 +32,7 @@ func _run() -> void:
 	await _test_debug()
 	await _test_endgame_screens()
 	await _test_menu_screens()
+	await _test_boot_screen_routing()
 	_print_summary()
 
 
@@ -347,6 +348,24 @@ func _test_menu_screens() -> void:
 			focused != null and screen.is_ancestor_of(focused))
 		screen.queue_free()
 		await _wait(2)
+
+
+func _test_boot_screen_routing() -> void:
+	var router: Node = root.get_node("UIRouter")
+	var scene := load("res://scenes/ui/screens/title_screen.tscn") as PackedScene
+	var title := scene.instantiate() as MenuScreen
+	root.add_child(title)
+	current_scene = title
+	router._sync_boot_screen()
+	await _wait(2)
+	var start := title.get_node("%Start") as Button
+	start.pressed.emit()
+	await _wait(2)
+	_check("PRESS START route vers N01", router._has_screen(&"N01"))
+	router.clear_stack()
+	current_scene = null
+	title.queue_free()
+	await _wait(2)
 
 
 func _contrast(a: Color, b: Color) -> float:

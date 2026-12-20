@@ -35,6 +35,7 @@ const SCREEN_PATHS := {
 var _menu_layer: CanvasLayer
 var _modal_layer: CanvasLayer
 var _stack: Array[MenuScreen] = []
+var _boot_screen: MenuScreen
 var _confirm: ConfirmModal
 var _toast: ToastBanner
 var _loading: LoadingScreen
@@ -55,6 +56,10 @@ func _ready() -> void:
 	EventBus.controller_disconnected.connect(_on_controller_disconnected)
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.mission_completed.connect(_on_mission_completed)
+	# La scène de démarrage (N00) n'est pas poussée par le router : on connecte
+	# son action_requested pour que ses boutons puissent naviguer.
+	get_tree().tree_changed.connect(_sync_boot_screen)
+	_sync_boot_screen.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -73,6 +78,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # --- Pile de navigation ---
+
+# Connecte l'écran racine (scène principale N00) quand il apparaît, et le
+# reconnecte après un changement de scène. Les écrans empilés sont connectés
+# par push_screen().
+func _sync_boot_screen() -> void:
+	if not is_inside_tree():
+		return
+	if _boot_screen != null and not is_instance_valid(_boot_screen):
+		_boot_screen = null
+	var current := get_tree().current_scene
+	if current == null or not is_instance_valid(current) or current == _boot_screen:
+		return
+	if not (current is MenuScreen):
+		return
+	_boot_screen = current as MenuScreen
+	if not _boot_screen.action_requested.is_connected(_on_screen_action):
+		_boot_screen.action_requested.connect(_on_screen_action)
+
 
 func push_screen(id: StringName,
 		context: Dictionary[StringName, Variant] = {}) -> MenuScreen:
