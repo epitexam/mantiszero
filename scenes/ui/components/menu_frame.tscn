@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/components/menu_frame.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/components/menu_scrim.gd" id="2_scrim"]
 
 [node name="MenuFrame" type="Control"]
 layout_mode = 3
@@ -33,6 +34,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+script = ExtResource("2_scrim")
+vertical = true
+start_alpha = 0.65
+middle_alpha = 0.45
+end_alpha = 0.92
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1

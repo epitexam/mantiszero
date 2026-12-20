@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="9_footer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/option_cycler.tscn" id="10_cycler"]
 
+[ext_resource type="Script" path="res://scripts/ui/components/menu_scrim.gd" id="20_scrim"]
+
 [node name="SettingsMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -33,6 +35,7 @@ expand_mode = 1
 stretch_mode = 7
 
 [node name="Scrim" type="ColorRect" parent="."]
+script = ExtResource("20_scrim")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

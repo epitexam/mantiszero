@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="5_footer"]
 [ext_resource type="Script" path="res://scripts/ui/components/responsive_grid.gd" id="6_responsive"]
 
+[ext_resource type="Script" path="res://scripts/ui/components/menu_scrim.gd" id="20_scrim"]
+
 [node name="LevelSelect" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -29,6 +31,7 @@ expand_mode = 1
 stretch_mode = 7
 
 [node name="Scrim" type="ColorRect" parent="."]
+script = ExtResource("20_scrim")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
