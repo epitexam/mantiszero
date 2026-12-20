@@ -1,16 +1,18 @@
 extends MenuScreen
 
 # N09 - Mission échouée. Verrou anti-clic de 300 ms à l'ouverture.
+# Contenu sous MenuFrame : résolution via _frame.content().
 
 const LOCK_MS := 300
 
-@onready var _header: MenuHeader = %Header
-@onready var _reason: Label = %Reason
-@onready var _time: Label = %TimeValue
-@onready var _kills: Label = %KillsValue
-@onready var _damage: Label = %DamageValue
-@onready var _retry: MenuRowButton = %Retry
-@onready var _main_menu: MenuRowButton = %MainMenu
+@onready var _frame: MenuFrame = $Frame
+@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
+@onready var _reason: Label = _frame.content().get_node("ReasonMargin/Reason") as Label
+@onready var _time: Label = _frame.content().get_node("TelemetryMargin/Telemetry/TimeCell/TimeValue") as Label
+@onready var _kills: Label = _frame.content().get_node("TelemetryMargin/Telemetry/KillsCell/KillsValue") as Label
+@onready var _damage: Label = _frame.content().get_node("TelemetryMargin/Telemetry/DamageCell/DamageValue") as Label
+@onready var _retry: MenuRowButton = _frame.content().get_node("Items/Retry") as MenuRowButton
+@onready var _main_menu: MenuRowButton = _frame.content().get_node("Items/MainMenu") as MenuRowButton
 
 var _unlock_at := 0
 
