@@ -29,7 +29,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(576, 480)
+panel_min_size = Vector2(688, 650)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 layout_mode = 2
@@ -61,7 +61,7 @@ index = "01"
 
 [node name="AudioRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="MasterRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
 layout_mode = 2
@@ -121,7 +121,7 @@ index = "02"
 
 [node name="DisplayRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="Fullscreen" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
 layout_mode = 2
@@ -149,7 +149,7 @@ index = "03"
 
 [node name="GameRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="CameraRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
 layout_mode = 2
@@ -181,6 +181,11 @@ text = "Language"
 
 [node name="Language" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow" instance=ExtResource("10_cycler")]
 layout_mode = 2
+
+[node name="ShowDamage" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+layout_mode = 2
+label_text = "Damage numbers"
+description = "Show damage dealt above enemies."
 
 [node name="GameRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)

@@ -15,9 +15,9 @@ theme_type_variation = &"Rule"
 [node name="RowMargin" type="MarginContainer" parent="."]
 layout_mode = 2
 theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 8
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_bottom = 14
 
 [node name="Row" type="HBoxContainer" parent="RowMargin"]
 layout_mode = 2
@@ -28,6 +28,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
+autowrap_mode = 2
 text = "[↑↓] NAVIGATE · [ENTER] VALIDATE"
 
 [node name="Right" type="Label" parent="RowMargin/Row"]

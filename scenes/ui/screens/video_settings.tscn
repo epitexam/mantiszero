@@ -28,7 +28,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(576, 460)
+panel_min_size = Vector2(704, 664)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 layout_mode = 2
@@ -51,7 +51,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="OutputHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
 layout_mode = 2
@@ -60,11 +60,11 @@ index = "01"
 
 [node name="OutputRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="ResolutionRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows/ResolutionRow"]
 layout_mode = 2
@@ -77,7 +77,7 @@ layout_mode = 2
 
 [node name="DisplayModeRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows/DisplayModeRow"]
 layout_mode = 2
@@ -90,7 +90,7 @@ layout_mode = 2
 
 [node name="FpsRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows/FpsRow"]
 layout_mode = 2
@@ -115,11 +115,11 @@ index = "02"
 
 [node name="QualityRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="UiScaleRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/QualityRows"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/QualityRows/UiScaleRow"]
 layout_mode = 2

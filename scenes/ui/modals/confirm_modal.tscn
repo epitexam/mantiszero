@@ -33,7 +33,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(512, 0)
+custom_minimum_size = Vector2(576, 0)
 layout_mode = 2
 theme_type_variation = &"MenuPanel"
 
@@ -48,7 +48,7 @@ theme_override_constants/separation = 0
 [node name="HeaderLabel" type="Label" parent="Center/Panel/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"MonoTelemetry"
+theme_type_variation = &"BadgeNumeric"
 text = "CONFIRMATION"
 vertical_alignment = 1
 

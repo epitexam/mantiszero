@@ -26,6 +26,7 @@ var ui_scale := 1.0
 var camera_impact := 3
 var reduced_motion := false
 var show_fps := false
+var show_damage := true
 var language := "en"
 
 var _config := ConfigFile.new()
@@ -63,18 +64,19 @@ func load_settings(path := SETTINGS_PATH) -> void:
 	camera_impact = clampi(int(_config.get_value("game", "camera_impact", 3)), 0, 4)
 	reduced_motion = bool(_config.get_value("accessibility", "reduced_motion", false))
 	show_fps = bool(_config.get_value("accessibility", "show_fps", false))
+	show_damage = bool(_config.get_value("accessibility", "show_damage", true))
 	language = str(_config.get_value("game", "language", "en"))
 	if language not in ["en", "fr"]:
 		language = "en"
 
 	# Migration de l'ancien schéma [display] vers [video].
-	if not _config.has_section_key("video", "window_mode"):
+	if not _config.has_section_key("video", "window_mode") and _config.has_section_key("display", "fullscreen"):
 		var legacy_fullscreen: Variant = _config.get_value("display", "fullscreen", null)
 		if legacy_fullscreen is bool:
 			window_mode = (
 				WINDOW_MODE_FULLSCREEN if legacy_fullscreen
 				else WINDOW_MODE_WINDOWED)
-	if not _config.has_section_key("video", "vsync"):
+	if not _config.has_section_key("video", "vsync") and _config.has_section_key("display", "vsync"):
 		var legacy_vsync: Variant = _config.get_value("display", "vsync", null)
 		if legacy_vsync is bool:
 			vsync = legacy_vsync
@@ -103,6 +105,7 @@ func _store_all() -> void:
 	_config.set_value("game", "language", language)
 	_config.set_value("accessibility", "reduced_motion", reduced_motion)
 	_config.set_value("accessibility", "show_fps", show_fps)
+	_config.set_value("accessibility", "show_damage", show_damage)
 
 
 func reset_to_defaults() -> void:
@@ -118,6 +121,7 @@ func reset_to_defaults() -> void:
 	camera_impact = 3
 	reduced_motion = false
 	show_fps = false
+	show_damage = true
 	language = "en"
 	_apply_all()
 	settings_changed.emit(&"all")
@@ -180,6 +184,11 @@ func set_language(code: String) -> void:
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
+	settings_changed.emit(&"accessibility")
+
+
+func set_show_damage(enabled: bool) -> void:
+	show_damage = enabled
 	settings_changed.emit(&"accessibility")
 
 
@@ -250,6 +259,7 @@ func apply_input_overrides() -> void:
 
 
 func save_input_overrides() -> Error:
+	settings_changed.emit(&"input")
 	if _config.has_section("input"):
 		_config.erase_section("input")
 	for action in InputBindingRegistry.REMAPPABLE_ACTIONS:

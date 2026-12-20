@@ -23,7 +23,7 @@ extends Button
 	set(value):
 		shortcut_text = value
 		if is_node_ready():
-			_shortcut.text = value
+			_refresh_tone()
 
 @export var primary := false:
 	set(value):
@@ -32,6 +32,7 @@ extends Button
 			_apply_variation()
 			_refresh_tone()
 
+@onready var _prompts := get_node("/root/InputPromptManager")
 @onready var _index: Label = %Index
 @onready var _label: Label = %Label
 @onready var _shortcut: Label = %Shortcut
@@ -42,7 +43,7 @@ var _hovered := false
 func _ready() -> void:
 	_index.text = index_text
 	_label.text = label_text
-	_shortcut.text = shortcut_text
+	_prompts.input_device_changed.connect(_refresh_tone.unbind(2))
 	_apply_variation()
 	focus_entered.connect(_refresh_tone)
 	focus_exited.connect(_refresh_tone)
@@ -70,6 +71,10 @@ func _on_mouse_exited() -> void:
 func _refresh_tone() -> void:
 	if not is_node_ready():
 		return
+	_shortcut.text = _prompts.menu_hint("[ENTER]") if has_focus() else ""
+	$Row/ShortcutRule.visible = has_focus()
+	$Row/ShortcutMargin.visible = has_focus()
+	_label.modulate.a = 0.62 if disabled else 1.0
 	var active := not disabled and (primary or has_focus() or _hovered or button_pressed)
 	_index.theme_type_variation = &"MonoTelemetryInverted" if active else &"MonoTelemetry"
 	_label.theme_type_variation = &"LabelLGInverted" if active else &"LabelLG"

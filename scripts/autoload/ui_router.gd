@@ -205,6 +205,7 @@ func _animate_enter(screen: Control) -> void:
 func open_pause() -> void:
 	if _has_screen(&"N02"):
 		return
+	Debug.release_pause()
 	get_tree().paused = true
 	if push_screen(&"N02") == null:
 		get_tree().paused = false
@@ -463,6 +464,7 @@ func _deploy_from_payload(payload: Variant) -> void:
 func _on_player_died() -> void:
 	if _has_screen(&"N09"):
 		return
+	Debug.release_pause()
 	get_tree().paused = true
 	push_screen(&"N09")
 
@@ -470,6 +472,7 @@ func _on_player_died() -> void:
 func _on_mission_completed(_stats: Dictionary[StringName, int]) -> void:
 	if _has_screen(&"N10"):
 		return
+	Debug.release_pause()
 	get_tree().paused = true
 	push_screen(&"N10")
 
@@ -477,6 +480,7 @@ func _on_mission_completed(_stats: Dictionary[StringName, int]) -> void:
 func _on_controller_disconnected() -> void:
 	var resume := func() -> void: get_tree().paused = false
 	if _stack.is_empty():
+		Debug.release_pause()
 		get_tree().paused = true
 		confirm("CONTROLLER DISCONNECTED",
 				"Reconnect the controller or continue with keyboard.",

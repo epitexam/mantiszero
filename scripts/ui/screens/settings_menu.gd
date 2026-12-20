@@ -15,6 +15,7 @@ extends MenuScreen
 @onready var _fullscreen: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/DisplayRows/Fullscreen") as ToggleRow
 @onready var _vsync: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/DisplayRows/VSync") as ToggleRow
 @onready var _show_fps: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/DisplayRows/ShowFps") as ToggleRow
+@onready var _show_damage: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/GameRows/ShowDamage") as ToggleRow
 @onready var _video_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/VideoButton") as MenuRowButton
 @onready var _controls_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/ControlsButton") as MenuRowButton
 @onready var _menu_controls_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/MenuControlsButton") as MenuRowButton
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_fullscreen.toggled.connect(_on_fullscreen_toggled)
 	_vsync.toggled.connect(SettingsManager.set_vsync)
 	_show_fps.toggled.connect(SettingsManager.set_show_fps)
+	_show_damage.toggled.connect(SettingsManager.set_show_damage)
 	_video_button.pressed.connect(_on_video_pressed)
 	_controls_button.pressed.connect(_on_controls_pressed)
 	_menu_controls_button.pressed.connect(_on_menu_controls_pressed)
@@ -49,6 +51,7 @@ func _ready() -> void:
 		MenuRow.for_composite(_show_fps),
 		MenuRow.for_composite(_camera),
 		MenuRow.for_composite(_language),
+		MenuRow.for_composite(_show_damage),
 		MenuRow.for_button(_video_button),
 		MenuRow.for_button(_controls_button),
 		MenuRow.for_button(_menu_controls_button),
@@ -72,6 +75,7 @@ func _refresh() -> void:
 	_fullscreen.set_on(SettingsManager.window_mode == SettingsManager.WINDOW_MODE_FULLSCREEN, false)
 	_vsync.set_on(SettingsManager.vsync, false)
 	_show_fps.set_on(SettingsManager.show_fps, false)
+	_show_damage.set_on(SettingsManager.show_damage, false)
 
 
 func _on_settings_changed(_section: StringName) -> void:

@@ -17,7 +17,7 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton:
 		_set_device(&"keyboard", "", &"keyboard")
 	elif event is InputEventMouseMotion:
@@ -53,5 +53,38 @@ func _set_device(device: StringName, name: String, brand: StringName) -> void:
 func _on_joy_connection_changed(_device: int, connected: bool) -> void:
 	if connected or current_device == &"keyboard":
 		return
-	current_device = &"keyboard"
+	_set_device(&"keyboard", "", &"keyboard")
 	EventBus.controller_disconnected.emit()
+
+
+func action_key(action: StringName) -> String:
+	var pad := current_device == &"gamepad"
+	for event in InputMap.action_get_events(action):
+		if not pad and (event is InputEventKey or event is InputEventMouseButton):
+			return InputBindingRegistry.event_label(event).to_upper()
+		if pad and event is InputEventJoypadMotion:
+			if event.axis == JOY_AXIS_LEFT_X:
+				return "LS"
+			return InputBindingRegistry.event_label(event)
+		if pad and event is InputEventJoypadButton:
+			var names := ["A", "B", "X", "Y", "BACK", "GUIDE", "START", "LS", "RS", "LB", "RB"]
+			match joy_brand:
+				&"playstation":
+					names = ["CROSS", "CIRCLE", "SQUARE", "TRIANGLE", "SHARE", "PS", "OPTIONS", "L3", "R3", "L1", "R1"]
+				&"nintendo":
+					names = ["B", "A", "Y", "X", "-", "HOME", "+", "LS", "RS", "L", "R"]
+			if event.button_index >= 0 and event.button_index < names.size():
+				return names[event.button_index]
+			return InputBindingRegistry.event_label(event)
+	return ""
+
+
+func menu_hint(source: String) -> String:
+	var localized := tr(source)
+	if current_device != &"gamepad":
+		return localized
+	var accept := "[" + action_key(&"ui_accept") + "]"
+	var cancel := "[" + action_key(&"ui_cancel") + "]"
+	return localized.replace("[ENTER]", accept).replace("[ENTRÉE]", accept) \
+			.replace("[ESC]", cancel).replace("[ÉCHAP]", cancel) \
+			.replace("[SPACE]", accept).replace("[ESPACE]", accept)

@@ -36,7 +36,7 @@ theme_override_constants/separation = 16
 
 [node name="Badge" type="Label" parent="TopBar/TopMargin/TopRow"]
 layout_mode = 2
-theme_type_variation = &"MonoTelemetry"
+theme_type_variation = &"BadgeNumeric"
 text = "N08 // DEBUG=1"
 vertical_alignment = 1
 

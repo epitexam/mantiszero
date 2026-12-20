@@ -26,7 +26,7 @@ func _ready() -> void:
 	_damage.text = str(GameState.get_stat(&"damage_taken"))
 	_kills.text = str(GameState.get_stat(&"kills"))
 	_dodges.text = str(GameState.get_stat(&"perfect_dodges"))
-	_next.text = "%s // UNLOCKED" % _next_sector_name()
+	_next.text = tr("%s // UNLOCKED") % tr(_next_sector_name())
 	_next_sector.pressed.connect(_on_next_sector)
 	_replay.pressed.connect(_on_replay)
 	_main_menu.pressed.connect(_on_main_menu)

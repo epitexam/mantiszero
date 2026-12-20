@@ -24,6 +24,7 @@ func _ready() -> void:
 	rows.append(MenuRow.for_button(_action_bar.secondary_button()))
 	rows.append(MenuRow.for_button(_action_bar.primary_button()))
 	register_rows(rows)
+	setup_scroll_follow(_frame.content().get_node("Scroll"))
 
 
 func _on_status(text: String) -> void:

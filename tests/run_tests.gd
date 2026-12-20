@@ -32,6 +32,7 @@ func _run() -> void:
 	await _test_debug()
 	await _test_endgame_screens()
 	await _test_menu_screens()
+	await _test_dialogue()
 	await _test_boot_screen_routing()
 	await _test_menu_input()
 	await _test_binding_swap()
@@ -99,7 +100,22 @@ func _setup_sandbox() -> Node:
 	_combat = root.get_node("Combat")
 	_director = root.get_node("TimeDirector")
 	var grunt: Node = sandbox.get_node("Grunt")
+	var display: Node = sandbox.get_node("HUD/CombatDisplay")
+	display._scan()
+	_check("HUD : adversaire unique", display.rival == grunt)
+	var second := load("res://scenes/enemies/grunt.tscn").instantiate() as Node
+	sandbox.add_child(second)
+	display._scan()
+	_check("HUD : panneau masqué en groupe", display.rival == null)
+	second.queue_free()
 	grunt.queue_free()
+	display._scan()
+	_check("HUD : panneau retiré en exploration", display.rival == null)
+	var prompts: Node = root.get_node("InputPromptManager")
+	prompts._set_device(&"gamepad", "Test", &"playstation")
+	_check("HUD : aide manette", "[CROSS]" in display._bindings)
+	prompts._set_device(&"keyboard", "", &"keyboard")
+	_check("HUD : retour clavier", "[CROSS]" not in display._bindings)
 	_dummy = load("res://scenes/enemies/dummy.tscn").instantiate()
 	sandbox.add_child(_dummy)
 	_dummy.global_position = Vector2(360, 656)
@@ -181,7 +197,29 @@ func _test_hitbox() -> void:
 	f2.hit_group = 0
 	data.hitbox_frames = [f1, f2]
 	_player.first_attack = data
+	var display: Node = _player.get_node("../HUD/CombatDisplay")
+	var before: int = display._hits
 	_check("même groupe = un seul hit (5)", await _attack_damage(_dummy) == 5)
+	_check("HUD : groupe compté une seule fois", display._hits == before + 1 and before > 0)
+	display._tick_feedback(2.0)
+	_check("HUD : expiration du combo", display._hits == 0 and display._numbers.is_empty())
+	var settings := root.get_node("SettingsManager")
+	var previous: bool = settings.show_damage
+	settings.set_show_damage(true)
+	var hit := HitResult.new(_dummy)
+	hit.attacker = _player
+	hit.hit_frame = f1
+	_combat.resolve(hit)
+	_check("HUD : dégâts réels", not display._numbers.is_empty() and display._numbers.back().amount == 5)
+	settings.set_show_damage(false)
+	_combat.resolve(hit)
+	_check("HUD : chiffres désactivés, combo actif", display._numbers.is_empty() and display._hits == 2)
+	settings.set_show_damage(previous)
+	var counter := HitResult.new(_player)
+	counter.damage_dealt = 1
+	display._on_hit(counter)
+	_check("HUD : impact reçu interrompt le combo", display._hits == 0 and display._impact_left > 0)
+	await _wait_until(func() -> bool: return is_equal_approx(Engine.time_scale, 1.0), 30)
 
 
 func _test_time_and_perfect_dodge() -> void:
@@ -255,6 +293,14 @@ func _test_level() -> void:
 	game_state.flags.clear()
 	var loaded: bool = game_state.load_from("user://test_save.json")
 	_check("save/load conserve les flags", loaded and had_flag and game_state.has_flag(saved_key))
+	var debug_node := root.get_node("Debug")
+	_check("F5 : fichier distinct", debug_node.QUICK_PATH != game_state.SAVE_PATH)
+	var bad_save := FileAccess.open("user://test_save.json", FileAccess.WRITE)
+	bad_save.store_string(JSON.stringify({"version": game_state.SAVE_VERSION,
+		"level_id": "level_01", "room_cell": [999, 999], "flags": {}}))
+	bad_save.close()
+	_check("F9 : salle invalide sans mutation",
+		not game_state.load_from("user://test_save.json", level.can_restore) and game_state.has_flag(saved_key))
 	DirAccess.remove_absolute("user://test_save.json")
 
 	# Changement de niveau
@@ -352,6 +398,18 @@ func _test_debug() -> void:
 	debug_node.toggle()
 	await _wait(2)
 	_check("Debug ouvre le panneau N08", debug_node.is_open())
+	debug_node.toggle_pause()
+	_check("F6 suspend la simulation", paused)
+	debug_node.toggle()
+	_check("F3 libère la pause debug", not paused)
+	debug_node.toggle()
+	debug_node.toggle_pause()
+	var router := root.get_node("UIRouter")
+	router.open_pause()
+	debug_node.toggle()
+	_check("La pause du menu survit à F3", paused)
+	router.close_pause()
+	debug_node.toggle()
 	debug_node.toggle()
 	await _wait(2)
 	_check("Debug ferme le panneau N08", not debug_node.is_open())
@@ -443,6 +501,9 @@ func _test_menu_screens() -> void:
 		var screen := scene.instantiate() as MenuScreen
 		root.add_child(screen)
 		await _wait(2)
+		var backdrop := screen.get_node("Frame/Backdrop") as TextureRect
+		_check("Fond illustré %s" % path.get_file(), backdrop.texture != null
+			and backdrop.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 		screen.focus_first()
 		await _wait(1)
 		var focused := screen.get_viewport().gui_get_focus_owner()
@@ -639,13 +700,19 @@ func _test_focus_rows() -> void:
 	root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 13 rangées focusables", controller.row_count() == 13)
+	_check("N03 : 14 rangées focusables", controller.row_count() == 14)
 	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
 	_check("N03 : boutons internes non focusables",
 		(meter.get_node("%Minus") as Button).focus_mode == Control.FOCUS_NONE)
+	var initial: float = root.get_node("SettingsManager").master_volume
+	meter.set_value(5, false)
 	var before: int = meter.value
 	meter.row_adjust(1)
 	_check("N03 : ←→ ajuste la valeur", meter.value == before + 1)
+	meter.set_value(10, false)
+	meter.row_adjust(1)
+	_check("N03 : volume plafonné", meter.value == 10)
+	root.get_node("SettingsManager").set_audio_volume(&"Master", initial)
 	controller.focus_row(1)
 	await _wait(1)
 	_check("N03 : rangée 2 focusée",
@@ -707,6 +774,8 @@ func _test_controller_navigation() -> void:
 	var second := root.gui_get_focus_owner()
 	_check("manette ui_down change de rangée", second != null and second != first)
 	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
+	var initial: float = root.get_node("SettingsManager").master_volume
+	meter.set_value(5, false)
 	meter.grab_focus()
 	await _wait(1)
 	var value_before := meter.value
@@ -717,6 +786,7 @@ func _test_controller_navigation() -> void:
 	await _wait(2)
 	_check("manette ui_right ajuste la rangée",
 		meter.value == value_before + 1 and root.gui_get_focus_owner() == meter)
+	root.get_node("SettingsManager").set_audio_volume(&"Master", initial)
 	screen.queue_free()
 	await _wait(2)
 
@@ -766,3 +836,22 @@ func _channel(value: float) -> float:
 	if value <= 0.03928:
 		return value / 12.92
 	return pow((value + 0.055) / 1.055, 2.4)
+
+func _test_dialogue() -> void:
+	var box := load("res://scenes/ui/modals/dialogue_box.tscn").instantiate() as Control
+	root.add_child(box)
+	var prompts := root.get_node("InputPromptManager")
+	var button := box.get_node("%Continue") as Button
+	var completed := [0]
+	box.finished.connect(func() -> void: completed[0] += 1)
+	box.open("MANTISZERO", PackedStringArray(["A", "B"]))
+	_check("Dialogue : première ligne", box.visible and box.get_node("%Line").text == "A" and button.has_focus())
+	prompts._set_device(&"gamepad", "Test", &"playstation")
+	_check("Dialogue : aide PlayStation", "[CROSS]" in button.text)
+	prompts._set_device(&"keyboard", "", &"keyboard")
+	button.pressed.emit()
+	_check("Dialogue : deuxième ligne", box.get_node("%Line").text == "B" and box.visible)
+	button.pressed.emit()
+	_check("Dialogue : une seule fin", completed[0] == 1 and not box.visible)
+	box.queue_free()
+	await _wait(1)

@@ -91,6 +91,11 @@ func _on_exit_requested(exit: RoomExit) -> void:
 
 # Change de niveau et/ou de salle avec fondu. arrival_side = côté d'arrivée
 # dans la salle cible (NONE = point de départ de la salle).
+func can_restore(level_id: String, cell: Vector2i) -> bool:
+	var level := _catalog_level(level_id)
+	return not _transitioning and level != null and level.rooms.has(cell) and ResourceLoader.exists(level.rooms[cell])
+
+
 func travel_to(level_id: String, cell: Vector2i,
 		arrival_side: RoomExit.Direction = RoomExit.Direction.NONE) -> void:
 	if _transitioning:

@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-# HUD du jeu : notifications de combat (perfect dodge...) et compteur FPS
+# Notifications de combat et compteur FPS
 # optionnel. Toujours visible, indépendant du panneau de debug N08.
 
 @onready var perfect_label: Label = $PerfectLabel
@@ -28,9 +28,9 @@ func _on_settings_changed(section: StringName) -> void:
 func _on_perfect_dodge(_result: HitResult) -> void:
 	if _tween and _tween.is_valid():
 		_tween.kill()
-	perfect_label.text = "PERFECT DODGE !"
+	perfect_label.text = tr("PERFECT DODGE !")
 	perfect_label.pivot_offset = perfect_label.size * 0.5
-	perfect_label.scale = Vector2(1.4, 1.4)
+	perfect_label.scale = Vector2.ONE if SettingsManager.reduced_motion else Vector2(1.4, 1.4)
 	perfect_label.modulate.a = 1.0
 	_tween = create_tween()
 	_tween.set_ignore_time_scale(true)

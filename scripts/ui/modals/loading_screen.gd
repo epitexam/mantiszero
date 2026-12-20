@@ -26,7 +26,7 @@ func _ready() -> void:
 		bar.theme_type_variation = &"MeterSegment"
 		_segments.add_child(bar)
 		_bars.append(bar)
-	_tip.text = tr("A perfect parry cancels knockback and refills one dash charge.")
+	_tip.text = tr("Dodge just before impact to slow down time.")
 	set_process(false)
 
 

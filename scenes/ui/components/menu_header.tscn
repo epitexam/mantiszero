@@ -9,14 +9,14 @@ script = ExtResource("1_script")
 
 [node name="RowMargin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
 
 [node name="Row" type="HBoxContainer" parent="RowMargin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
 
 [node name="Back" type="Button" parent="RowMargin/Row"]
 unique_name_in_owner = true
@@ -37,6 +37,7 @@ vertical_alignment = 1
 [node name="Badge" type="Label" parent="RowMargin/Row"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 4
 theme_type_variation = &"BadgeNumeric"
 text = "N01"
 horizontal_alignment = 1

@@ -24,7 +24,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(576, 0)
+panel_min_size = Vector2(640, 0)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 layout_mode = 2
@@ -162,7 +162,6 @@ layout_mode = 2
 index_text = "01"
 label_text = "NEXT SECTOR"
 shortcut_text = "[ENTER]"
-primary = true
 
 [node name="Replay" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 layout_mode = 2

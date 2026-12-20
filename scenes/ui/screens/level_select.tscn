@@ -25,7 +25,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(672, 480)
+panel_min_size = Vector2(800, 510)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 layout_mode = 2

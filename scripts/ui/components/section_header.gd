@@ -20,5 +20,6 @@ extends HBoxContainer
 
 
 func _ready() -> void:
+	_title.add_theme_color_override("font_color", UiTokens.PRIMARY)
 	_title.text = title
 	_index.text = index

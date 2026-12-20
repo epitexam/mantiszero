@@ -3,6 +3,8 @@ extends RefCounted
 
 # Résultat d'un hit, transmis au résolveur Combat puis aux réactions.
 
+var attacker: Combatant
+var damage_dealt := 0
 var defender: Combatant
 var hit_frame: HitboxFrame
 var direction := 1

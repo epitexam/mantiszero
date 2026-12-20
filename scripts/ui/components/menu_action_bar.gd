@@ -34,6 +34,8 @@ func _ready() -> void:
 	_secondary.text = secondary_text
 	_primary.text = primary_text
 	_primary.disabled = primary_disabled
+	_secondary.focus_entered.connect(_secondary_focus.bind(true))
+	_secondary.focus_exited.connect(_secondary_focus.bind(false))
 	_secondary.pressed.connect(func() -> void: secondary_pressed.emit())
 	_primary.pressed.connect(func() -> void: primary_pressed.emit())
 
@@ -44,3 +46,7 @@ func secondary_button() -> Button:
 
 func primary_button() -> Button:
 	return _primary
+
+
+func _secondary_focus(active: bool) -> void:
+	_primary.theme_type_variation = &"MenuButtonSecondary" if active else &"MenuButtonPrimary"

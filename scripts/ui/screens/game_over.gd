@@ -20,8 +20,8 @@ var _unlock_at := 0
 func _ready() -> void:
 	screen_id = &"N09"
 	screen_title = "MISSION FAILED"
-	_reason.text = "INTEGRITY ZERO // SECTOR %s" % (
-		GameState.level_id.to_upper().replace("_", " "))
+	_reason.text = tr("INTEGRITY ZERO // SECTOR %s") % (
+		GameState.level_id.trim_prefix("level_").to_upper())
 	_time.text = GameState.format_run_time()
 	_kills.text = str(GameState.get_stat(&"kills"))
 	_damage.text = str(GameState.get_stat(&"damage_taken"))

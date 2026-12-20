@@ -13,6 +13,11 @@ const OVERLAY_PATH := "res://scenes/ui/debug/debug_overlay.tscn"
 
 enum Mode { FULL, COMPACT }
 
+const QUICK_PATH := "user://debug_quick.json"
+
+var _owns_pause := false
+var _status: Label
+var _status_timer: Timer
 var _available := false
 var _overlay: Control
 var _mode := Mode.FULL
@@ -35,6 +40,19 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	get_tree().scene_changed.connect(release_pause)
+	_status = Label.new()
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status.theme_type_variation = &"MonoTelemetry"
+	_status.add_theme_constant_override("outline_size", 6)
+	_status.position = Vector2(24, 2)
+	_status.z_index = 100
+	add_child(_status)
+	_status_timer = Timer.new()
+	_status_timer.one_shot = true
+	_status_timer.ignore_time_scale = true
+	_status_timer.timeout.connect(_refresh_status)
+	add_child(_status_timer)
 	EventBus.hit_resolved.connect(_on_hit_resolved)
 	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)
 
@@ -54,6 +72,9 @@ func toggle() -> void:
 	if overlay == null:
 		return
 	overlay.visible = not overlay.visible
+	if not overlay.visible:
+		release_pause()
+		_status.text = ""
 	overlay_toggled.emit(overlay.visible)
 
 
@@ -137,7 +158,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F12:
 			toggle_layer(&"ai")
 		KEY_F6:
-			get_tree().paused = not get_tree().paused
+			toggle_pause()
 		KEY_F7:
 			if _overlay != null and _overlay.has_method("focus_filter"):
 				_overlay.call("focus_filter")
@@ -157,16 +178,53 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _refresh_status(message := "") -> void:
+	_status.text = ("F6 // PAUSED   " if _owns_pause else "") + message
+	if message:
+		_status_timer.start(2.4)
+
+
+func toggle_pause() -> void:
+	if not is_open() or UIRouter.is_blocking():
+		return
+	if _owns_pause:
+		release_pause()
+	elif not get_tree().paused:
+		_owns_pause = true
+		get_tree().paused = true
+		_refresh_status()
+
+
+func release_pause() -> void:
+	if _owns_pause:
+		_owns_pause = false
+		get_tree().paused = false
+		_refresh_status()
+
+
 func quick_save() -> void:
-	GameState.save_to()
+	if not _available:
+		return
+	var world := get_tree().current_scene
+	if world == null or not world.has_method("can_restore") or not world.can_restore(GameState.level_id, GameState.room_cell):
+		_refresh_status("F5 // NO ACTIVE ROOM")
+		return
+	_refresh_status("F5 // DEBUG SAVED" if GameState.save_to(QUICK_PATH) else "F5 // SAVE FAILED")
 
 
 func quick_load() -> void:
-	if not GameState.load_from():
+	if not _available:
 		return
 	var world := get_tree().current_scene
-	if world != null and world.has_method("travel_to"):
-		world.call("travel_to", GameState.level_id, GameState.room_cell)
+	if world == null or not world.has_method("can_restore") or UIRouter.is_blocking() or (get_tree().paused and not _owns_pause):
+		_refresh_status("F9 // NO ACTIVE ROOM")
+		return
+	if not GameState.load_from(QUICK_PATH, world.can_restore):
+		_refresh_status("F9 // MISSING OR INVALID DEBUG SAVE")
+		return
+	release_pause()
+	_refresh_status("F9 // DEBUG LOADED")
+	world.travel_to(GameState.level_id, GameState.room_cell)
 
 
 func _on_hit_resolved(_result: HitResult) -> void:

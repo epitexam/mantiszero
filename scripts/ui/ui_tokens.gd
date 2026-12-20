@@ -45,11 +45,11 @@ const FONT_DISPLAY_XL := 64
 const FONT_DISPLAY_LG := 40
 const FONT_HEADLINE_LG := 24
 const FONT_HEADLINE_MD := 18
-const FONT_BODY := 15
+const FONT_BODY := 16
 const FONT_LABEL_LG := 16
-const FONT_LABEL_SM := 12
+const FONT_LABEL_SM := 13
 const MIN_TARGET_HEIGHT := 44
-const MENU_ROW_HEIGHT := 52
+const MENU_ROW_HEIGHT := 58
 
 # --- Cinématique ---
 const MOTION_STATE := 0.06

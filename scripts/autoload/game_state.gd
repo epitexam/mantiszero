@@ -54,7 +54,7 @@ func has_flag(key: String) -> bool:
 	return flags.get(key, false) == true
 
 
-func save_to(path := SAVE_PATH) -> void:
+func save_to(path := SAVE_PATH) -> bool:
 	var data := {
 		"version": SAVE_VERSION,
 		"level_id": level_id,
@@ -64,11 +64,11 @@ func save_to(path := SAVE_PATH) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("GameState : impossible d'écrire %s" % path)
-		return
-	file.store_string(JSON.stringify(data, "\t"))
+		return false
+	return file.store_string(JSON.stringify(data, "\t"))
 
 
-func load_from(path := SAVE_PATH) -> bool:
+func load_from(path := SAVE_PATH, validate_destination := Callable()) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -77,10 +77,23 @@ func load_from(path := SAVE_PATH) -> bool:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if not (parsed is Dictionary) or parsed.get("version") != SAVE_VERSION:
 		return false
-	level_id = str(parsed.get("level_id", "level_01"))
-	var cell: Array = parsed.get("room_cell", [0, 0])
-	room_cell = Vector2i(int(cell[0]), int(cell[1]))
-	flags = _normalize_flags(parsed.get("flags", {}))
+	var level: Variant = parsed.get("level_id")
+	var cell: Variant = parsed.get("room_cell")
+	if not level is String or not parsed.get("flags") is Dictionary:
+		return false
+	if not cell is Array or cell.size() != 2:
+		return false
+	for coordinate in cell:
+		if not (coordinate is float or coordinate is int) or coordinate != floorf(coordinate):
+			return false
+		if coordinate < -2147483648 or coordinate > 2147483647:
+			return false
+	var destination := Vector2i(int(cell[0]), int(cell[1]))
+	if validate_destination.is_valid() and not validate_destination.call(level, destination):
+		return false
+	level_id = level
+	room_cell = destination
+	flags = _normalize_flags(parsed.flags)
 	return true
 
 

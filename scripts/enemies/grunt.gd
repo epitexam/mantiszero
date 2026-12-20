@@ -134,3 +134,7 @@ func _has_floor_ahead(direction: int) -> bool:
 	query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
 	query.collision_mask = 1
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func is_winding_up() -> bool:
+	return _phase == Phase.WINDUP

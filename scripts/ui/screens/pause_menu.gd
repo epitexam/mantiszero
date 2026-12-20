@@ -22,7 +22,7 @@ func _ready() -> void:
 	_restart.pressed.connect(_on_restart)
 	_settings.pressed.connect(_on_settings)
 	_main_menu.pressed.connect(_on_main_menu)
-	_sector.text = tr("SECTOR %s") % GameState.level_id.to_upper().replace("_", " ")
+	_sector.text = tr("SECTOR %s") % GameState.level_id.trim_prefix("level_").to_upper()
 	_room.text = tr("ROOM %d,%d") % [GameState.room_cell.x, GameState.room_cell.y]
 	register_rows([
 		MenuRow.for_button(_resume),
@@ -33,7 +33,8 @@ func _ready() -> void:
 
 
 func focus_first() -> void:
-	_resume.grab_focus()
+	if is_inside_tree():
+		_resume.grab_focus()
 
 
 func _on_resume() -> void:

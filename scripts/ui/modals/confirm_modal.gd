@@ -31,6 +31,7 @@ func open(title: String, message: String, eyebrow := "CONFIRMATION") -> void:
 	_previous_focus = get_viewport().gui_get_focus_owner()
 	_title.text = title
 	_message.text = message
+	_eyebrow.visible = eyebrow != "CONFIRMATION"
 	_eyebrow.text = eyebrow
 	visible = true
 	_cancel.grab_focus()

@@ -70,10 +70,22 @@ func _initialize() -> void:
 
 	# --- Panneaux ---
 	var panel_bg := UiTokens.SURFACE
-	panel_bg.a = 0.95
+	panel_bg.a = 0.97
 	theme.set_type_variation(&"MenuPanel", &"PanelContainer")
-	theme.set_stylebox(&"panel", &"MenuPanel",
-			_style(panel_bg, UiTokens.OUTLINE, 1, 0, 0))
+	var panel := _style(panel_bg, UiTokens.OUTLINE, 1, 1, 1)
+	panel.shadow_color = Color(0, 0, 0, 0.55)
+	panel.shadow_size = 12
+	panel.shadow_offset = Vector2(0, 6)
+	theme.set_stylebox(&"panel", &"MenuPanel", panel)
+	theme.set_type_variation(&"Notice", &"PanelContainer")
+	var notice := _style(UiTokens.SURFACE_LOWEST, UiTokens.PRIMARY, 1, 6, 4)
+	notice.border_width_left = 6
+	theme.set_stylebox(&"panel", &"Notice", notice)
+	for state in [&"scroll", &"grabber", &"grabber_highlight", &"grabber_pressed"]:
+		var color := UiTokens.SURFACE_HIGH if state == &"scroll" else UiTokens.OUTLINE
+		if state in [&"grabber_highlight", &"grabber_pressed"]:
+			color = UiTokens.PRIMARY
+		theme.set_stylebox(state, &"VScrollBar", _style(color, color, 0, 4, 0))
 	theme.set_stylebox(&"panel", &"PanelContainer",
 			_style(UiTokens.SURFACE, UiTokens.OUTLINE, 1, 0, 0))
 	theme.set_type_variation(&"DebugPanel", &"PanelContainer")
@@ -156,12 +168,18 @@ func _button(theme: Theme, type: StringName, font: Font, font_size: int,
 			_style(normal_bg, normal_border, 1, 16, 12))
 	theme.set_stylebox(&"hover", type,
 			_style(UiTokens.ON_SURFACE, UiTokens.ON_SURFACE, 1, 16, 12))
-	theme.set_stylebox(&"focus", type,
-			_style(UiTokens.PRIMARY, UiTokens.PRIMARY, 2, 16, 12))
+	var focus := _style(UiTokens.PRIMARY, UiTokens.PRIMARY, 2, 16, 12)
+	focus.border_color = UiTokens.SURFACE_LOWEST
+	focus.border_width_left = 5
+	focus.expand_margin_left = -3
+	focus.expand_margin_right = -3
+	focus.expand_margin_top = -3
+	focus.expand_margin_bottom = -3
+	theme.set_stylebox(&"focus", type, focus)
 	theme.set_stylebox(&"pressed", type,
 			_style(UiTokens.SECONDARY, UiTokens.PRIMARY, 2, 16, 12))
 	theme.set_stylebox(&"disabled", type,
-			_style(UiTokens.SURFACE_LOW, UiTokens.OUTLINE_VARIANT, 1, 16, 12))
+			_style(UiTokens.SURFACE_LOWEST, UiTokens.OUTLINE_VARIANT, 1, 16, 12))
 	theme.set_color(&"font_color", type, normal_fg)
 	theme.set_color(&"font_hover_color", type, UiTokens.SURFACE)
 	theme.set_color(&"font_focus_color", type, UiTokens.ON_PRIMARY)

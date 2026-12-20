@@ -28,7 +28,7 @@ vertical_alignment = 1
 [node name="Index" type="Label" parent="VBox/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"MonoTelemetry"
+theme_type_variation = &"BadgeNumeric"
 text = "01"
 
 [node name="Toggle" type="Button" parent="VBox/Header"]

@@ -9,9 +9,17 @@ extends VBoxContainer
 
 
 func _ready() -> void:
-	set_hints(left_hint, right_hint)
+	InputPromptManager.input_device_changed.connect(_refresh.unbind(2))
+	SettingsManager.settings_changed.connect(_refresh.unbind(1))
+	_refresh()
 
 
 func set_hints(left: String, right: String) -> void:
-	_left.text = left
-	_right.text = right
+	left_hint = left
+	right_hint = right
+	_refresh()
+
+
+func _refresh() -> void:
+	_left.text = InputPromptManager.menu_hint(left_hint)
+	_right.text = InputPromptManager.menu_hint(right_hint)

@@ -23,7 +23,7 @@ grow_vertical = 2
 mouse_filter = 2
 texture_filter = 4
 expand_mode = 1
-stretch_mode = 7
+stretch_mode = 6
 
 [node name="Scrim" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -36,9 +36,9 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2_scrim")
 vertical = true
-start_alpha = 0.65
-middle_alpha = 0.45
-end_alpha = 0.92
+start_alpha = 0.42
+middle_alpha = 0.25
+end_alpha = 0.76
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1

@@ -14,7 +14,7 @@ extends Control
 	set(value):
 		panel_min_size = value
 		if is_node_ready():
-			_panel.custom_minimum_size = value
+			_fit_panel()
 
 @onready var _backdrop: TextureRect = %Backdrop
 @onready var _panel: PanelContainer = %Panel
@@ -22,7 +22,16 @@ extends Control
 
 func _ready() -> void:
 	_backdrop.texture = backdrop
-	_panel.custom_minimum_size = panel_min_size
+	resized.connect(_fit_panel)
+	_fit_panel()
+
+
+func _fit_panel() -> void:
+	var available := size - Vector2.ONE * 48
+	var target := panel_min_size
+	if content().has_node("Scroll"):
+		target.y = minf(available.y, target.y + maxf(0, size.y - 720) * 0.5)
+	_panel.custom_minimum_size = target.min(available).max(Vector2.ZERO)
 
 
 func content() -> VBoxContainer:

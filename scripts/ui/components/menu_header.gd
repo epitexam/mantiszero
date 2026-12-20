@@ -29,6 +29,9 @@ signal back_pressed
 func _ready() -> void:
 	_back.text = tr("BACK")
 	_title.text = title
+	if screen_id in ["N01", "N02", "N09", "N10"]:
+		_title.theme_type_variation = &"DisplayLG"
+		_title.add_theme_font_size_override("font_size", 36 if screen_id == "N01" else 29)
 	_badge.text = screen_id
 	_back.visible = show_back
 	_back.pressed.connect(_on_back_pressed)

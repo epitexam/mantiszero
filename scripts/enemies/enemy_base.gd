@@ -62,7 +62,9 @@ func apply_gravity(delta: float) -> void:
 
 func take_hit(result: HitResult) -> void:
 	var frame := result.hit_frame
+	var before := health.current
 	health.damage(frame.damage if frame else 1)
+	result.damage_dealt = before - health.current
 	if frame:
 		velocity = Vector2(result.direction * frame.knockback.x, frame.knockback.y)
 	flash()

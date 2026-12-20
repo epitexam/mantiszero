@@ -30,7 +30,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Box" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(512, 0)
+custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
 theme_override_constants/separation = 24
 
@@ -57,5 +57,5 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BodyMD"
-text = "A perfect parry cancels knockback and refills one dash charge."
+text = "Dodge just before impact to slow down time."
 autowrap_mode = 3

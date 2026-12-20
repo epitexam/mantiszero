@@ -143,6 +143,7 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 	_hits[target_id] = groups
 
 	var result := HitResult.new(defender)
+	result.attacker = attacker
 	result.hit_frame = frame
 	var dx: float = hurtbox.global_position.x - global_position.x
 	result.direction = int(signf(dx)) if not is_zero_approx(dx) else 1

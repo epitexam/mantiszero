@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Capture chaque écran de menu en PNG pour la QA visuelle.
-# Usage : godot --script tests/capture_screens.gd [largeur hauteur dossier]
+# Usage : godot --script tests/capture_screens.gd -- largeur hauteur dossier [langue]
 
 const SCREENS: Array = [
 	["n00_title", "res://scenes/ui/screens/title_screen.tscn"],
@@ -29,12 +29,16 @@ func _initialize() -> void:
 		_height = int(args[1])
 	if args.size() >= 3:
 		_dir = args[2]
-	DisplayServer.window_set_size(Vector2i(_width, _height))
 	DirAccess.make_dir_recursive_absolute(_dir)
 	_capture_all.call_deferred()
 
 
 func _capture_all() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 3:
+		root.get_node("SettingsManager").set_language(args[3])
+	await process_frame
+	root.size = Vector2i(_width, _height)
 	await process_frame
 	await process_frame
 	for entry in SCREENS:
@@ -46,10 +50,16 @@ func _capture_all() -> void:
 			continue
 		var screen := scene.instantiate() as Control
 		root.add_child(screen)
+		if screen is MenuScreen:
+			screen.focus_first()
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
+		if image.get_size() != Vector2i(_width, _height):
+			push_error("Capture inattendue : %s" % image.get_size())
+			quit(1)
+			return
 		var file := "%s/%s_%dx%d.png" % [_dir, name, _width, _height]
 		image.save_png(file)
 		print("capture: ", file)
@@ -69,6 +79,22 @@ func _capture_all() -> void:
 		root.get_texture().get_image().save_png(modal_file)
 		print("capture: ", modal_file)
 		modal.queue_free()
+		await process_frame
+	for kind in ["loading_screen", "dialogue_box", "toast_banner"]:
+		var panel := (load("res://scenes/ui/modals/%s.tscn" % kind) as PackedScene).instantiate()
+		root.add_child(panel)
+		match kind:
+			"loading_screen":
+				panel.get_node("%Title").text = "NORTH VIADUCT"
+				panel._set_progress(0.6)
+			"dialogue_box":
+				panel.open("MANTISZERO", PackedStringArray(["Dodge just before impact to slow down time."]))
+			"toast_banner":
+				panel.show_message("SETTINGS SAVED")
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [_dir, kind])
+		panel.queue_free()
 		await process_frame
 	var debug_scene := load("res://scenes/ui/debug/debug_overlay.tscn") as PackedScene
 	if debug_scene != null:
