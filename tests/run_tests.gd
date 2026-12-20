@@ -66,6 +66,24 @@ func _wait(frames: int) -> void:
 		await physics_frame
 
 
+## Attend qu'un prédicat devienne vrai (garde de max_frames). Rend le succès.
+func _wait_until(predicate: Callable, max_frames := 600) -> bool:
+	for i in max_frames:
+		if bool(predicate.call()):
+			return true
+		await physics_frame
+	return false
+
+
+## Téléporte le joueur vers une sortie et attend la fin réelle de la transition
+## (les fondus et le chargement de salle durent un nombre de frames variable).
+func _travel(level: Node, player: Node2D, target: Vector2) -> void:
+	await _wait_until(func() -> bool: return not level._transitioning)
+	player.global_position = target
+	await _wait_until(func() -> bool: return level._transitioning)
+	await _wait_until(func() -> bool: return not level._transitioning)
+
+
 func _tap(action: String, hold := 2, wait := 0) -> void:
 	Input.action_press(action)
 	await _wait(hold)
@@ -202,20 +220,18 @@ func _test_time_and_perfect_dodge() -> void:
 func _test_level() -> void:
 	var level: Node = load("res://scenes/levels/level.tscn").instantiate()
 	root.add_child(level)
-	await _wait(60)
+	await _wait_until(func() -> bool:
+		return not level._transitioning and is_instance_valid(level.current_room))
 	var level_player: Node = level.get_node("Player")
 	_check("Level démarre en (0,0)", level.current_cell == Vector2i(0, 0))
 
-	level_player.global_position = Vector2(640, 730)
-	await _wait(60)
+	await _travel(level, level_player, Vector2(640, 730))
 	_check("Descente verticale -> (0,1)", level.current_cell == Vector2i(0, 1))
 
-	level_player.global_position = Vector2(640, 40)
-	await _wait(60)
+	await _travel(level, level_player, Vector2(640, 40))
 	_check("Remontée verticale -> (0,0)", level.current_cell == Vector2i(0, 0))
 
-	level_player.global_position = Vector2(2548, 656)
-	await _wait(60)
+	await _travel(level, level_player, Vector2(2548, 656))
 	_check("Transition horizontale -> (1,0)", level.current_cell == Vector2i(1, 0))
 
 	# Persistance des ennemis
@@ -223,17 +239,17 @@ func _test_level() -> void:
 	game_state.reset()
 	var room_grunt: Node = level.current_room.get_node_or_null("Grunt")
 	_check("grunt présent dans (1,0)", room_grunt != null)
+	var saved_key := "level_01/(1,0)/grunt_1/dead"
 	if room_grunt:
 		room_grunt.get_node("Health").damage(999)
-	await _wait(5)
+	await _wait_until(func() -> bool: return game_state.has_flag(saved_key))
 	level.travel_to("level_01", Vector2i(0, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	level.travel_to("level_01", Vector2i(1, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	_check("grunt tué ne réapparaît pas", level.current_room.get_node_or_null("Grunt") == null)
 
 	# Sauvegarde / chargement
-	var saved_key := "level_01/(1,0)/grunt_1/dead"
 	game_state.save_to("user://test_save.json")
 	var had_flag: bool = game_state.has_flag(saved_key)
 	game_state.flags.clear()
@@ -243,10 +259,10 @@ func _test_level() -> void:
 
 	# Changement de niveau
 	level.travel_to("level_02", Vector2i(0, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	_check("Changement de niveau -> level_02", game_state.level_id == "level_02")
 	level.travel_to("level_01", Vector2i(0, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	_check("Retour -> level_01", game_state.level_id == "level_01")
 
 	# Cache de salles borné
