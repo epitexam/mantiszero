@@ -55,6 +55,13 @@ theme_type_variation = &"MonoTelemetry"
 text = "BOXES:ON  LABELS:ON  VELOCITIES:OFF  AI:ON"
 vertical_alignment = 1
 
+[node name="Filter" type="LineEdit" parent="TopBar/TopMargin/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 32)
+layout_mode = 2
+placeholder_text = "FILTER..."
+clear_button_enabled = true
+
 [node name="ModeButton" type="Button" parent="TopBar/TopMargin/TopRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)

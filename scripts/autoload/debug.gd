@@ -138,6 +138,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_layer(&"ai")
 		KEY_F6:
 			get_tree().paused = not get_tree().paused
+		KEY_F7:
+			if _overlay != null and _overlay.has_method("focus_filter"):
+				_overlay.call("focus_filter")
 		KEY_F8:
 			if _overlay != null and _overlay.has_method("reopen_all"):
 				_overlay.call("reopen_all")

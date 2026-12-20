@@ -20,6 +20,10 @@ const TONE_VARIATIONS: Dictionary[int, StringName] = {
 @onready var _extra: VBoxContainer = %Extra
 
 var _collapsed := false
+var _filter := ""
+var _row_labels: Array[String] = []
+var _filter_collapsed := false
+var _collapsed_before_filter := false
 
 
 func setup(title: String, index: String) -> void:
@@ -43,20 +47,54 @@ func toggle_collapsed() -> void:
 	set_collapsed(not _collapsed)
 
 
+## Masque les lignes hors filtre et replie la section si plus rien ne
+## correspond. Rend le nombre de lignes restantes.
+func apply_filter(query: String) -> int:
+	_filter = query.strip_edges().to_lower()
+	var matches := _apply_visibility()
+	if _filter.is_empty():
+		if _filter_collapsed:
+			_filter_collapsed = false
+			set_collapsed(_collapsed_before_filter)
+	elif matches == 0:
+		if not _filter_collapsed:
+			_filter_collapsed = true
+			_collapsed_before_filter = _collapsed
+		set_collapsed(true)
+	elif _filter_collapsed:
+		_filter_collapsed = false
+		set_collapsed(_collapsed_before_filter)
+	return matches
+
+
 func update_rows(rows: Array[DebugRow]) -> void:
 	while _rows.get_child_count() < rows.size():
 		_add_row_nodes()
+	_row_labels.clear()
 	for index in _rows.get_child_count():
 		var row := _rows.get_child(index) as HBoxContainer
 		var has_row := index < rows.size()
-		row.visible = has_row
 		if not has_row:
+			row.visible = false
 			continue
+		_row_labels.append(rows[index].label)
 		(row.get_child(0) as Label).text = rows[index].label
 		var value := row.get_child(1) as Label
 		value.text = rows[index].value
 		var variation: StringName = TONE_VARIATIONS.get(rows[index].tone, &"DebugValue")
 		value.theme_type_variation = variation
+	_apply_visibility()
+
+
+func _apply_visibility() -> int:
+	var matches := 0
+	for index in _row_labels.size():
+		var row := _rows.get_child(index) as HBoxContainer
+		var matched := _filter.is_empty() or _row_labels[index].to_lower().contains(_filter)
+		row.visible = matched
+		if matched:
+			matches += 1
+	return matches
 
 
 func add_extra(control: Control) -> void:

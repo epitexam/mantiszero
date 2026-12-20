@@ -17,6 +17,7 @@ const SECTION_PATH := "res://scenes/ui/debug/debug_section.tscn"
 @onready var _perf_strip: Label = %PerfStrip
 @onready var _compact_title: Label = %CompactTitle
 @onready var _compact_body: Label = %CompactBody
+@onready var _filter: LineEdit = %Filter
 
 var _section_scene: PackedScene
 var _providers: Array[DebugProvider] = []
@@ -33,6 +34,8 @@ var _accumulator := 0.0
 func _ready() -> void:
 	_section_scene = load(SECTION_PATH) as PackedScene
 	_mode_button.pressed.connect(_on_mode_pressed)
+	_filter.text_changed.connect(_on_filter_changed)
+	_filter.gui_input.connect(_on_filter_gui_input)
 	get_tree().root.size_changed.connect(_refresh_compact_bounds)
 	_refresh_compact_bounds()
 	_build_sections()
@@ -78,6 +81,24 @@ func reopen_all() -> void:
 
 func refresh_layers() -> void:
 	_update_layers_label()
+
+
+func focus_filter() -> void:
+	_filter.grab_focus()
+
+
+func _on_filter_changed(_text: String) -> void:
+	for section in _sections:
+		section.apply_filter(_filter.text)
+	for section in _static_sections:
+		section.apply_filter(_filter.text)
+
+
+func _on_filter_gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		_filter.text = ""
+		_filter.release_focus()
+		_filter.accept_event()
 
 
 func apply_camera_profile(index: int) -> void:
@@ -148,6 +169,7 @@ func _build_keys() -> void:
 		DebugRow.make("F11 / F10", "MODE / CYCLE"),
 		DebugRow.make("F1 F2 F4 F12", "LAYERS"),
 		DebugRow.make("F6 / F8", "PAUSE / REOPEN"),
+		DebugRow.make("F7", "FILTER"),
 		DebugRow.make("F5 / F9", "SAVE / LOAD"),
 		DebugRow.make("1-7", "CAMERA PROFILE"),
 	]

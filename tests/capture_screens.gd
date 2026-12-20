@@ -70,4 +70,18 @@ func _capture_all() -> void:
 		print("capture: ", modal_file)
 		modal.queue_free()
 		await process_frame
+	var debug_scene := load("res://scenes/ui/debug/debug_overlay.tscn") as PackedScene
+	if debug_scene != null:
+		# Cast en Control : référencer le type DebugOverlay forcerait sa
+		# compilation avant l'enregistrement des autoloads (identifiant Debug).
+		var debug_overlay := debug_scene.instantiate() as Control
+		root.add_child(debug_overlay)
+		for i in 6:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var debug_file := "%s/debug_overlay_%dx%d.png" % [_dir, _width, _height]
+		root.get_texture().get_image().save_png(debug_file)
+		print("capture: ", debug_file)
+		debug_overlay.queue_free()
+		await process_frame
 	quit()

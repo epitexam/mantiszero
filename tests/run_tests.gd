@@ -367,6 +367,8 @@ func _test_debug() -> void:
 		overlay.get_node_or_null("FullView/Columns/LeftScroll") is ScrollContainer
 		and overlay.get_node_or_null("FullView/Columns/CenterScroll") is ScrollContainer
 		and overlay.get_node_or_null("FullView/Columns/RightScroll") is ScrollContainer)
+	_check("N08 : barre de filtre présente",
+		overlay.get_node_or_null("TopBar/TopMargin/TopRow/Filter") is LineEdit)
 	var section: DebugSection = overlay._sections[0]
 	section.set_collapsed(true)
 	_check("N08 : section pliable",
@@ -383,6 +385,20 @@ func _test_debug() -> void:
 	_check("N08 : ton WARN appliqué",
 		(probe.get_node("%Rows").get_child(0).get_child(1) as Label).theme_type_variation
 		== &"DebugValueWarn")
+	probe.update_rows([
+		DebugRow.make("ALPHA", "1"),
+		DebugRow.make("BETA", "2"),
+	])
+	_check("N08 : filtre garde la correspondance", probe.apply_filter("alp") == 1)
+	_check("N08 : filtre masque les autres rangées",
+		(probe.get_node("%Rows").get_child(0) as Control).visible
+		and not (probe.get_node("%Rows").get_child(1) as Control).visible)
+	probe.apply_filter("zzz")
+	_check("N08 : filtre sans résultat replie la section", probe.is_collapsed())
+	probe.apply_filter("")
+	_check("N08 : filtre vidé restaure",
+		not probe.is_collapsed()
+		and (probe.get_node("%Rows").get_child(1) as Control).visible)
 	probe.queue_free()
 	await _wait(1)
 	var was_available: bool = debug_node._available
