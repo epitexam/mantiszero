@@ -67,9 +67,11 @@ title = "VIDEO"
 screen_id = "N04"
 
 [node name="Scroll" type="ScrollContainer" parent="SafeMargin/Center/Panel/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+follow_focus = true
 
 [node name="BodyMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content/Scroll"]
 layout_mode = 2

@@ -4,6 +4,7 @@ extends MenuScreen
 # la persistance se fait via APPLY (action traitée par l'UIRouter).
 
 @onready var _header: MenuHeader = %Header
+@onready var _scroll: ScrollContainer = %Scroll
 @onready var _master: BrutalMeter = %MasterMeter
 @onready var _music: BrutalMeter = %MusicMeter
 @onready var _sfx: BrutalMeter = %SfxMeter
@@ -35,6 +36,16 @@ func _ready() -> void:
 	_reset.pressed.connect(_on_reset)
 	_apply.pressed.connect(_on_apply)
 	SettingsManager.settings_changed.connect(_on_settings_changed)
+	setup_focus_chain([
+		_master, _music, _sfx,
+		_fullscreen.get_focus_control(),
+		_vsync.get_focus_control(),
+		_show_fps.get_focus_control(),
+		_camera,
+		_video_button, _controls_button, _menu_controls_button,
+		_reset, _apply,
+	])
+	setup_scroll_follow(_scroll)
 	_refresh()
 
 

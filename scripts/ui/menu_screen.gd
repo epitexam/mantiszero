@@ -46,3 +46,14 @@ func setup_focus_chain(items: Array) -> void:
 		item.focus_neighbor_bottom = item.get_path_to(next)
 		item.focus_neighbor_left = item.get_path_to(previous)
 		item.focus_neighbor_right = item.get_path_to(next)
+
+
+## Fait suivre le focus par un ScrollContainer et force la visibilité du
+## contrôle focalisé (garde-fou en plus de follow_focus).
+func setup_scroll_follow(scroll: ScrollContainer) -> void:
+	scroll.follow_focus = true
+	for node in scroll.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control == null or control.focus_mode == Control.FOCUS_NONE:
+			continue
+		control.focus_entered.connect(scroll.ensure_control_visible.bind(control))

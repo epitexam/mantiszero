@@ -14,6 +14,7 @@ const FPS_OPTIONS: Array[int] = [30, 60, 120, 0]
 const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25]
 
 @onready var _header: MenuHeader = %Header
+@onready var _scroll: ScrollContainer = %Scroll
 @onready var _resolution: OptionCycler = %Resolution
 @onready var _display_mode: SegmentedGroup = %DisplayMode
 @onready var _fps_limit: SegmentedGroup = %FpsLimit
@@ -36,6 +37,15 @@ func _ready() -> void:
 	_reset.pressed.connect(_on_reset)
 	_apply.pressed.connect(_on_apply)
 	SettingsManager.settings_changed.connect(_on_settings_changed)
+	setup_focus_chain([
+		_resolution.get_focus_control(),
+		_display_mode.get_focus_control(),
+		_fps_limit.get_focus_control(),
+		_ui_scale.get_focus_control(),
+		_vsync.get_focus_control(),
+		_reset, _apply,
+	])
+	setup_scroll_follow(_scroll)
 	_refresh()
 
 

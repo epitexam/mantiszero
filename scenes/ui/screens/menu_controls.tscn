@@ -67,6 +67,7 @@ screen_id = "N07"
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+follow_focus = true
 
 [node name="BodyMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content/Scroll"]
 layout_mode = 2

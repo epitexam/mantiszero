@@ -47,6 +47,10 @@ func _apply_description() -> void:
 	_description.visible = not description.is_empty()
 
 
+func get_focus_control() -> Control:
+	return _on
+
+
 func _refresh() -> void:
 	_off.theme_type_variation = &"ToggleCellActive" if not is_on else &"ToggleCell"
 	_on.theme_type_variation = &"ToggleCellActive" if is_on else &"ToggleCell"

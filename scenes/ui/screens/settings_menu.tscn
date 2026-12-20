@@ -67,9 +67,11 @@ title = "SETTINGS"
 screen_id = "N03"
 
 [node name="Scroll" type="ScrollContainer" parent="SafeMargin/Center/Panel/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+follow_focus = true
 
 [node name="BodyMargin" type="MarginContainer" parent="SafeMargin/Center/Panel/Content/Scroll"]
 layout_mode = 2
@@ -122,6 +124,7 @@ text = "Music"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 2
 
 [node name="SfxRow" type="HBoxContainer" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
 layout_mode = 2
@@ -137,6 +140,7 @@ text = "SFX"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 2
 
 [node name="AudioRule" type="Panel" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
@@ -201,6 +205,7 @@ size_flags_horizontal = 3
 max_value = 4
 value = 3
 percent_format = false
+focus_mode = 2
 
 [node name="GameRule" type="Panel" parent="SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)

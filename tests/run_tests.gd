@@ -35,6 +35,7 @@ func _run() -> void:
 	await _test_boot_screen_routing()
 	await _test_menu_input()
 	await _test_button_states()
+	await _test_scroll_follow()
 	_print_summary()
 
 
@@ -413,6 +414,21 @@ func _test_button_states() -> void:
 	_check("bouton secondaire -> libellé clair",
 		label.theme_type_variation == &"LabelLG")
 	button.queue_free()
+	await _wait(2)
+
+
+func _test_scroll_follow() -> void:
+	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	var scroll := screen.get_node("%Scroll") as ScrollContainer
+	_check("ScrollContainer suit le focus", scroll.follow_focus)
+	var target := screen.get_node("%MenuControlsButton") as Button
+	target.grab_focus()
+	await _wait(2)
+	_check("le panneau défile vers le bas", scroll.scroll_vertical > 0)
+	screen.queue_free()
 	await _wait(2)
 
 
