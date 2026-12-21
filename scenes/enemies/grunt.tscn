@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/grunt.gd" id="1_grunt"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="2_hurtbox"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="4_hitbox"]
 [ext_resource type="Resource" path="res://data/attacks/grunt_swipe.tres" id="5_swipe"]
 [ext_resource type="Script" path="res://scripts/components/facing.gd" id="6_facing"]
+[ext_resource type="Script" path="res://scripts/ui/attack_warning.gd" id="7_alert"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(32, 64)
@@ -20,17 +21,11 @@ attack_data = ExtResource("5_swipe")
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_body")
 
-[node name="Alert" type="Label" parent="."]
+[node name="Alert" type="Node2D" parent="."]
 visible = false
-offset_left = -16.0
-offset_top = -104.0
-offset_right = 16.0
-offset_bottom = -72.0
-pivot_offset = Vector2(16, 16)
-theme_override_font_sizes/font_size = 28
-text = "!"
-horizontal_alignment = 1
-vertical_alignment = 1
+position = Vector2(0, -82)
+z_index = 2
+script = ExtResource("7_alert")
 
 [node name="Facing" type="Node" parent="."]
 script = ExtResource("6_facing")

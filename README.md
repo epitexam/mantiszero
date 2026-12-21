@@ -79,8 +79,9 @@ Les réglages se trouvent dans `MovementData` et `data/attacks/riposte.tres`. N0
 | Touche | Effet |
 |---|---|
 | F3 | Afficher / masquer |
+| Maj + F3 | Vue combat avec les panneaux au-dessus des personnages |
 | F11 / F10 | Mode complet / compact · section suivante |
-| F1 / F2 / F4 / F12 | Calques boîtes / étiquettes / vitesses / IA |
+| F1 / F2 / F4 / F12 | Calques boîtes / barres des personnages / vitesses / guide d’esquive |
 | F5 / F9 | Sauvegarde et chargement de salle dans `user://debug_quick.json` |
 | 1–7 | Profils caméra |
 | F6 / F8 | Gel du jeu / rouvrir et replacer tous les panneaux |
@@ -89,6 +90,10 @@ Les réglages se trouvent dans `MovementData` et `data/attacks/riposte.tres`. N0
 | Insert | En pause F6, simuler un tick physique puis revenir en pause |
 | Page précédente / suivante | Suspendre puis consulter un tick plus ancien / plus récent |
 | Fin | Revenir au dernier tick sans reprendre le jeu |
+
+**Travailler le perfect dodge.** Ouvrir la vue combat avec **Maj + F3**. Le curseur blanc parcourt la préparation en jaune, les frappes actives en orange et la récupération en gris. Au-dessus du Grunt, le trait vert indique la fenêtre parfaite. `PERFECT DANS 08 F` annonce son ouverture dans huit ticks physiques. Quand le bandeau vert affiche **[CTRL] DODGE !**, appuyer sur la touche indiquée ou sur le bouton de la manette. `T-03` signifie que la première frappe est prévue dans trois ticks. Le guide tient compte du ralenti et de la portée aux positions actuelles. Un déplacement peut donc changer la prévision.
+
+**F2** masque les panneaux. **F12** retire uniquement le guide. **F6** puis **Insert** permet d’avancer tick par tick. **F11** revient à la télémétrie et **F3** ferme le debug. En jeu normal, les deux traits du losange se remplissent avant l’impact. Le passage au rouge signale le danger, avant l’ouverture de la fenêtre parfaite.
 
 **Inspecter un coup.** Ouvrir N08 avant le duel. La section 09 conserve les 120 derniers ticks physiques joués (2 s à 60 Hz). Cliquer sur la frise pour suspendre et lire un instantané. Le haut cyan indique les entrées et consommations, le bas jaune les contacts. Une barre courte indique uniquement des doublons.
 

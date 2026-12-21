@@ -40,6 +40,7 @@ func _run() -> void:
 	await _test_dodge_exits()
 	await _test_dodge_extensions()
 	await _test_dodge_regressions()
+	await _test_entity_panels()
 	await _test_precise_boxes()
 	await _test_level()
 	await _test_ui_services()
@@ -811,6 +812,95 @@ func _test_dodge_regressions() -> void:
 		_director.reset_effects()
 		scene.queue_free()
 		await _wait(2)
+
+
+func _test_entity_panels() -> void:
+	var debug := root.get_node("Debug")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F3
+	key.shift_pressed = true
+	key.pressed = true
+	Input.parse_input_event(key)
+	await process_frame
+	key = key.duplicate()
+	key.pressed = false
+	Input.parse_input_event(key)
+	await process_frame
+	_check("Maj + F3 ouvre la vue combat", debug.recording and debug._mode == debug.Mode.FIELD)
+	if not debug.recording:
+		return
+	var panels := debug._overlay.get_node("EntityPanels") as Control
+	_check("Vue combat sans les panneaux de télémétrie", panels.is_physics_processing()
+			and not debug._overlay.get_node("FullView").visible and not debug._overlay.get_node("TopBar").visible)
+	var pair: Array[Dictionary] = [{"head": Vector2(400, 450)}, {"head": Vector2(404, 450)}]
+	panels._layout(pair)
+	_check("Duel au contact, panneaux séparés", not pair[0].card.intersects(pair[1].card))
+	debug.toggle_layer(&"labels")
+	_check("F2 désactive le calcul des panneaux", not panels.is_physics_processing())
+	debug.toggle_layer(&"labels")
+	for factor in [1.0, 0.25]:
+		for ticks in [6, 5, 1]:
+			var arena: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+			root.add_child(arena)
+			var p: Node = arena.get_node("Player")
+			var e: Node = arena.get_node("Grunt")
+			p.position = Vector2(268, 656)
+			e.position = Vector2(304, 656)
+			e.attack_period = 999
+			await _wait(8)
+			if factor < 1:
+				_director.bullet_time(4.0, factor)
+			e._set_phase(e.Phase.WINDUP)
+			var id := e.get_instance_id()
+			var reached := await _wait_until(func() -> bool:
+				return panels.guides.has(id) and panels.guides[id].impact_ticks == ticks, 135)
+			var title := "Guide x%.2f T-%d" % [factor, ticks]
+			_check(title + " prédit la fenêtre", reached and panels.guides[id].perfect_ticks == 5
+					and panels.guides[id].cue == (panels.Guide.Cue.WAIT if ticks == 6 else panels.Guide.Cue.NOW))
+			# Maintenir la commande en pause pour l'appliquer au tick indiqué.
+			debug.toggle_pause()
+			await _wait(2)
+			Input.action_press("dodge")
+			debug.step_once()
+			await _wait(3)
+			Input.action_release("dodge")
+			debug.toggle_pause()
+			await _wait(ticks - 1)
+			_check(title + " correspond au premier contact", e.hitbox.is_active()
+					and (p.riposte_left > 0) == (ticks <= 5) and p.health.current == p.health.max_health)
+			_director.reset_effects()
+			arena.queue_free()
+			await _wait(2)
+	var scene: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+	root.add_child(scene)
+	var player: Node = scene.get_node("Player")
+	var grunt: Node = scene.get_node("Grunt")
+	grunt.attack_period = 999
+	await _wait(8)
+	grunt._set_phase(grunt.Phase.WINDUP)
+	await _wait(2)
+	var enemy_id := grunt.get_instance_id()
+	_check("Pas d'invitation à esquiver hors portée", panels.guides[enemy_id].cue == panels.Guide.Cue.OUT_OF_RANGE)
+	debug.toggle_layer(&"ai")
+	await _wait(1)
+	_check("F12 masque le guide et conserve les barres", panels.guides.is_empty() and panels.is_physics_processing())
+	debug.toggle_layer(&"ai")
+	player.position.x = grunt.position.x - 36
+	player.dodge_cooldown_timer = 0.4
+	grunt._timer = grunt.windup_time - 0.04
+	await _wait(1)
+	_check("Esquive en recharge signalée", panels.guides[enemy_id].cue == panels.Guide.Cue.BLOCKED)
+	_director.freeze(0.065)
+	await _wait(2)
+	_check("Pas de consigne pendant le hitstop", panels.guides[enemy_id].cue == panels.Guide.Cue.FROZEN)
+	grunt.health.damage(999)
+	await _wait(2)
+	_check("Guide retiré à la mort", panels.guides.is_empty())
+	debug.toggle()
+	_check("F3 ferme la vue et arrête le suivi", not panels.is_physics_processing())
+	_director.reset_effects()
+	scene.queue_free()
+	await _wait(2)
 
 
 func _test_precise_boxes() -> void:

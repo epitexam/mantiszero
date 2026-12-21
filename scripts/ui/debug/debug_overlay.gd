@@ -85,10 +85,12 @@ func _process(_delta: float) -> void:
 	_refresh()
 
 
-func set_compact(compact: bool) -> void:
+func set_compact(compact: bool, field := false) -> void:
 	_cancel_drag()
-	_floating_layer.visible = not compact
-	_full_view.visible = not compact
+	$FieldKeys.visible = field
+	$TopBar.visible = not field
+	_floating_layer.visible = not compact and not field
+	_full_view.visible = not compact and not field
 	_compact_view.visible = compact
 	_mode_button.text = "[F11] FULL MODE" if compact else "[F11] COMPACT"
 	_refresh()
@@ -277,7 +279,9 @@ func _build_keys() -> void:
 		DebugRow.make("CTRL + F12", "EXPORT JSON"),
 		DebugRow.make("F3", "TOGGLE PANEL"),
 		DebugRow.make("F11 / F10", "MODE / CYCLE"),
-		DebugRow.make("F1 F2 F4 F12", "LAYERS"),
+		DebugRow.make("SHIFT + F3", "COMBAT VIEW"),
+		DebugRow.make("F2 / F12", "ENTITY BARS / DODGE"),
+		DebugRow.make("F1 / F4", "BOXES / VELOCITIES"),
 		DebugRow.make("F6 / F8", "PAUSE / REOPEN"),
 		DebugRow.make("INS", "STEP ONE TICK"),
 		DebugRow.make("PGUP / PGDN", "OLDER / NEWER"),
@@ -339,8 +343,10 @@ func _setup_focus() -> void:
 
 
 func _refresh() -> void:
-	_update_scene_label()
 	_update_layers_label()
+	if $FieldKeys.visible:
+		return
+	_update_scene_label()
 	if _compact_view.visible:
 		_update_compact()
 		_update_perf_strip()
@@ -389,10 +395,12 @@ func _update_scene_label() -> void:
 
 func _update_layers_label() -> void:
 	var parts := PackedStringArray()
-	for layer_name in [&"boxes", &"labels", &"velocities", &"ai"]:
+	const KEYS := {&"boxes": "F1 BOX", &"labels": "F2 BAR", &"ai": "F12 DODGE", &"velocities": "F4 V"}
+	for layer_name in KEYS:
 		var state := "ON" if Debug.is_layer_enabled(layer_name) else "OFF"
-		parts.append("%s:%s" % [String(layer_name).to_upper(), state])
-	_layers_label.text = "  ".join(parts)
+		parts.append("%s:%s" % [KEYS[layer_name], state])
+	_layers_label.text = " ".join(parts)
+	$FieldKeys.text = "%s   /   %s   /   F6 PAUSE   /   F11 PANELS" % [parts[1], parts[2]]
 
 
 func _on_mode_pressed() -> void:

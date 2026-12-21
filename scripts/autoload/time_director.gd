@@ -67,6 +67,10 @@ func bullet_time(duration := 1.5, factor := 0.25, recovery := 0.0) -> void:
 	_set_factor(clampf(factor, 0.001, 1.0))
 
 
+func slow_ticks_remaining() -> int:
+	return maxi(0, ceili((_slow_left - 0.000001) * Engine.physics_ticks_per_second))
+
+
 func real_delta(delta: float) -> float:
 	if hitstop_active:
 		return 0.0

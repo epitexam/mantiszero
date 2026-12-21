@@ -136,11 +136,15 @@ func physics_update(delta: float) -> void:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
 
 
+func allows_dodge(frame: int) -> bool:
+	return _data.dodge_cancelable and _data.in_window(_data.dodge_frames, frame)
+
+
 func _cancels(player: Player) -> int:
 	var confirmed := player.flow.confirm_left > 0
 	var frame := floori(_elapsed * 60.0 + 0.00001)
 	var flags := 0
-	if _data.dodge_cancelable and player.can_dodge() and _data.in_window(_data.dodge_frames, frame):
+	if player.can_dodge() and allows_dodge(frame):
 		flags |= Cancel.DODGE
 	if player.is_on_floor():
 		if confirmed and _data.launch_cancel:

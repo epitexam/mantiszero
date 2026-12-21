@@ -11,7 +11,7 @@ signal layer_changed(layer: StringName, enabled: bool)
 
 const OVERLAY_PATH := "res://scenes/ui/debug/debug_overlay.tscn"
 
-enum Mode { FULL, COMPACT }
+enum Mode { FULL, COMPACT, FIELD }
 
 const QUICK_PATH := "user://debug_quick.json"
 
@@ -94,6 +94,8 @@ func toggle() -> void:
 		performance_history.clear()
 	trace_changed.emit()
 	if not overlay.visible:
+		if _mode == Mode.FIELD:
+			set_mode(Mode.FULL)
 		release_pause()
 		_status.text = ""
 	overlay_toggled.emit(overlay.visible)
@@ -105,12 +107,12 @@ func set_mode(mode: Mode) -> void:
 	_mode = mode
 	var overlay := _ensure_overlay()
 	if overlay != null and overlay.has_method("set_compact"):
-		overlay.call("set_compact", _mode == Mode.COMPACT)
+		overlay.call("set_compact", _mode == Mode.COMPACT, _mode == Mode.FIELD)
 	mode_changed.emit(_mode == Mode.COMPACT)
 
 
 func toggle_mode() -> void:
-	set_mode(Mode.FULL if _mode == Mode.COMPACT else Mode.COMPACT)
+	set_mode(Mode.COMPACT if _mode == Mode.FULL else Mode.FULL)
 
 
 func cycle_section() -> void:
@@ -164,7 +166,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if get_viewport().is_input_handled():
 		return
 	if event.is_action_pressed(&"debug_toggle"):
-		toggle()
+		if key.shift_pressed and not _postmortem and _mode != Mode.FIELD:
+			set_mode(Mode.FIELD)
+			if not is_open():
+				toggle()
+		else:
+			toggle()
 		get_viewport().set_input_as_handled()
 		return
 	if not is_open():

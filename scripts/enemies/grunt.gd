@@ -1,7 +1,10 @@
+class_name Grunt
 extends Enemy
 
 # Grunt : attaque périodique télégraphiée.
 # IDLE -> WINDUP (clignote rouge, regarde le joueur) -> ACTIVE (hitbox) -> RECOVERY.
+
+const GUARD_DURATION := 0.55
 
 enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, GUARD, STAGGER }
 
@@ -15,7 +18,7 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, GUARD, STAGGER }
 @export var hint_time := 0.15
 @export var attack_data: AttackData
 
-@onready var alert: Label = $Alert
+@onready var alert: Node2D = $Alert
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var hitbox: Hitbox = $HitboxPivot/AttackHitbox
@@ -78,8 +81,8 @@ func _physics_process(delta: float) -> void:
 				_set_phase(Phase.WINDUP)
 		Phase.WINDUP:
 			_update_facing()
-			visual.color = Color(1, 0.4, 0.4) if fmod(_timer, 0.16) < 0.08 else _base_color
-			_update_alert()
+			visual.color = Color(1, 0.4, 0.4) if not SettingsManager.reduced_motion and fmod(_timer, 0.16) < 0.08 else _base_color
+			alert.queue_redraw()
 			if _timer >= windup_time:
 				_set_phase(Phase.ACTIVE)
 		Phase.ACTIVE:
@@ -92,7 +95,7 @@ func _physics_process(delta: float) -> void:
 			if _timer >= recovery_time:
 				_set_phase(Phase.GUARD)
 		Phase.GUARD:
-			if _timer >= 0.55:
+			if _timer >= GUARD_DURATION:
 				_set_phase(Phase.IDLE)
 
 	if not chasing:
@@ -119,19 +122,6 @@ func _set_phase(phase: Phase) -> void:
 		hitbox.play(attack_data)
 	elif phase == Phase.IDLE:
 		visual.color = _base_color
-
-
-# Indicateur de timing : jaune pendant le windup, rouge pulsé pendant la
-# dernière fenêtre avant l'impact (le moment idéal pour esquiver).
-func _update_alert() -> void:
-	var remaining := windup_time - _timer
-	if remaining > hint_time:
-		alert.modulate = Color(1, 0.8, 0.2, 0.7)
-		alert.scale = Vector2.ONE
-	else:
-		var pulse := absf(sin(_timer * 40.0))
-		alert.modulate = Color(1, 0.2, 0.2, 0.6 + 0.4 * pulse)
-		alert.scale = Vector2.ONE * (1.0 + 0.3 * pulse)
 
 
 func _update_facing() -> void:

@@ -1,0 +1,300 @@
+extends Control
+
+# Dessin dans le repère du calque N08. Les textes gardent leur taille quand
+# la caméra zoome. Les requêtes de portée restent dans le tick physique.
+const Guide := preload("res://scripts/ui/debug/dodge_guide.gd")
+const MONO := preload("res://assets/fonts/SpaceMono-Bold.ttf")
+const BG := UiTokens.SURFACE_LOWEST
+const TEXT := UiTokens.ON_SURFACE
+const MUTED := UiTokens.ON_SURFACE_VARIANT
+const WINDUP := UiTokens.DEBUG_WARN
+const ACTIVE := UiTokens.DEBUG_HITBOX
+const REST := Color("#939DB7")
+const PERFECT := Color("#58F2C2")
+const CYAN := UiTokens.DEBUG_PERCEPTION
+const WIDTH := 228
+const TRACK := WIDTH - 20
+const GAP := 10
+
+var guides: Dictionary[int, Guide] = {}
+
+
+func _ready() -> void:
+	process_physics_priority = 1100
+	Debug.layer_changed.connect(_layer_changed)
+	Debug.overlay_toggled.connect(_refresh.unbind(1))
+	visibility_changed.connect(_refresh)
+	_refresh()
+
+
+func _layer_changed(layer: StringName, _enabled: bool) -> void:
+	if layer == &"labels" or layer == &"ai":
+		_refresh()
+
+
+func _refresh() -> void:
+	var enabled := is_visible_in_tree() and Debug.recording and Debug.is_layer_enabled(&"labels")
+	set_physics_process(enabled)
+	if not enabled or not Debug.is_layer_enabled(&"ai"):
+		guides.clear()
+	queue_redraw()
+
+
+func _physics_process(_delta: float) -> void:
+	if get_tree().paused:
+		return
+	guides.clear()
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player and _visible_actor(player) and Debug.is_layer_enabled(&"ai"):
+		for enemy in get_tree().get_nodes_in_group(&"enemy"):
+			if enemy is Grunt and _visible_actor(enemy) and enemy._phase in [Grunt.Phase.WINDUP, Grunt.Phase.ACTIVE]:
+				var guide := Guide.new()
+				guide.read(enemy, player)
+				guides[enemy.get_instance_id()] = guide
+	queue_redraw()
+
+
+func _visible_actor(actor: Combatant) -> bool:
+	return actor.is_node_ready() and actor.is_visible_in_tree() and not actor.is_queued_for_deletion() and actor.health.current > 0
+
+
+func _draw() -> void:
+	if not is_physics_processing() or not Debug.recording or UIRouter.is_blocking():
+		return
+	var entries: Array[Dictionary] = []
+	var canvas := get_global_transform_with_canvas().affine_inverse()
+	for actor in get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"player"):
+		if not (actor is Player or actor is Enemy) or not _visible_actor(actor):
+			continue
+		var point: Vector2 = canvas * actor.visual.get_global_transform_with_canvas() * Vector2(actor.visual.size.x / 2, 0)
+		if not Rect2(Vector2.ZERO, size).has_point(point):
+			continue
+		entries.append({"actor": actor, "head": point.round()})
+	entries.sort_custom(func(a, b): return a.head.x < b.head.x)
+	_layout(entries)
+	for entry in entries:
+		if not entry.has("card"):
+			continue
+		var card: Rect2 = entry.card
+		var head: Vector2 = entry.head - Vector2(0, 6)
+		var pin := Vector2(clampf(head.x, card.position.x + 14, card.end.x - 14), clampf(head.y, card.position.y, card.end.y))
+		var color := CYAN if entry.actor is Player else ACTIVE
+		draw_line(pin, head, color, 1.5, true)
+		draw_circle(head, 3, color)
+	for entry in entries:
+		if entry.has("card"):
+			_draw_card(entry.actor, entry.card)
+
+
+# Répartir les combattants proches de part et d'autre du duel et passer
+# à la rangée supérieure si le bord de l'écran empêche le placement.
+func _layout(entries: Array[Dictionary]) -> void:
+	var occupied: Array[Rect2] = []
+	for i in entries.size():
+		var entry := entries[i]
+		var point: Vector2 = entry.head
+		var x := point.x - WIDTH * 0.5
+		if i + 1 < entries.size():
+			var neighbor: Vector2 = entries[i + 1].head
+			if absf(point.y - neighbor.y) < 110:
+				x = minf(x, (point.x + neighbor.x - GAP) * 0.5 - WIDTH)
+		if point.y < 200:
+			x = point.x + 40 if point.x < size.x * 0.5 else point.x - WIDTH - 40
+		var desired := clampf(roundf(x), GAP, size.x - WIDTH - GAP)
+		var box := Rect2(desired, clampf(point.y - 136, 114, size.y - 164), WIDTH, 82)
+		while box.position.y >= 64:
+			var free := true
+			for previous in occupied:
+				if previous.grow(GAP).intersects(box):
+					box.position.x = previous.end.x + GAP
+					free = false
+					break
+			if free:
+				occupied.append(box)
+				entry.card = box
+				break
+			if box.end.x > size.x - GAP:
+				box.position = Vector2(desired, box.position.y - box.size.y - GAP)
+
+
+func _text(at: Vector2, value: String, color := TEXT, width := TRACK, right := false, pixels := 13) -> void:
+	draw_string(MONO, at, value, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, width, pixels, color)
+
+
+func _draw_card(actor: Combatant, box: Rect2) -> void:
+	var pos := box.position
+	var accent := CYAN if actor is Player else ACTIVE
+	var title := "PLAYER" if actor is Player else String(actor.name).to_upper()
+	if actor is Grunt and actor.attack_data and actor._phase in [Grunt.Phase.WINDUP, Grunt.Phase.ACTIVE]:
+		title = "GRUNT / " + actor.attack_data.display_name.to_upper()
+	draw_rect(box, BG)
+	draw_rect(box, UiTokens.OUTLINE_VARIANT, false, 1)
+	draw_rect(Rect2(pos, Vector2(3, box.size.y)), accent)
+	_text(pos + Vector2(10, 17), title, accent, 120, false, 12)
+	_text(pos + Vector2(10, 17), "%d / %d HP" % [actor.health.current, actor.health.max_health], MUTED, TRACK, true, 12)
+	if actor is Grunt:
+		_draw_grunt(pos, actor)
+	elif actor is Player:
+		_draw_player(pos, actor)
+	else:
+		_simple(pos, actor.debug_phase(), "HP", float(actor.health.current) / maxi(1, actor.health.max_health), accent)
+
+
+func _simple(pos: Vector2, label: String, value: String, ratio: float, color: Color) -> void:
+	_text(pos + Vector2(10, 39), label, TEXT, 118)
+	_text(pos + Vector2(10, 39), value, color, TRACK, true)
+	_track(pos, 0, 1, UiTokens.OUTLINE_VARIANT)
+	_track(pos, 0, ratio, color)
+	_text(pos + Vector2(10, 73), "HITSTOP" if TimeDirector.hitstop_active else "x%.2f" % TimeDirector.bullet_factor, MUTED, TRACK, false, 11)
+
+
+func _draw_grunt(pos: Vector2, grunt: Grunt) -> void:
+	var timer := grunt._timer
+	match grunt._phase:
+		Grunt.Phase.IDLE:
+			var ratio := timer / maxf(0.001, grunt.attack_period)
+			_simple(pos, "APPROCHE" if absf(grunt.velocity.x) > 1 else "ATTENTE", "PRÊT" if ratio >= 1 else "CHARGE", ratio, WINDUP)
+			return
+		Grunt.Phase.GUARD, Grunt.Phase.STAGGER:
+			var guard := grunt._phase == Grunt.Phase.GUARD
+			var total := Grunt.GUARD_DURATION if guard else grunt._stagger_duration
+			_simple(pos, "GARDE" if guard else "ÉTOURDI", "%02d F" % ceili((total - timer) * 60), 1.0 - timer / maxf(0.001, total), CYAN if guard else ACTIVE)
+			return
+	var guide := guides.get(grunt.get_instance_id()) as Guide
+	var wind := grunt.windup_time
+	# La bande verte et le curseur traversent la même fenêtre que le texte.
+	var until := 0.0
+	if guide and guide.impact_ticks > 0:
+		until = _world_seconds(guide.impact_ticks)
+		if grunt.is_winding_up():
+			wind = timer + until - guide.first_frame / 60.0
+	var end := wind + grunt.active_time
+	var duration := maxf(0.001, end + grunt.recovery_time)
+	var now := timer
+	if until > 0:
+		now = wind + guide.first_frame / 60.0 - until
+	elif grunt._phase == Grunt.Phase.ACTIVE:
+		now += wind
+	elif grunt._phase == Grunt.Phase.RECOVERY:
+		now += end
+	_track(pos, 0, wind / duration, WINDUP)
+	_track(pos, wind / duration, end / duration, ACTIVE)
+	_track(pos, end / duration, 1, REST)
+	_legend(pos, ["PRÉPA", "ACTIF", "RÉCUP"], [WINDUP, ACTIVE, REST])
+	_cursor(pos, now / duration)
+	if guide and guide.cue != Guide.Cue.NONE:
+		_draw_guide(pos, guide, wind, duration)
+	else:
+		var phase := "PRÉPARATION" if grunt.is_winding_up() else "RÉCUPÉRATION"
+		if grunt._phase == Grunt.Phase.ACTIVE:
+			phase = "ACTIF" if grunt.hitbox.is_active() else "ARMÉ"
+		_text(pos + Vector2(10, 39), phase, TEXT, 120)
+		_text(pos + Vector2(10, 39), "F%02d" % floori(timer * 60 + 0.00001), MUTED, TRACK, true)
+
+
+func _world_seconds(ticks: int) -> float:
+	var slow := mini(TimeDirector.slow_ticks_remaining(), ticks)
+	return (ticks - slow + slow * TimeDirector.bullet_factor) / Engine.physics_ticks_per_second
+
+
+func _draw_guide(pos: Vector2, guide: Guide, wind: float, duration: float) -> void:
+	var cue := guide.cue
+	var tint := MUTED
+	var label := ""
+	match cue:
+		Guide.Cue.WAIT:
+			label = "PERFECT DANS %02d F" % (guide.impact_ticks - guide.perfect_ticks)
+			tint = WINDUP
+		Guide.Cue.NOW:
+			label = "[%s] DODGE !" % InputPromptManager.action_key(&"dodge")
+			tint = PERFECT
+		Guide.Cue.OUT_OF_RANGE:
+			label = "HORS PORTÉE"
+		Guide.Cue.BLOCKED:
+			label = "DODGE BLOQUÉ"
+		Guide.Cue.FROZEN:
+			label = "HITSTOP"
+		Guide.Cue.DODGING:
+			label = "ESQUIVE EN COURS"
+	var hot := cue == Guide.Cue.NOW
+	draw_rect(Rect2(pos + Vector2(4, 21), Vector2(WIDTH - 5, 22)), tint if hot else UiTokens.SURFACE_HIGH)
+	_text(pos + Vector2(10, 37), label, BG if hot else tint, 151)
+	_text(pos + Vector2(10, 37), "T-%02d" % guide.impact_ticks, BG if hot else TEXT, TRACK, true)
+	var impact := wind + guide.first_frame / 60.0
+	var window := _window_seconds(guide)
+	_track(pos, (impact - window) / duration, impact / duration, PERFECT, 45, 3)
+
+
+func _window_seconds(guide: Guide) -> float:
+	var ticks := guide.impact_ticks
+	if ticks >= guide.perfect_ticks:
+		return _world_seconds(ticks) - _world_seconds(ticks - guide.perfect_ticks)
+	return _world_seconds(ticks) + (guide.perfect_ticks - ticks) * TimeDirector.bullet_factor / Engine.physics_ticks_per_second
+
+
+func _draw_player(pos: Vector2, player: Player) -> void:
+	var state := player.state_machine.current_state
+	if not state:
+		return
+	if state.name == &"Attack":
+		var data: AttackData = state._data
+		var duration := maxf(1, data.duration * 60)
+		var first := duration
+		_track(pos, 0, 1, REST)
+		for segment in data.hitbox_frames:
+			if segment:
+				first = minf(first, segment.frame_start)
+				_track(pos, segment.frame_start / duration, (segment.frame_end + 1) / duration, ACTIVE)
+		_track(pos, 0, first / duration, WINDUP)
+		_legend(pos, ["PRÉPA", "ACTIF", "RÉCUP"], [WINDUP, ACTIVE, REST])
+		# La hitbox commence sa lecture à F0 après l'entrée dans Attack.
+		var frame := maxi(0, floori(state._elapsed * 60.0 + 0.00001) - 1)
+		if player.attack_hitbox._playing:
+			frame = maxi(0, player.attack_hitbox._last_index)
+		_text(pos + Vector2(10, 39), data.display_name.to_upper(), TEXT, 164)
+		_text(pos + Vector2(10, 39), "F%02d" % frame, MUTED, TRACK, true)
+		_cursor(pos, frame / duration)
+	elif state.name == &"Dodge":
+		var m := player.movement
+		var duration := maxf(0.001, m.dodge_duration)
+		var perfect := minf(m.perfect_window, m.dodge_iframes)
+		_track(pos, 0, perfect / duration, PERFECT)
+		_track(pos, perfect / duration, m.dodge_iframes / duration, CYAN)
+		_track(pos, m.dodge_iframes / duration, 1, REST)
+		_legend(pos, ["PERFECT", "INVUL.", "RÉCUP"], [PERFECT, CYAN, REST])
+		_text(pos + Vector2(10, 39), "PERFECT !" if state._perfect else "DODGE", PERFECT if state._perfect else TEXT)
+		_text(pos + Vector2(10, 39), "F%02d" % roundi(state._elapsed * 60), MUTED, TRACK, true)
+		_cursor(pos, state._elapsed / duration)
+	else:
+		var cooldown := player.dodge_cooldown_timer
+		var recharge := player.movement.dodge_cooldown
+		if player.dodge_chain >= 3:
+			recharge += player.movement.dodge_fatigue_delay
+		var label := "DODGE PRÊT" if player.can_dodge() else "DODGE —"
+		if cooldown > 0:
+			label = "DODGE %02d F" % ceili(cooldown * 60)
+		elif state.name in [&"Hurt", &"WallSlide", &"Slide"] or player.wall_lock_timer > 0.0:
+			label = "DODGE —"
+		_simple(pos, String(state.name).to_upper(), label, 1 - cooldown / maxf(0.001, recharge), CYAN)
+		var frames := ceili(minf(player.movement.perfect_window, player.movement.dodge_iframes) * 60)
+		_text(pos + Vector2(10, 73), "PERFECT  %02d F" % frames, PERFECT, TRACK, true, 11)
+
+
+func _track(pos: Vector2, start: float, end: float, color: Color, y := 50, height := 8) -> void:
+	var left := roundf(clampf(start, 0, 1) * TRACK)
+	var right := roundf(clampf(end, 0, 1) * TRACK)
+	if right > left:
+		draw_rect(Rect2(pos + Vector2(10 + left, y), Vector2(maxf(1, right - left - 1), height)), color)
+
+
+func _cursor(pos: Vector2, progress: float) -> void:
+	var at := pos + Vector2(10 + roundf(TRACK * clampf(progress, 0, 1)), 48)
+	draw_rect(Rect2(at - Vector2(2, 0), Vector2(5, 13)), BG)
+	draw_rect(Rect2(at, Vector2(2, 13)), Color.WHITE)
+
+
+func _legend(pos: Vector2, names: Array, colors: Array) -> void:
+	for i in 3:
+		var at := pos + Vector2(10 + 74 * i, 73)
+		draw_rect(Rect2(at - Vector2(0, 7), Vector2(6, 6)), colors[i])
+		_text(at + Vector2(10, 0), names[i], MUTED, 60, false, 11)
