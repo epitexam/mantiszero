@@ -53,7 +53,7 @@ func _physics_process(_delta: float) -> void:
 		for enemy in get_tree().get_nodes_in_group(&"enemy"):
 			if not enemy is GruntScript or not _visible_actor(enemy):
 				continue
-			if enemy._phase not in [GruntScript.Phase.WINDUP, GruntScript.Phase.ACTIVE]:
+			if not enemy.is_attacking():
 				continue
 			if not Rect2(Vector2.ZERO, size).has_point(_head(canvas, enemy)):
 				continue
@@ -170,7 +170,7 @@ func _draw_card(actor: Combatant, box: Rect2) -> void:
 	var pos := box.position
 	var accent := CYAN if actor is Player else ACTIVE
 	var title := "PLAYER" if actor is Player else String(actor.name).to_upper()
-	if actor is GruntScript and actor.attack_data and actor._phase in [GruntScript.Phase.WINDUP, GruntScript.Phase.ACTIVE]:
+	if actor is GruntScript and actor.attack_data and actor.is_attacking():
 		var guide := guides.get(actor.get_instance_id()) as Guide
 		title = "GRUNT / " + actor.attack_data.display_name.to_upper()
 		if guide and guide.simultaneous > 1:
@@ -197,15 +197,15 @@ func _simple(pos: Vector2, label: String, value: String, ratio: float, color: Co
 
 
 func _draw_grunt(pos: Vector2, grunt: GruntScript) -> void:
-	var timer := grunt._timer
-	match grunt._phase:
+	var timer := grunt.phase_time
+	match grunt.current_phase:
 		GruntScript.Phase.IDLE:
 			var ratio := timer / maxf(0.001, grunt.attack_period)
 			_simple(pos, "APPROCHE" if absf(grunt.velocity.x) > 1 else "ATTENTE", "PRÊT" if ratio >= 1 else "CHARGE", ratio, WINDUP)
 			return
 		GruntScript.Phase.GUARD, GruntScript.Phase.STAGGER:
-			var guard := grunt._phase == GruntScript.Phase.GUARD
-			var total := GruntScript.GUARD_DURATION if guard else grunt._stagger_duration
+			var guard := grunt.current_phase == GruntScript.Phase.GUARD
+			var total := GruntScript.GUARD_DURATION if guard else grunt.stagger_duration
 			_simple(pos, "GARDE" if guard else "ÉTOURDI", "%02d F" % ceili((total - timer) * 60), 1.0 - timer / maxf(0.001, total), CYAN if guard else ACTIVE)
 			return
 	var guide := guides.get(grunt.get_instance_id()) as Guide
@@ -221,9 +221,9 @@ func _draw_grunt(pos: Vector2, grunt: GruntScript) -> void:
 	var now := timer
 	if until > 0:
 		now = wind + guide.first_frame / 60.0 - until
-	elif grunt._phase == GruntScript.Phase.ACTIVE:
+	elif grunt.current_phase == GruntScript.Phase.ACTIVE:
 		now += wind
-	elif grunt._phase == GruntScript.Phase.RECOVERY:
+	elif grunt.current_phase == GruntScript.Phase.RECOVERY:
 		now += end
 	_track(pos, 0, wind / duration, WINDUP)
 	_track(pos, wind / duration, end / duration, ACTIVE)
@@ -234,7 +234,7 @@ func _draw_grunt(pos: Vector2, grunt: GruntScript) -> void:
 		_draw_guide(pos, guide, wind, duration)
 	else:
 		var phase := "PRÉPARATION" if grunt.is_winding_up() else "RÉCUPÉRATION"
-		if grunt._phase == GruntScript.Phase.ACTIVE:
+		if grunt.current_phase == GruntScript.Phase.ACTIVE:
 			phase = "ACTIF" if grunt.hitbox.is_active() else "ARMÉ"
 		_text(pos + Vector2(10, 39), phase, TEXT, 120)
 		_text(pos + Vector2(10, 39), "F%02d" % floori(timer * 60 + 0.00001), MUTED, TRACK, true)
@@ -291,7 +291,7 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 	if not state:
 		return
 	if state.name == &"Attack":
-		var data: AttackData = state._data
+		var data: AttackData = state.attack_data
 		var duration := maxf(1, data.duration * 60)
 		var first := duration
 		_track(pos, 0, 1, REST)
@@ -302,9 +302,9 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 		_track(pos, 0, first / duration, WINDUP)
 		_legend(pos, ["PRÉPA", "ACTIF", "RÉCUP"], [WINDUP, ACTIVE, REST])
 		# La hitbox commence sa lecture à F0 après l'entrée dans Attack.
-		var frame := maxi(0, floori(state._elapsed * 60.0 + 0.00001) - 1)
-		if player.attack_hitbox._playing:
-			frame = maxi(0, player.attack_hitbox._last_index)
+		var frame := maxi(0, floori(state.elapsed * 60.0 + 0.00001) - 1)
+		if player.attack_hitbox.playing:
+			frame = maxi(0, player.attack_hitbox.last_frame)
 		_text(pos + Vector2(10, 39), data.display_name.to_upper(), TEXT, 164)
 		_text(pos + Vector2(10, 39), "F%02d" % frame, MUTED, TRACK, true)
 		_cursor(pos, frame / duration)
@@ -316,9 +316,9 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 		_track(pos, perfect / duration, m.dodge_iframes / duration, CYAN)
 		_track(pos, m.dodge_iframes / duration, 1, REST)
 		_legend(pos, ["PERFECT", "INVUL.", "RÉCUP"], [PERFECT, CYAN, REST])
-		_text(pos + Vector2(10, 39), "PERFECT !" if state._perfect else "DODGE", PERFECT if state._perfect else TEXT)
-		_text(pos + Vector2(10, 39), "F%02d" % roundi(state._elapsed * 60), MUTED, TRACK, true)
-		_cursor(pos, state._elapsed / duration)
+		_text(pos + Vector2(10, 39), "PERFECT !" if state.perfect else "DODGE", PERFECT if state.perfect else TEXT)
+		_text(pos + Vector2(10, 39), "F%02d" % roundi(state.elapsed * 60), MUTED, TRACK, true)
+		_cursor(pos, state.elapsed / duration)
 	else:
 		var cooldown := player.dodge_cooldown_timer
 		var recharge := player.movement.dodge_cooldown

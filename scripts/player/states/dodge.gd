@@ -1,6 +1,13 @@
 extends State
 
 # Impulsion horizontale, freinage puis récupération. Le regard est conservé.
+var elapsed: float:
+	get:
+		return _elapsed
+var perfect: bool:
+	get:
+		return _perfect
+
 var _direction := 1
 var _elapsed := 0.0
 var _ghost_timer := 0.0

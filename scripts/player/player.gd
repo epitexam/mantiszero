@@ -22,6 +22,7 @@ signal attack_dodged(hit: HitResult)
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var attack_hitbox: Hitbox = $HitboxPivot/AttackHitbox
+@onready var hurtbox: Hurtbox = $Hurtbox
 @onready var health: Health = $Health
 @onready var invulnerability: Invulnerability = $Invulnerability
 @onready var combo: ComboTracker = $ComboTracker
@@ -156,6 +157,30 @@ func can_dash() -> bool:
 
 func can_dodge() -> bool:
 	return dodge_cooldown_timer <= 0.0 and (is_on_floor() or air_dodges_left > 0)
+
+
+# À interroger pendant la physique, après le déplacement du tick courant.
+func can_dodge_next_tick() -> bool:
+	var step := 1.0 / Engine.physics_ticks_per_second
+	if not can_process() or not is_physics_processing() or dodge_cooldown_timer > step:
+		return false
+	if not is_on_floor() and air_dodges_left == 0:
+		return false
+	var state := state_machine.current_state
+	if not state:
+		return false
+	match state.name:
+		&"Attack":
+			return state.allows_dodge_after(step)
+		&"WallJump":
+			return wall_lock_timer <= step
+		&"Crouch":
+			return can_stand()
+		&"Idle", &"Run":
+			return is_on_floor()
+		&"Guard", &"Jump", &"DoubleJump", &"Fall", &"Dash", &"AirDash":
+			return true
+	return false
 
 
 func begin_dodge() -> void:

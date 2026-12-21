@@ -9,6 +9,13 @@ enum Cancel { JUMP = 1, GUARD = 2, DODGE = 4, DASH = 8, LIGHT = 16, HEAVY = 32 }
 
 const DEFENSIVE := {&"jump": Cancel.JUMP, &"guard": Cancel.GUARD, &"dodge": Cancel.DODGE, &"dash": Cancel.DASH}
 
+var attack_data: AttackData:
+	get:
+		return _data
+var elapsed: float:
+	get:
+		return _elapsed
+
 var _data: AttackData
 var _elapsed := 0.0
 var _riposte_boost := 0.0
@@ -134,6 +141,10 @@ func physics_update(delta: float) -> void:
 		return
 	if _elapsed + 0.000001 >= _data.duration:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
+
+
+func allows_dodge_after(step: float) -> bool:
+	return allows_dodge(floori((_elapsed + step) * 60.0 + 0.00001))
 
 
 func allows_dodge(frame: int) -> bool:

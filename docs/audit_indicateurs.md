@@ -6,12 +6,21 @@ Référence de départ `4615bc7`, Godot 4.8 stable `6b1d9928d`, physique à 60 H
 
 | Priorité | Reproduction | Correction et contrôle |
 |---|---|---|
-| Critique | Après un import de `a735351`, charger les nouveaux fichiers sans réindexation. La suite signale 27 erreurs de parsing. `Grunt` manque au registre global et le typage de `grunt`, `urgent` et des phases échoue en cascade. | Les trois scripts d’affichage préchargent le script de l’ennemi comme type. Vérification avec le cache précédent et après import vierge. |
+| Critique | Après un import de `a735351`, charger les nouveaux fichiers sans réindexation. La suite signale 27 erreurs de parsing. `Grunt` manque au registre global et le typage de `grunt`, `urgent` et des phases échoue en cascade. | Les panneaux et le guide préchargent le script de l’ennemi comme type. L’alerte n’en dépend plus. Vérification avec le cache précédent et après import vierge. |
 | Haute | À 30 FPS, après une esquive parfaite, une autre frappe décalée de deux ticks s’active au bout de deux ticks alors que le guide en annonce quatre. | Le combat utilise un pas physique par tick. La vitesse de déplacement tient compte du delta que reçoit réellement `move_and_slide`. Le test compare la prévision au début d’activité de la deuxième hitbox. |
 | Haute | Deux ou trois Grunts attaquent simultanément. Chaque panneau demande une esquive, mais le premier contact consomme la fenêtre parfaite. | Un seul appel à esquiver pour le contact atteignable le plus proche dans le temps. Les autres frappes indiquent `SIMULTANÉ` ou `FRAPPE SUIVANTE`. L’ordre de l’arbre départage les panneaux à égalité. Seul le combat détermine la cible de riposte. |
 | Moyenne | Quatre personnages se touchent près du bord droit, à 210 px du haut. Un seul panneau reste visible. | Les panneaux voisins sont placés en groupe. Le test vérifie les quatre rectangles, leurs limites et leur séparation. |
 
 Le guide utilise la même forme, le même miroir et les mêmes filtres de collision que la hitbox. Il vérifie aussi la ligne de vue entre les torses. Dans le bac à sable, le fauchage à 58 px touche à la limite du rectangle, celui à 58,01 px échoue. Le guide exclut le second.
+
+## Revue des pratiques Godot 4.8
+
+Périmètre de la revue sur la base de `3cabdb9` : alerte en jeu, panneaux de combat, décision d’esquive et lecture des hitbox.
+
+- [Organisation des scènes](https://docs.godotengine.org/en/4.8/tutorials/best_practices/scene_organization.html) — le Grunt transmet le temps de préparation à son alerte. Celle-ci peut être dessinée sans connaître le type ni l’arborescence de son parent.
+- [Conventions GDScript](https://docs.godotengine.org/en/4.8/tutorials/scripting/gdscript/gdscript_styleguide.html) — le préfixe `_` signale un détail privé. Les panneaux lisent les phases et chronomètres via des propriétés publiques. L’état d’attaque vérifie la fenêtre de cancel et le joueur expose `can_dodge_next_tick()`. Le guide utilise la référence typée à la hurtbox conservée par le joueur.
+- [Accès à l’espace physique](https://docs.godotengine.org/en/4.8/tutorials/physics/ray-casting.html#accessing-space) — la portée, la ligne de vue et la possibilité de se relever sont évaluées en physique, après le combat. Le dessin ne lance aucune requête dans l’espace physique.
+- Les scripts d’inspection restent sous `scripts/ui/debug/`, hors de l’export de production. Les scripts du jeu ne les préchargent pas.
 
 ## Mesures après correction
 

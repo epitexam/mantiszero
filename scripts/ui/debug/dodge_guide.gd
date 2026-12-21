@@ -16,7 +16,7 @@ var first_frame := 0
 func read(grunt: GruntScript, player: Player) -> void:
 	if not player or not grunt.attack_data or not grunt.can_process() or not grunt.is_physics_processing():
 		return
-	if grunt._phase not in [GruntScript.Phase.WINDUP, GruntScript.Phase.ACTIVE]:
+	if not grunt.is_attacking():
 		return
 	first_frame = -1
 	for segment in grunt.attack_data.hitbox_frames:
@@ -39,7 +39,7 @@ func read(grunt: GruntScript, player: Player) -> void:
 		cue = Cue.BLOCKED
 	elif impact_ticks > perfect_ticks:
 		cue = Cue.WAIT
-	elif not can_start(player):
+	elif not player.can_dodge_next_tick():
 		cue = Cue.BLOCKED
 	else:
 		cue = Cue.NOW
@@ -50,10 +50,10 @@ func _until_impact(grunt: GruntScript) -> int:
 	# Reproduire les additions du Grunt évite un décalage d'un tick aux
 	# bornes flottantes. La première frame scannée par Hitbox est F0.
 	var winding := grunt.is_winding_up()
-	if not winding and (not grunt.hitbox._playing or grunt.hitbox._last_index >= first_frame):
+	if not winding and (not grunt.hitbox.playing or grunt.hitbox.last_frame >= first_frame):
 		return -1
-	var timer := grunt._timer
-	var frame := 0.0 if winding else grunt.hitbox._elapsed_frames
+	var timer := grunt.phase_time
+	var frame := 0.0 if winding else grunt.hitbox.elapsed_frames
 	var slow := TimeDirector.slow_ticks_remaining()
 	var hz := Engine.physics_ticks_per_second
 	for tick in range(1, hz * 5 + 1):
@@ -73,28 +73,9 @@ func _until_impact(grunt: GruntScript) -> int:
 
 
 func _in_reach(grunt: GruntScript, player: Player) -> bool:
-	var hurt := player.get_node("Hurtbox") as Hurtbox
+	var hurt := player.hurtbox
 	for segment in grunt.attack_data.hitbox_frames:
 		if segment and segment.frame_start == first_frame and segment.frame_end >= first_frame:
 			if grunt.hitbox.would_touch(segment, hurt):
 				return Combat.clear_path(grunt.hitbox, grunt.hitbox.global_position, player.global_position)
-	return false
-
-
-static func can_start(player: Player) -> bool:
-	if not player.can_process() or player.dodge_cooldown_timer > 1.0 / Engine.physics_ticks_per_second:
-		return false
-	if not player.is_on_floor() and player.air_dodges_left == 0:
-		return false
-	var state := player.state_machine.current_state
-	match state.name:
-		&"Attack":
-			var next: float = state._elapsed + 1.0 / Engine.physics_ticks_per_second
-			return state.allows_dodge(floori(next * 60.0 + 0.00001))
-		&"WallJump":
-			return player.wall_lock_timer <= 1.0 / Engine.physics_ticks_per_second
-		&"Crouch":
-			return player.can_stand()
-		&"Idle", &"Run", &"Guard", &"Jump", &"DoubleJump", &"Fall", &"Dash", &"AirDash":
-			return true
 	return false

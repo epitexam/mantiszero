@@ -4,6 +4,7 @@ extends Enemy
 # Grunt : attaque périodique télégraphiée.
 # IDLE -> WINDUP (clignote rouge, regarde le joueur) -> ACTIVE (hitbox) -> RECOVERY.
 
+const WarningScript := preload("res://scripts/ui/attack_warning.gd")
 const GUARD_DURATION := 0.55
 
 enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, GUARD, STAGGER }
@@ -18,13 +19,23 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, GUARD, STAGGER }
 @export var hint_time := 0.15
 @export var attack_data: AttackData
 
-@onready var alert: Node2D = $Alert
+@onready var alert: WarningScript = $Alert
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var hitbox: Hitbox = $HitboxPivot/AttackHitbox
 @onready var facing: Facing = $Facing
 
 var guard_points := 100
+var current_phase: Phase:
+	get:
+		return _phase
+var phase_time: float:
+	get:
+		return _timer
+var stagger_duration: float:
+	get:
+		return _stagger_duration
+
 var _stagger_duration := 0.0
 var _phase: Phase = Phase.IDLE
 var _timer := 0.0
@@ -83,7 +94,7 @@ func _physics_process(_delta: float) -> void:
 		Phase.WINDUP:
 			_update_facing()
 			visual.color = Color(1, 0.4, 0.4) if not SettingsManager.reduced_motion and fmod(_timer, 0.16) < 0.08 else _base_color
-			alert.queue_redraw()
+			alert.set_windup(_timer, windup_time, hint_time)
 			if _timer >= windup_time:
 				_set_phase(Phase.ACTIVE)
 		Phase.ACTIVE:
@@ -112,6 +123,7 @@ func _set_phase(phase: Phase) -> void:
 	_timer = 0.0
 	alert.visible = phase == Phase.WINDUP
 	if phase == Phase.WINDUP:
+		alert.set_windup(_timer, windup_time, hint_time)
 		# Le clignotement de windup possède la couleur : on coupe le tween de flash.
 		if _flash_tween and _flash_tween.is_valid():
 			_flash_tween.kill()
@@ -157,6 +169,10 @@ func _has_floor_ahead(direction: int) -> bool:
 	query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
 	query.collision_mask = 1
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func is_attacking() -> bool:
+	return _phase == Phase.WINDUP or _phase == Phase.ACTIVE
 
 
 func is_winding_up() -> bool:

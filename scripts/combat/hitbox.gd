@@ -11,6 +11,16 @@ signal became_active
 ## Éviter de balayer la salle en cas de téléportation.
 @export var sweep_limit := 160.0
 
+var playing: bool:
+	get:
+		return _playing
+var last_frame: int:
+	get:
+		return _last_index
+var elapsed_frames: float:
+	get:
+		return _elapsed_frames
+
 var _data: AttackData
 var _elapsed_frames := 0.0
 var _end_frame := 0
