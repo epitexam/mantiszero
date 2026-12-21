@@ -88,7 +88,7 @@ func _compact_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not visible:
+	if not is_visible_in_tree():
 		return
 	if Time.get_ticks_msec() < _refresh_at:
 		return

@@ -73,28 +73,24 @@ unique_name_in_owner = true
 layout_mode = 2
 index_text = "01"
 label_text = "RESUME"
-shortcut_text = "[ESC]"
 
 [node name="Restart" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "02"
 label_text = "RESTART"
-shortcut_text = "[R]"
 
 [node name="Settings" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "03"
 label_text = "SETTINGS"
-shortcut_text = "[P]"
 
 [node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "04"
 label_text = "MAIN MENU"
-shortcut_text = "[Q]"
 
 [node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2

@@ -2,8 +2,7 @@ extends CanvasLayer
 
 const Signals := preload("res://scripts/components/signal_link.gd")
 
-# Notifications de combat et compteur FPS
-# optionnel. Toujours visible, indépendant du panneau de debug N08.
+# Notifications de combat et compteur FPS optionnel, indépendants du debug.
 
 const Display := preload("res://scripts/ui/combat_display.gd")
 @export var world: Node2D

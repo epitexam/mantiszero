@@ -152,6 +152,8 @@ func push_screen(id: StringName,
 		previous.process_mode = Node.PROCESS_MODE_DISABLED
 	_menu_layer.add_child(screen)
 	_stack.push_back(screen)
+	if id == &"N02":
+		_sync_debug_layer(is_blocking())
 	Signals.attach(screen.action_requested, _on_screen_action)
 	screen.on_context(context)
 	_animate_enter(screen)
@@ -189,6 +191,7 @@ func pop_screen() -> void:
 	elif get_tree().current_scene is MenuScreen:
 		_focus_screen.call_deferred(get_tree().current_scene, memory)
 	if id == &"N02":
+		_sync_debug_layer(is_blocking())
 		_pause.release()
 	screen_popped.emit(id)
 
@@ -215,6 +218,7 @@ func clear_stack(keep_paused := false) -> void:
 	_stack.clear()
 	_focus_memory.clear()
 	_restore_scene()
+	_sync_debug_layer(is_blocking())
 	if not keep_paused:
 		_pause.release()
 
@@ -235,23 +239,22 @@ func _has_screen(id: StringName) -> bool:
 	return false
 
 
-# N01 et N02 ont un fond opaque. Attendre la fin du fondu avant de
-# masquer le contenu couvert, y compris le HUD sur son propre CanvasLayer.
+# Le HUD a son propre CanvasLayer et ne suit pas la visibilité du monde.
 func _cover_scene(screen: MenuScreen) -> void:
 	if _stack.is_empty() or _stack.front() != screen or is_instance_valid(_covered_scene):
 		return
 	var scene := get_tree().current_scene
 	if screen.screen_id == &"N01" and scene is MenuScreen and (scene as MenuScreen).visible:
 		_covered_scene = scene
-	elif screen.screen_id == &"N02" and scene is Node2D and (scene as Node2D).visible:
-		_covered_scene = scene
+	elif screen.screen_id == &"N02" and scene is Node2D:
+		if (scene as Node2D).visible:
+			_covered_scene = scene
 		var hud := scene.get_node_or_null("HUD") as CanvasLayer
 		if hud != null and hud.visible:
 			_covered_hud = hud
 			hud.hide()
-	else:
-		return
-	_covered_scene.hide()
+	if is_instance_valid(_covered_scene):
+		_covered_scene.hide()
 
 
 func _restore_scene() -> void:
@@ -264,7 +267,8 @@ func _restore_scene() -> void:
 
 
 func _animate_enter(screen: MenuScreen) -> void:
-	if SettingsManager.reduced_motion:
+	# La pause doit être opaque dès la première image, même en plein combat.
+	if screen.screen_id == &"N02" or SettingsManager.reduced_motion:
 		_cover_scene(screen)
 		return
 	screen.modulate.a = 0.0
@@ -469,8 +473,15 @@ func is_blocking() -> bool:
 func _set_menu_blocked(blocked: bool) -> void:
 	if _menu_layer == null:
 		return
+	_sync_debug_layer(blocked)
 	_menu_layer.process_mode = (
 		Node.PROCESS_MODE_DISABLED if blocked else Node.PROCESS_MODE_ALWAYS)
+
+
+# Le calque N08 passe devant les menus et les modales. Le masquer sans
+# fermer ses panneaux conserve la disposition et la trace de combat.
+func _sync_debug_layer(modal_open: bool) -> void:
+	Debug.visible = Debug.is_available() and not modal_open and not _has_screen(&"N02")
 
 
 # --- Dispatch des actions d'écran ---

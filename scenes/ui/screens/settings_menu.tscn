@@ -213,21 +213,18 @@ unique_name_in_owner = true
 layout_mode = 2
 index_text = "→"
 label_text = "VIDEO"
-shortcut_text = "[V]"
 
 [node name="ControlsButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "→"
 label_text = "CONTROLS"
-shortcut_text = "[C]"
 
 [node name="MenuControlsButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "→"
 label_text = "MENU CONTROLS"
-shortcut_text = "[M]"
 
 [node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("11_action_bar")]
 unique_name_in_owner = true

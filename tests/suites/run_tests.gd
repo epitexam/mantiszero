@@ -183,15 +183,32 @@ func _test_duel() -> void:
 func _test_pause_render(sandbox: Sandbox) -> void:
 	var router := UIRouter
 	var hud := sandbox.get_node("HUD") as CanvasLayer
+	var display := hud.get_node("CombatDisplay") as Display
 	tree.current_scene = sandbox
+	Debug.toggle()
+	await _wait(3)
+	var overlay := Debug._overlay as DebugOverlay
+	var panels := overlay.get_node("EntityPanels") as Panels
+	var frame_count := Debug.history.count
+	display._help_time = 0.0
+	display._sector_time = 0.0
 	router.open_pause()
+	_check("Pause : HUD et debug retirés dès l’ouverture", not hud.visible
+			and not overlay.is_visible_in_tree() and not Debug._status.is_visible_in_tree())
 	await _wait_until(func() -> bool: return not sandbox.visible, 60)
 	_check("Pause : monde et HUD masqués", not sandbox.visible and not hud.visible)
 	_check("Ouverture des paramètres", router.push_screen(&"N03") != null)
+	await tree.process_frame
+	_check("Pause : outils inactifs dans les paramètres", not overlay.is_visible_in_tree()
+			and not panels.is_physics_processing())
 	router.pop_screen()
 	_check("Pause : retour des options sans redessiner le monde", not sandbox.visible)
 	router.close_pause()
 	_check("Pause : monde et HUD restaurés", sandbox.visible and hud.visible and not tree.paused)
+	_check("Pause : mêmes panneaux et même trace", overlay.is_visible_in_tree()
+			and panels.is_physics_processing() and frame_count > 0 and Debug.history.count == frame_count)
+	_check("Pause : aide expirée non relancée", display._help_time <= 0.0 and display._center_hint().is_empty())
+	Debug.toggle()
 	hud.hide()
 	router.open_pause()
 	router.close_pause()
@@ -1403,10 +1420,16 @@ func _test_debug() -> void:
 	debug_node.toggle_pause()
 	var router := UIRouter
 	router.open_pause()
-	debug_node.toggle()
-	_check("La pause du menu survit à F3", tree.paused)
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_F3
+		key.pressed = down
+		Input.parse_input_event(key)
+		await tree.process_frame
+	_check("La pause du menu survit à F3", tree.paused and not debug_node.owns_pause()
+			and not debug_node._overlay.is_visible_in_tree() and debug_node.recording)
 	router.close_pause()
-	debug_node.toggle()
+	_check("F6 puis Échap rend la main au jeu", not tree.paused and debug_node._overlay.is_visible_in_tree())
 	debug_node.toggle()
 	await _wait(2)
 	_check("Debug ferme le panneau N08", not debug_node.is_open())

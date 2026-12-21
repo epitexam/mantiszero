@@ -3,7 +3,6 @@ extends MenuScreen
 # N02 - Menu pause. Ouvre au-dessus du gameplay figé (get_tree().paused).
 # Émet des actions vers l'UIRouter, ne connaît ni le router ni le monde.
 
-@onready var _header: MenuHeader = %Header
 @onready var _sector: Label = %Sector
 @onready var _room: Label = %Room
 @onready var _resume: MenuRowButton = %Resume
@@ -15,7 +14,6 @@ extends MenuScreen
 func _ready() -> void:
 	screen_id = &"N02"
 	screen_title = "PAUSE"
-	Signals.attach(_header.back_pressed, _on_resume)
 	Signals.attach(_resume.pressed, _on_resume)
 	Signals.attach(_restart.pressed, _on_restart)
 	Signals.attach(_settings.pressed, _on_settings)

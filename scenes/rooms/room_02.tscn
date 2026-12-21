@@ -130,13 +130,5 @@ direction = 1
 position = Vector2(1268, 576)
 shape = SubResource("RectangleShape2D_exit_h")
 
-[node name="Label" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 300.0
-offset_bottom = 40.0
-theme_override_font_sizes/font_size = 20
-text = "Salle (0, 2)"
-
 [node name="Start" type="Marker2D" parent="."]
 position = Vector2(780, 656)

@@ -114,14 +114,12 @@ unique_name_in_owner = true
 layout_mode = 2
 index_text = "01"
 label_text = "RETRY"
-shortcut_text = "[ENTER]"
 
 [node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "02"
 label_text = "MAIN MENU"
-shortcut_text = "[Q]"
 
 [node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2

@@ -22,12 +22,6 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 		if is_node_ready():
 			_label.text = value
 
-@export var shortcut_text := "[ENTER]":
-	set(value):
-		shortcut_text = value
-		if is_node_ready():
-			_refresh_tone()
-
 @export var primary := false:
 	set(value):
 		primary = value

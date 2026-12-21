@@ -166,7 +166,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		request_report()
 		get_viewport().set_input_as_handled()
 		return
-	if UIRouter.is_blocking():
+	if not visible or UIRouter.is_blocking():
 		return
 	if not key.pressed or key.echo:
 		return
@@ -247,7 +247,7 @@ func toggle_pause() -> void:
 
 func _reset_trace() -> void:
 	release_pause()
-	if _postmortem and is_open():
+	if (_postmortem or get_tree().current_scene is MenuScreen) and is_open():
 		toggle()
 	_postmortem = false
 	recording = is_open()

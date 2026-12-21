@@ -114,6 +114,8 @@ Les réglages se trouvent dans `MovementData` et `data/attacks/riposte.tres`. N0
 | Page précédente / suivante | Suspendre puis consulter un tick plus ancien / plus récent |
 | Fin | Revenir au dernier tick sans reprendre le jeu |
 
+**Pause du jeu.** Le menu de pause masque immédiatement le HUD et les panneaux de debug, y compris dans les paramètres. F3 reste inactif pendant cette pause. À la reprise, les panneaux retrouvent leur disposition et la trace de combat est conservée. Pour étudier une frappe avec les panneaux visibles, utiliser F6.
+
 **Travailler le perfect dodge.** Ouvrir la vue combat avec **Maj + F3**. Le curseur blanc parcourt la préparation en jaune, les frappes actives en orange et la récupération en gris. Au-dessus du Grunt, le trait vert indique la fenêtre parfaite. `PERFECT DANS 08 F` annonce son ouverture dans huit ticks physiques. Quand le bandeau vert affiche **[CTRL] DODGE !**, appuyer sur la touche indiquée ou sur le bouton de la manette. `T-03` signifie que la première frappe est prévue dans trois ticks. La prévision suit le mouvement du joueur et du Grunt, le décor et le ralenti. `EN APPROCHE` signifie que la trajectoire actuelle mène au contact, mais qu’un appui immédiat ne donnerait pas de perfect. Attendre le bandeau vert.
 
 **Attaques à plusieurs impacts.** Les traits blancs repèrent les contacts prévus si la direction est maintenue. `SÉRIE ×2` signale deux contacts à venir. Une vague manquée laisse le guide actif pour la suivante. Chaque groupe déjà résolu disparaît du décompte, même si sa hitbox reste visible.

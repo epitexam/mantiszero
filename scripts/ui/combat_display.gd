@@ -22,7 +22,7 @@ var _help_time := 0.0
 var _sector_time := 0.0
 var _scan_time := 0.0
 var _bindings := ""
-var _pause := ""
+var _pause_hint := ""
 # Dernières valeurs visibles, sans générer les chaînes du HUD à chaque image.
 var _health: Vector2i
 var _rival_health: Vector2i
@@ -48,8 +48,6 @@ func _ready() -> void:
 	Signals.attach(EventBus.hit_resolved, _on_hit)
 	set_process(false)
 	Signals.attach(InputPromptManager.input_device_changed, _refresh_prompts.unbind(2))
-	Signals.attach(visibility_changed, _refresh_prompts)
-	Signals.attach(EventBus.controller_disconnected, _refresh_prompts)
 	Signals.attach(SettingsManager.settings_changed, _settings_changed)
 	_refresh_prompts()
 
@@ -74,9 +72,13 @@ func _refresh_prompts() -> void:
 		var key := InputPromptManager.action_key(action)
 		if key:
 			items.append("[%s] %s" % [key, tr(String(action).to_upper())])
-	_bindings = "   //   ".join(items)
+	var bindings := "   //   ".join(items)
 	var pause_key := InputPromptManager.action_key(&"pause")
-	_pause = "[%s] %s" % [pause_key, tr("PAUSE")] if pause_key else ""
+	var pause_hint := "[%s] %s" % [pause_key, tr("PAUSE")] if pause_key else ""
+	if bindings == _bindings and pause_hint == _pause_hint:
+		return
+	_bindings = bindings
+	_pause_hint = pause_hint
 	_help_time = 7.0
 	queue_redraw()
 
@@ -249,6 +251,14 @@ func _chip(x: float, y: float, message: String, centered := false) -> void:
 	draw_string(MONO, Vector2(x + 14, y + 23), message, HORIZONTAL_ALIGNMENT_LEFT, width - 28, 13, INK)
 
 
+func _center_hint() -> String:
+	var center := _pause_hint if _help_time > 0 else ""
+	if _sector_time > 0 and size.x >= 1040:
+		var sector := _sector.to_upper().replace("LEVEL_", "SEC. ")
+		center = sector if center.is_empty() else sector + "   //   " + center
+	return center
+
+
 func _draw() -> void:
 	if not is_instance_valid(player):
 		return
@@ -278,10 +288,7 @@ func _draw() -> void:
 	if flow.finish_ready:
 		_chip(24, 246, "%s  [%s + %s]" % [tr("FINISH"), InputPromptManager.action_key(&"move_down"), InputPromptManager.action_key(&"heavy")])
 	_draw_feedback()
-	var center := _pause
-	if (_sector_time > 0 or is_instance_valid(rival)) and size.x >= 1040:
-		center = _sector.to_upper().replace("LEVEL_", "SEC. ") + "   //   " + center
-	_chip(size.x / 2, 24, center, true)
+	_chip(size.x / 2, 24, _center_hint(), true)
 	if is_instance_valid(rival):
 		var warning := tr("! WINDUP") if rival.debug_phase() == "WINDUP" else ""
 		if rival.debug_phase() == "GUARD":

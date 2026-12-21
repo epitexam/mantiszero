@@ -83,11 +83,3 @@ target_cell = Vector2i(0, 0)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Exits/Exit_To_Level2"]
 position = Vector2(1000, 620)
 shape = SubResource("RectangleShape2D_exit_h")
-
-[node name="Label" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 300.0
-offset_bottom = 40.0
-theme_override_font_sizes/font_size = 20
-text = "Salle (1, 2)"
