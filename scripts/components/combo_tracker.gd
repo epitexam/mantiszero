@@ -38,6 +38,11 @@ func preserve_for_dodge(duration: float) -> void:
 		_timer = duration + 0.15
 
 
+func extend_offset(duration: float) -> void:
+	if offset_ready:
+		_timer = maxf(_timer, duration)
+
+
 # Attaque suivante de la chaîne (reprise après dash/dodge).
 func resume(first_attack: AttackData) -> AttackData:
 	if reached_active and attack and attack.next_attack:

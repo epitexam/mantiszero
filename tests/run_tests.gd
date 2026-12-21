@@ -36,6 +36,8 @@ func _run() -> void:
 	sandbox.queue_free()
 	await _wait(2)
 	await _test_combat_routes()
+	await _test_dodge_exits()
+	await _test_dodge_extensions()
 	await _test_precise_boxes()
 	await _test_level()
 	await _test_ui_services()
@@ -610,6 +612,107 @@ func _test_combat_routes() -> void:
 	_check("Exécution : variante aérienne", p.combo.attack == p.flow.AIR_FINISH)
 	await _wait(15)
 	_check("Exécution aérienne : coût et élimination", p.flow.tension == 30 and not is_instance_valid(dummy))
+	scene.queue_free()
+	await _wait(2)
+
+
+func _test_dodge_exits() -> void:
+	for mode in ["run", "brake", "guard", "held", "early", "late", "attack"]:
+		var scene: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+		root.add_child(scene)
+		var p: Node = scene.get_node("Player")
+		p.position.x = 250
+		await _wait(4)
+		if mode in ["run", "brake"]:
+			Input.action_press("move_right")
+		if mode == "held":
+			Input.action_press("guard")
+			await _wait(30)
+		await _tap("dodge", 1, 3)
+		if mode == "brake":
+			Input.action_release("move_right")
+			Input.action_press("move_left")
+		if mode in ["guard", "attack"]:
+			Input.action_press(mode)
+		await _wait(4)
+		if mode == "attack":
+			_check("Esquive : frappe à 100 ms", p.state_machine.current_state.name == "Attack")
+		await _wait(3)
+		var state: StringName = p.state_machine.current_state.name
+		match mode:
+			"run":
+				_check("Esquive : course sans arrêt", state == "Run" and p.velocity.x >= 275)
+			"brake":
+				_check("Esquive : freinage et retour", state == "Run" and p.velocity.x < 0 and p.position.x < 310)
+			"guard", "held":
+				_check("Esquive : garde " + mode, state == "Guard" and not p.is_invulnerable()
+						and (p.flow.parry_left > 0) == (mode == "guard"))
+			"early", "late":
+				if mode == "late":
+					await _wait(6)
+				await _tap("dodge", 1, 5 if mode == "late" else 11)
+				_check("Esquive : tampon " + mode, (p.state_machine.current_state.name == "Dodge") == (mode == "late"))
+		for action in ["move_left", "move_right", "guard", "attack"]:
+			Input.action_release(action)
+		scene.queue_free()
+		await _wait(2)
+
+
+func _test_dodge_extensions() -> void:
+	var scene: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+	root.add_child(scene)
+	var p: Node = scene.get_node("Player")
+	scene.get_node("Grunt").queue_free()
+	var dummy: Node = load("res://scenes/enemies/dummy.tscn").instantiate()
+	scene.add_child(dummy)
+	p.position = Vector2(220, 656)
+	dummy.position = Vector2(255, 656)
+	await _wait(5)
+	var hp: int = dummy.health.current
+	Input.action_press("move_right")
+	await _tap("dodge", 1, 7)
+	_check("Traversée : réorientation après le croisement", p.position.x > dummy.position.x and p.facing.direction == -1)
+	await _tap("attack", 1, 6)
+	Input.action_release("move_right")
+	_check("Traversée : frappe derrière malgré la direction maintenue", dummy.health.current < hp)
+	await _wait(55)
+	p.position.x = 280
+	dummy.position.x = 700
+	p.facing.set_direction(1)
+	await _tap("jump", 6)
+	await _tap("dodge", 1, 1)
+	_check("Air dodge : une charge et protection", p.air_dodges_left == 0 and p.is_invulnerable())
+	p.dodge_cooldown_timer = 0
+	_check("Air dodge : recharge interdite en vol", not p.can_dodge())
+	p.flow.air_left = 0
+	_combat.resolve(HitResult.new(p))
+	_check("Perfect aérien : une frappe de plus, aucune esquive", p.flow.air_left == 1 and not p.can_dodge())
+	await _tap("attack", 1, 1)
+	_check("Perfect aérien : sortie immédiate", p.combo.attack == p.flow.AIR and p.flow.air_left == 0)
+	_director.reset_effects()
+	await _wait(90)
+	_check("Air dodge : recharge à l’atterrissage", p.is_on_floor() and p.air_dodges_left == 1)
+	p.position.x = 400
+	p.facing.set_direction(1)
+	for i in 2:
+		await _tap("dodge", 1, 21)
+		_check("Fatigue : esquive %d sans pénalité" % (i + 1), p.can_dodge())
+	await _tap("dodge", 1, 1)
+	_check("Fatigue : troisième recharge allongée", p.dodge_chain == 3 and p.dodge_cooldown_timer > 0.4)
+	_combat.resolve(HitResult.new(p))
+	_check("Perfect : annulation de la fatigue", p.dodge_chain == 0 and p.dodge_cooldown_timer <= 0.32)
+	_director.reset_effects()
+	await _wait(45)
+	p.position.x = 300
+	p.state_machine.transition_to("attack", {"data": p.first_attack.next_attack})
+	await _wait(10)
+	await _tap("dodge", 1, 1)
+	_combat.resolve(HitResult.new(p))
+	await _tap("attack", 1, 1)
+	_check("Perfect : riposte intercalée", p.combo.attack == p.riposte_attack)
+	await _tap("attack", 1, 9)
+	_check("Perfect : reprise au troisième léger", p.combo.attack == p.first_attack.next_attack.next_attack)
+	_director.reset_effects()
 	scene.queue_free()
 	await _wait(2)
 

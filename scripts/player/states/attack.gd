@@ -11,6 +11,7 @@ const DEFENSIVE := {&"jump": Cancel.JUMP, &"guard": Cancel.GUARD, &"dodge": Canc
 
 var _data: AttackData
 var _elapsed := 0.0
+var _followup: AttackData
 var _motion_index := 0
 
 
@@ -24,18 +25,24 @@ func enter(msg: Dictionary = {}) -> void:
 	elif not data and player.riposte_left > 0.0 and player.riposte_attack:
 		player.riposte_left = 0.0
 		data = player.riposte_attack
-		if not player.facing.face_nearest(&"enemy", player.auto_face_range):
+		if not player.face_crossed_enemy() and not player.facing.face_nearest(&"enemy", player.auto_face_range):
 			_auto_face(player)
 	else:
 		if not data and player.combo.offset_ready:
 			data = player.combo.resume(player.first_attack)
 		_auto_face(player)
+	# Couper la dérive de sortie quand le coup repart vers la cible dépassée.
+	if is_instance_valid(player.crossed_enemy) and player.velocity.x * player.facing.direction < 0:
+		player.velocity.x = 0
+	player.crossed_enemy = null
 	player.facing.locked = true
 	_start_attack(data)
 
 
 # Priorité : input pressé > ennemi le plus proche > facing courant.
 func _auto_face(player: Player) -> void:
+	if player.face_crossed_enemy():
+		return
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	if not is_zero_approx(axis):
 		player.facing.set_direction(int(signf(axis)))
@@ -57,6 +64,10 @@ func _start_attack(data: AttackData) -> void:
 	_elapsed = 0.0
 	_motion_index = 0
 	player.flow.begin_move(_data)
+	# La riposte intercale un coup sans écraser la suite de la chaîne gagnée.
+	_followup = _data.next_attack
+	if _data == player.riposte_attack and player.combo.offset_ready and player.combo.attack != CombatFlow.AIR:
+		_followup = player.combo.resume(_followup)
 	player.combo.register(_data)
 	player.fx.punch_visual()
 	player.velocity.x *= 0.4
@@ -100,7 +111,7 @@ func physics_update(delta: float) -> void:
 		_start_attack(next)
 		return
 	if options & Cancel.LIGHT and player.input_buffer.consume("attack"):
-		_start_attack(_data.next_attack)
+		_start_attack(_followup)
 		return
 	if _elapsed + 0.000001 >= _data.duration:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
@@ -110,13 +121,13 @@ func _cancels(player: Player) -> int:
 	var confirmed := player.flow.confirm_left > 0
 	var frame := floori(_elapsed * 60.0 + 0.00001)
 	var flags := 0
+	if _data.dodge_cancelable and player.can_dodge() and _data.in_window(_data.dodge_frames, frame):
+		flags |= Cancel.DODGE
 	if player.is_on_floor():
 		if confirmed and _data.launch_cancel:
 			flags |= Cancel.JUMP
 		if confirmed and player.flow.guard > 0:
 			flags |= Cancel.GUARD
-		if _data.dodge_cancelable and player.can_dodge() and _data.in_window(_data.dodge_frames, frame):
-			flags |= Cancel.DODGE
 		if _data.dash_cancelable and player.can_dash() and _data.in_window(_data.dash_frames, frame):
 			flags |= Cancel.DASH
 	if confirmed or _elapsed + 0.000001 >= _data.cancel_window:
@@ -124,7 +135,7 @@ func _cancels(player: Player) -> int:
 		if not air or (not player.is_on_floor() and player.flow.air_left > 0):
 			if _data.heavy_followup:
 				flags |= Cancel.HEAVY
-			if _data.next_attack:
+			if _followup:
 				flags |= Cancel.LIGHT
 	return flags
 

@@ -9,6 +9,9 @@ func enter(_msg: Dictionary = {}) -> void:
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
+	if player.can_dodge() and player.input_buffer.consume("dodge"):
+		state_machine.transition_to("dodge")
+		return
 	if player.flow.try_action(player, false):
 		return
 	player.apply_horizontal(delta)

@@ -1,9 +1,9 @@
 extends State
 
 
-func enter(_msg: Dictionary = {}) -> void:
+func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
-	player.flow.start_guard()
+	player.flow.start_guard(msg.get("allow_parry", true))
 	player.velocity.x = 0
 
 

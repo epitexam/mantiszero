@@ -44,7 +44,9 @@ extends Resource
 ## Fin de l’impulsion à pleine vitesse (s).
 @export var dodge_burst := 0.0667
 ## Première sortie vers une attaque, un saut ou un dash (s).
-@export var dodge_cancel := 0.116
+@export var dodge_cancel := 0.10
+## Reprise de la course ou de la garde après la protection (s).
+@export var dodge_recovery_cancel := 0.15
 ## Fenêtre d'invulnérabilité en début d'esquive (s).
 @export var dodge_iframes := 0.15
 ## Début des i-frames donnant droit à une riposte (s).
@@ -52,6 +54,11 @@ extends Resource
 @export var riposte_window := 0.45
 ## Délai entre deux esquives (s).
 @export var dodge_cooldown := 0.32
+## Intervalle entre deux départs qui entretient la fatigue.
+@export var dodge_chain_window := 0.65
+## Recharge supplémentaire à partir de la troisième esquive.
+@export var dodge_fatigue_delay := 0.16
+@export_range(0, 3) var max_air_dodges := 1
 
 @export_group("Wall slide / wall jump")
 ## Vitesse de chute maximale en glissade sur un mur (px/s).

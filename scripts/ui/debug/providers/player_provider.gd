@@ -28,6 +28,7 @@ func collect() -> Array[DebugRow]:
 	rows.append(DebugRow.make("FACING", str(player.facing.direction)))
 	rows.append(DebugRow.make("AIR JUMPS / DASHES",
 		"%d / %d" % [player.air_jumps_left, player.air_dashes_left]))
+	rows.append(DebugRow.make("AIR DODGE / CHAIN", "%d / %d" % [player.air_dodges_left, player.dodge_chain]))
 	rows.append(DebugRow.make("DASH / DODGE CD",
 		"%.2f / %.2f" % [player.dash_cooldown_timer, player.dodge_cooldown_timer]))
 	var health_ratio := (

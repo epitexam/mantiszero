@@ -10,7 +10,7 @@
 | Esquive | Ctrl | B / Rond |
 | Saut | Espace | A / Croix |
 
-Les touches sont réassignables. Le tampon de 200 ms mémorise la verticale au moment de la pression lourde. Le gel à l’impact conserve les commandes.
+Les touches sont réassignables. Le tampon de 200 ms mémorise la verticale au moment de la pression lourde. L’esquive utilise un tampon plus court de 100 ms pour éviter les doubles départs involontaires. Le gel à l’impact conserve les commandes.
 
 ### Routes à essayer dans le bac à sable
 
@@ -31,7 +31,14 @@ Le recul horizontal du dernier impact de J2 vaut 80 px/s et J3 avance à 320 px/
 
 ### Défense
 
-À 60 Hz, l’esquive dure 15 ticks, dont 9 invulnérables et 5 parfaits au départ. Une frappe active qui aurait touché la position de départ pendant ces 5 ticks déclenche aussi la récompense parfaite une seule fois (NEAR MISS). La reprise de combo après esquive ou dash exige que le coup précédent ait atteint sa première frame active.
+À 60 Hz, l’esquive au neutre dure 15 ticks, dont 9 invulnérables et 5 parfaits au départ. Dès 100 ms, attaque, saut et dash peuvent interrompre le freinage. À 150 ms, une direction maintenue relance la course et la garde maintenue reprend sans nouvelle parade. Une frappe active qui aurait touché la position de départ pendant ces 5 ticks déclenche aussi la récompense parfaite une seule fois (NEAR MISS). La reprise de combo après esquive ou dash exige que le coup précédent ait atteint sa première frame active.
+
+#### Enchaînements après esquive
+
+- **Traversée**. Le changement de côté se détecte sur le déplacement réel. La première attaque dans les 250 ms vise en priorité la cible dépassée si elle reste proche et accessible. Un mur bloque toujours la frappe.
+- **Riposte**. Après J → J actif → esquive parfaite, appuyer sur J pour riposter immédiatement, puis sur J pour sortir le troisième léger. La fenêtre de reprise couvre les 450 ms de riposte.
+- **En l’air**. Une esquive par passage en l’air, indépendante du dash aérien. Elle interrompt la chute sans ajouter de hauteur. Se poser recharge la capacité. Esquiver après la première volée active permet de reprendre à la deuxième. Une esquive parfaite rend une frappe aérienne (plafond de trois), sans rendre la charge d’esquive.
+- **Fatigue**. Les deux premiers départs gardent 320 ms de recharge. Dès le troisième, si chaque intervalle reste inférieur à 650 ms, la recharge passe à 480 ms. Une esquive parfaite retire immédiatement le supplément et remet le compteur à zéro. Le HUD affiche la recharge pénalisée ou une charge aérienne épuisée. Le panneau joueur indique la charge et la série.
 
 La garde protège de face. Les 100 premières millisecondes permettent de parer une frappe, avec 400 ms entre deux ouvertures de parade. Une parade accorde 120 ms de protection, un gel de 55 ms et 500 ms pour contrer. Maintenir F absorbe ensuite les coups jusqu’à épuisement de la garde. Une rupture laisse passer les dégâts. La garde remonte hors blocage après 1,2 s sans impact.
 

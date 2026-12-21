@@ -100,9 +100,9 @@ func on_hurt() -> void:
 	confirm_left = 0
 
 
-func start_guard() -> void:
+func start_guard(allow_parry := true) -> void:
 	guarding = true
-	if _parry_lock <= 0:
+	if allow_parry and _parry_lock <= 0:
 		parry_left = 0.1
 		_parry_lock = 0.4
 
@@ -166,17 +166,21 @@ func try_action(player: Player, allow_guard := true, resume_combo := false) -> b
 	var data: AttackData
 	if inputs.consume("heavy"):
 		var base := HEAVY
-		if player.combo.offset_ready and player.combo.attack.heavy_followup:
+		if player.combo.offset_ready and player.combo.attack != AIR and player.combo.attack.heavy_followup:
 			base = player.combo.attack.heavy_followup
 		data = heavy_move(player, base)
 	elif inputs.consume("attack"):
 		if not grounded:
 			data = AIR
+			if player.combo.offset_ready and player.combo.attack == AIR:
+				data = AIR.next_attack
+			if player.riposte_left > 0:
+				player.riposte_left = 0
 		elif counter_left > 0:
 			counter_left = 0
 			data = COUNTER
 		elif player.riposte_left <= 0 and (player.combo.offset_ready or resume_combo):
-			data = player.combo.resume(player.first_attack)
+			data = player.first_attack if player.combo.attack == AIR else player.combo.resume(player.first_attack)
 	else:
 		return false
 	player.state_machine.transition_to("attack", {"data": data})

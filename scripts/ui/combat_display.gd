@@ -143,6 +143,7 @@ func _process(delta: float) -> void:
 	_trail = ratio if SettingsManager.reduced_motion else maxf(ratio, _trail - delta * 0.55)
 	var state := [hp.current, hp.max_health, _trail, _dash_text(), player.riposte_left > 0.0, _sector, _sector_time > 0, _help_time > 0]
 	var flow := player.flow
+	state.append_array([player.air_dodges_left, player.dodge_chain, ceili(player.dodge_cooldown_timer * 10)])
 	state.append_array([flow.rank(), flow.tension, flow.guarding, int(flow.guard), flow.counter_left > 0, _finish_ready])
 	if is_instance_valid(rival):
 		state.append_array([rival.health.current, rival.health.max_health, rival.debug_phase()])
@@ -209,6 +210,10 @@ func _draw() -> void:
 		_card(24, "MANTISZERO", player.health, "RIPOSTE", "[%s]" % key if key else tr("ATTACK"), _trail)
 	else:
 		_card(24, "MANTISZERO", player.health, tr("DASH"), _dash_text(), _trail)
+	if player.dodge_chain >= 3 and player.dodge_cooldown_timer > 0:
+		_chip(size.x * 0.5, 68, "%s  %.1f s" % [tr("DODGE"), ceilf(player.dodge_cooldown_timer * 10) / 10], true)
+	elif not player.is_on_floor() and player.air_dodges_left == 0:
+		_chip(size.x * 0.5, 68, "%s  —" % tr("DODGE"), true)
 	if critical or _impact_left > 0:
 		draw_rect(Rect2(24, 24, PANEL_WIDTH, 84), INK, false, 3)
 	if critical:

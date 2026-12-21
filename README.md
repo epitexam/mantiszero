@@ -60,12 +60,16 @@ Au sol, appuyer sur **Ctrl** ou **B / Rond** pour reculer sans se retourner. Une
 |---|---|
 | 0 à 83 ms | Le premier contact déclenche le ralenti et ouvre une riposte unique. |
 | 83 à 150 ms | Protection ordinaire, sans bonus. |
-| 150 à 250 ms | Fin du freinage, vulnérable. |
-| 320 ms | Nouvelle esquive disponible. |
+| 150 à 250 ms | Fin du freinage au neutre, sortie en course ou en garde au sol. |
+| 320 ms | Nouvelle esquive disponible (480 ms si fatigue). |
 
-- Appuyer sur attaque pendant l’impulsion pour enchaîner dès 116 ms. Saut et dash au sol deviennent aussi disponibles à ce moment.
-- **Esquive parfaite**. Pendant 450 ms, la carte du joueur affiche RIPOSTE et la touche d’attaque. La riposte permet de sortir immédiatement de l’esquive, vise l’ennemi proche, inflige 18 dégâts et enchaîne vers le deuxième coup.
-- **Conservation du combo**. Annuler le premier ou deuxième coup par une esquive ordinaire permet de reprendre au coup suivant pendant le mouvement et jusqu’à 150 ms après sa fin. Les esquives successives ne prolongent pas indéfiniment cette fenêtre.
+- Appuyer sur attaque pendant l’impulsion pour enchaîner dès 100 ms. Saut et dash au sol deviennent aussi disponibles à ce moment.
+- Maintenir une direction pour repartir en course, ou inverser après l’impulsion pour freiner et revenir. Maintenir la garde pour la reprendre sans parade automatique. Une nouvelle pression de garde pendant l’esquive peut déclencher une parade.
+- **Traversée**. Passer derrière un adversaire puis attaquer dans les 250 ms pour le viser même si la direction reste maintenue.
+- **Esquive aérienne**. Même commande, une charge par passage en l’air. Se poser pour la récupérer.
+- **Fatigue**. À partir de trois esquives espacées de moins de 650 ms chacune, la recharge augmente de 160 ms. Une esquive parfaite annule cette pénalité.
+- **Esquive parfaite**. Pendant 450 ms, la carte du joueur affiche RIPOSTE et la touche d’attaque. La riposte permet de sortir immédiatement de l’esquive, vise l’ennemi proche, inflige 18 dégâts et reprend au coup suivant de la chaîne conservée, ou au deuxième coup par défaut.
+- **Conservation du combo**. Après sa première frame active, annuler le premier ou deuxième coup par une esquive ordinaire permet de reprendre au coup suivant pendant le mouvement et jusqu’à 150 ms après sa fin. Les esquives successives ne prolongent pas indéfiniment cette fenêtre.
 - Les coups avec étourdissement interrompent la préparation ou la frappe du Grunt. Sa phase devient `STAGGER` pendant la durée définie par le coup.
 
 Les réglages se trouvent dans `MovementData` et `data/attacks/riposte.tres`. N08 affiche les temps restants de recharge, de riposte et d’invulnérabilité.

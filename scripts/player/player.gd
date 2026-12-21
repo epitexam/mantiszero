@@ -32,6 +32,11 @@ var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
 var flow := CombatFlow.new()
 var riposte_left := 0.0
+var air_dodges_left := 0
+var dodge_chain := 0
+var dodge_chain_left := 0.0
+var crossed_enemy: Enemy
+var crossing_left := 0.0
 var dodge_origin := Vector2.ZERO
 var dodge_cooldown_timer := 0.0
 var air_jumps_left := 0
@@ -54,6 +59,7 @@ var _was_on_floor := true
 
 
 func _ready() -> void:
+	air_dodges_left = movement.max_air_dodges
 	visual.pivot_offset = visual.size * 0.5
 	facing.direction_changed.connect(_on_facing_direction_changed)
 	_on_facing_direction_changed(facing.direction)
@@ -76,6 +82,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var dt := TimeDirector.real_delta(delta)
 	if is_on_floor():
+		air_dodges_left = movement.max_air_dodges
 		coyote_timer = movement.coyote_time
 		wall_jump_side = 0
 	else:
@@ -89,6 +96,12 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown_timer = maxf(dash_cooldown_timer - dt, 0.0)
 	flow.tick(self, dt)
 	riposte_left = maxf(riposte_left - dt, 0.0)
+	dodge_chain_left = maxf(0, dodge_chain_left - dt)
+	if dodge_chain_left <= 0.000001:
+		dodge_chain = 0
+	crossing_left = maxf(0, crossing_left - dt)
+	if crossing_left <= 0:
+		crossed_enemy = null
 	dodge_cooldown_timer = maxf(dodge_cooldown_timer - dt, 0.0)
 	wall_coyote_timer = maxf(wall_coyote_timer - dt, 0.0)
 	wall_lock_timer = maxf(wall_lock_timer - dt, 0.0)
@@ -139,7 +152,32 @@ func can_dash() -> bool:
 
 
 func can_dodge() -> bool:
-	return dodge_cooldown_timer <= 0.0
+	return dodge_cooldown_timer <= 0.0 and (is_on_floor() or air_dodges_left > 0)
+
+
+func begin_dodge() -> void:
+	crossed_enemy = null
+	if not is_on_floor():
+		air_dodges_left -= 1
+		# Casser la chute sans ajouter de hauteur ni recharger le double saut.
+		velocity.y = minf(velocity.y, 0)
+	dodge_chain = mini(3, dodge_chain + 1)
+	dodge_chain_left = movement.dodge_chain_window
+	dodge_cooldown_timer = movement.dodge_cooldown
+	if dodge_chain >= 3:
+		dodge_cooldown_timer += movement.dodge_fatigue_delay
+
+
+func face_crossed_enemy() -> bool:
+	if not is_instance_valid(crossed_enemy) or crossed_enemy.is_queued_for_deletion():
+		return false
+	var offset := crossed_enemy.global_position - global_position
+	if absf(offset.x) > auto_face_range or absf(offset.y) > 56 or crossed_enemy.health.current <= 0:
+		return false
+	if not Combat.clear_path(self, global_position, crossed_enemy.global_position):
+		return false
+	facing.face_toward(crossed_enemy.global_position.x)
+	return true
 
 
 # Côté du mur (get_wall_normal pointe à l'opposé du mur).
@@ -173,6 +211,14 @@ func can_perfect_dodge() -> bool:
 
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
 func notify_dodged_hit(result: HitResult) -> void:
+	if dodge_chain >= 3:
+		dodge_cooldown_timer = maxf(0, dodge_cooldown_timer - movement.dodge_fatigue_delay)
+	dodge_chain = 0
+	dodge_chain_left = 0
+	if not is_on_floor():
+		flow.air_left = mini(3, flow.air_left + 1)
+	if combo.offset_ready:
+		combo.extend_offset(movement.riposte_window)
 	flow.reward_defense()
 	invulnerability.end_perfect_window()
 	riposte_left = movement.riposte_window
@@ -188,6 +234,7 @@ func defend(result: HitResult) -> String:
 
 
 func take_hit(result: HitResult) -> void:
+	crossed_enemy = null
 	riposte_left = 0.0
 	flow.on_hurt()
 	combo.offset_ready = false

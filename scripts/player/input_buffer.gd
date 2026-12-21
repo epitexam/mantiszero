@@ -7,6 +7,8 @@ extends Node
 # Tourne en temps réel pendant le bullet time (politique du projet).
 
 const BUFFER_TIME := 0.2
+# Une seconde esquive trop ancienne ne doit pas partir à la fin du cooldown.
+const DODGE_BUFFER_TIME := 0.10
 const ACTIONS: Array[StringName] = [&"jump", &"attack", &"heavy", &"guard", &"dash", &"dodge"]
 
 var heavy_axis := 0
@@ -17,7 +19,7 @@ var _timers: Dictionary[StringName, float] = {}
 func _physics_process(delta: float) -> void:
 	for action in ACTIONS:
 		if Input.is_action_just_pressed(action) or (Debug.recording and Debug.pressed_during_pause(action)):
-			_timers[action] = BUFFER_TIME
+			_timers[action] = DODGE_BUFFER_TIME if action == &"dodge" else BUFFER_TIME
 			if action == &"heavy":
 				heavy_axis = int(signf(Input.get_axis(&"move_up", &"move_down")))
 			if action == &"dodge":
