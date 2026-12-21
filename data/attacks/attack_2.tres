@@ -32,7 +32,7 @@ frame_start = 11
 frame_end = 13
 rect = Rect2(16, -42, 44, 36)
 damage = 9
-knockback = Vector2(180, -90)
+knockback = Vector2(80, -90)
 hitstop = 0.06
 hit_group = 2
 

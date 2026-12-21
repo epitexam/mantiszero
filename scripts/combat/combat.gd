@@ -15,8 +15,10 @@ func resolve(result: HitResult) -> void:
 	# consomme la récompense sans supprimer les i-frames restantes.
 	if defender.can_perfect_dodge():
 		if Debug.recording:
-			Debug.history.contact(result.attacker, defender, result.hit_frame, "PERFECT")
+			Debug.history.contact(result.attacker, defender, result.hit_frame, "NEAR MISS" if result.near_miss else "PERFECT")
 		defender.notify_dodged_hit(result)
+		return
+	if result.near_miss:
 		return
 	if defender.is_invulnerable():
 		if Debug.recording:
@@ -41,3 +43,25 @@ func resolve(result: HitResult) -> void:
 
 	if result.hit_frame and result.hit_frame.hitstop > 0.0:
 		TimeDirector.freeze(result.hit_frame.hitstop)
+
+
+# Les origines des combattants sont aux pieds. Viser le torse pour éviter le sol.
+func clear_path(source: Node2D, start: Vector2, end: Vector2) -> bool:
+	var torso := Vector2(0, -32)
+	var ray := PhysicsRayQueryParameters2D.create(start + torso, end + torso, 1)
+	ray.hit_from_inside = true
+	var space := source.get_world_2d().direct_space_state
+	var ignored: Array[RID] = []
+	while true:
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty():
+			return true
+		var body := hit.collider as CollisionObject2D
+		if not body:
+			return false
+		var shape := body.shape_owner_get_owner(body.shape_find_owner(hit.shape)) as CollisionShape2D
+		if not shape or not shape.one_way_collision:
+			return false
+		ignored.append(hit.rid)
+		ray.exclude = ignored
+	return false

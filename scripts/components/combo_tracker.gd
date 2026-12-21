@@ -8,6 +8,7 @@ const COMBO_WINDOW := 0.5
 
 var attack: AttackData
 
+var reached_active := false
 var offset_ready := false
 var _timer := 0.0
 
@@ -16,13 +17,15 @@ func _physics_process(delta: float) -> void:
 	if _timer <= 0.0:
 		return
 	_timer -= TimeDirector.real_delta(delta)
-	if _timer <= 0.0:
+	if _timer <= 0.000001:
+		_timer = 0.0
 		attack = null
 		offset_ready = false
 
 
 func register(data: AttackData) -> void:
 	offset_ready = false
+	reached_active = false
 	attack = data
 	_timer = COMBO_WINDOW
 
@@ -30,13 +33,13 @@ func register(data: AttackData) -> void:
 func preserve_for_dodge(duration: float) -> void:
 	if offset_ready:
 		return
-	offset_ready = attack != null and attack.next_attack != null
+	offset_ready = reached_active and attack != null and attack.next_attack != null
 	if offset_ready:
 		_timer = duration + 0.15
 
 
 # Attaque suivante de la chaîne (reprise après dash/dodge).
 func resume(first_attack: AttackData) -> AttackData:
-	if attack and attack.next_attack:
+	if reached_active and attack and attack.next_attack:
 		return attack.next_attack
 	return first_attack

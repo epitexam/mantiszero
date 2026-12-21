@@ -28,6 +28,7 @@ script = ExtResource("1")
 display_name = "Arc lourd"
 duration = 0.44
 cancel_window = 0.295
+dash_frames = Vector2i(6, -1)
 next_attack = ExtResource("3")
 heavy_followup = ExtResource("4")
 motion_frames = Array[ExtResource("5")]([SubResource("Motion")])

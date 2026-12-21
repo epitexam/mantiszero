@@ -66,7 +66,7 @@ func capture(player: Player) -> void:
 		"tick": Engine.get_physics_frames(), "scale": Engine.time_scale, "hitstop": TimeDirector.hitstop_active,
 		"held": " ".join(held), "edges": " ".join(edges),
 		"used": " ".join(_consumed), "events": _events.duplicate(),
-		"state": "-", "attack": "-", "buffer": "-", "windows": "-", "target": "-",
+		"active": false, "cancels": "", "state": "-", "attack": "-", "buffer": "-", "windows": "-", "target": "-",
 	}
 	if player != null and player.is_node_ready():
 		var state := player.state_machine.current_state
@@ -79,6 +79,11 @@ func capture(player: Player) -> void:
 		snapshot.state = "%s  HP %d" % [state.name if state else "?", player.health.current]
 		snapshot.buffer = player.input_buffer.debug_text()
 		snapshot.attack = player.attack_hitbox.debug_window()
+		snapshot.active = player.attack_hitbox.is_active()
+		if state and state.has_method("debug_cancels"):
+			snapshot.cancels = state.debug_cancels()
+			if snapshot.attack == "-":
+				snapshot.attack = state.debug_move() + " RECOVERY"
 		snapshot.windows = "%d / %d ms" % [roundi(player.invulnerability.get_remaining() * 1000),
 				roundi(player.invulnerability.perfect_remaining() * 1000)]
 		var nearest: Enemy

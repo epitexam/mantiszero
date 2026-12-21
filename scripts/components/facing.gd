@@ -49,7 +49,7 @@ func face_nearest(group_name: StringName, max_distance: float) -> Node2D:
 		if target == null:
 			continue
 		var distance := absf(target.global_position.x - parent.global_position.x)
-		if distance <= nearest_distance:
+		if distance <= nearest_distance and Combat.clear_path(parent, parent.global_position, target.global_position):
 			nearest_distance = distance
 			nearest = target
 	if nearest:

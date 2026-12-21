@@ -3,6 +3,8 @@ extends Node2D
 
 # Requête synchrone sur les hurtbox passives, dans le tick physique.
 # Chaque segment possède ses propres bornes et son groupe de contacts.
+signal became_active
+
 @export_flags_2d_physics var collision_mask_bits := 0
 @export var attacker: Combatant
 @export var real_time := false
@@ -19,16 +21,13 @@ var _active: Array[HitboxFrame] = []
 var _previous := Transform2D.IDENTITY
 var _last_index := -1
 var _shape := RectangleShape2D.new()
-var _query := PhysicsShapeQueryParameters2D.new()
-var _results := PhysicsIntersectShapeResult2D.new()
+var _started := false
 
 
 func _ready() -> void:
 	# Résoudre après les déplacements et les entrées, avant la capture de N08.
 	process_physics_priority = 100
-	_query.shape = _shape
-	_query.collide_with_areas = true
-	_query.collide_with_bodies = false
+
 	set_physics_process(false)
 
 
@@ -46,6 +45,7 @@ func play(data: AttackData, target: Combatant = null) -> void:
 	for frame in data.hitbox_frames:
 		if frame:
 			_end_frame = maxi(_end_frame, frame.frame_end)
+	_started = false
 	_playing = true
 	set_physics_process(true)
 
@@ -74,6 +74,9 @@ func _physics_process(delta: float) -> void:
 			continue
 		if frame.frame_end < frame.frame_start or not frame.rect.has_area():
 			continue
+		if not _started:
+			_started = true
+			became_active.emit()
 		_active.append(frame)
 		_scan(frame)
 		if not _playing:
@@ -91,28 +94,38 @@ func _scan(frame: HitboxFrame) -> void:
 	var center := pose * frame.rect.get_center()
 	if pose.determinant() < 0:
 		pose.x = -pose.x
-	_query.motion = delta_position if sweep else Vector2.ZERO
-	pose.origin = center - _query.motion
+	sweep = sweep and global_transform.x.is_equal_approx(_previous.x)
 	_shape.size = frame.rect.size
-	_query.transform = pose
-	_query.collision_mask = collision_mask_bits
-	var space := get_world_2d().direct_space_state
-	if not space.intersect_shape_into(_query, _results):
-		return
-	# Agrandir seulement si la capacité est atteinte, puis réutiliser le tampon.
-	while _results.get_intersection_count() == _results.max_intersections and _results.max_intersections < 1024:
-		_results.max_intersections *= 2
-		if not space.intersect_shape_into(_query, _results):
+	# Un test relatif par hurtbox, y compris si elle est déjà sortie du volume.
+	for node in get_tree().get_nodes_in_group(&"combat_hurtboxes"):
+		var hurtbox := node as Hurtbox
+		if not hurtbox or not hurtbox.monitorable or not (hurtbox.collision_layer & collision_mask_bits):
+			continue
+		var collider := hurtbox.collider
+		if not collider or collider.disabled or not collider.shape or hurtbox.get_world_2d() != get_world_2d():
+			continue
+		var continuous := sweep and hurtbox.displacement.length_squared() <= sweep_limit * sweep_limit
+		var motion := delta_position if continuous else Vector2.ZERO
+		var travel := hurtbox.displacement if continuous else Vector2.ZERO
+		pose.origin = center - motion
+		var target := collider.global_transform
+		target.origin -= travel
+		if _shape.collide_with_motion(pose, motion - travel, collider.shape, target, Vector2.ZERO):
+			_try_hit(hurtbox, frame, global_position - motion, travel)
+		else:
+			var player := hurtbox.get_defender() as Player
+			if player and player.can_perfect_dodge() and player.state_machine.current_state.name == &"Dodge":
+				var offset := player.dodge_origin - player.global_position
+				target = collider.global_transform
+				target.origin += offset
+				if offset.length_squared() <= sweep_limit * sweep_limit and _shape.collide_with_motion(
+						pose, motion, collider.shape, target, Vector2.ZERO):
+					_try_hit(hurtbox, frame, global_position - motion, -offset, true)
+		if not _playing:
 			return
-	for i in _results.get_intersection_count():
-		var hurtbox := _results.get_collider(i) as Hurtbox
-		if hurtbox:
-			_try_hit(hurtbox, frame)
-			if not _playing:
-				return
 
 
-func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
+func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame, origin: Vector2, travel: Vector2, near := false) -> void:
 	var defender := hurtbox.get_defender()
 	if not is_instance_valid(defender) or defender == attacker or defender.is_queued_for_deletion():
 		return
@@ -124,12 +137,16 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 		if Debug.recording:
 			Debug.history.contact(attacker, defender, frame, "DUPLICATE")
 		return
+	var previous_target := defender.global_position - travel
+	if not Combat.clear_path(self, origin, previous_target):
+		return
 	groups[frame.hit_group] = true
 	_hits[target_id] = groups
 	var result := HitResult.new(defender)
 	result.attacker = attacker
 	result.hit_frame = frame
-	result.direction = 1 if defender.global_position.x >= global_position.x else -1
+	result.near_miss = near
+	result.direction = 1 if previous_target.x >= origin.x else -1
 	Combat.resolve(result)
 
 
@@ -146,3 +163,7 @@ func debug_window() -> String:
 		groups.append("G%d" % frame.hit_group)
 	return "%s F%d  %s" % [_data.display_name, maxi(_last_index, 0),
 			" ".join(groups) if not groups.is_empty() else "INACTIVE"]
+
+
+func is_active() -> bool:
+	return not _active.is_empty()

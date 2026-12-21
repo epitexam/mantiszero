@@ -32,3 +32,13 @@ extends Resource
 @export_group("Mouvement")
 ## Impulsions de mouvement de l'attaquant, en frames à 60 fps.
 @export var motion_frames: Array[MotionFrame] = []
+
+
+## Bornes inclusives à 60 Hz. -1 en fin signifie jusqu'à la récupération complète.
+@export_group("Cancels")
+@export var dash_frames := Vector2i(0, -1)
+@export var dodge_frames := Vector2i(0, -1)
+
+
+func in_window(bounds: Vector2i, frame: int) -> bool:
+	return frame >= bounds.x and (bounds.y < 0 or frame <= bounds.y)

@@ -138,6 +138,8 @@ func target_for_finish(player: Player) -> Enemy:
 		if absf(offset.y) > (40 if player.is_on_floor() else 72) or absf(offset.x) > distance:
 			continue
 		if enemy.health.current > 0 and enemy.health.current <= mini(60, ceili(enemy.health.max_health * 0.35)):
+			if not Combat.clear_path(player, player.global_position, enemy.global_position):
+				continue
 			best = enemy
 			distance = absf(offset.x)
 	return best

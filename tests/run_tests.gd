@@ -275,7 +275,14 @@ func _test_dodge_combat() -> void:
 	var travel: float = start_x - _player.position.x
 	_check("Esquive : recul contrôlé", travel > 70 and travel < 95 and _player.facing.direction == 1)
 
-	await _tap("attack", 1, 3)
+	await _tap("attack", 1, 1)
+	await _tap("dodge", 1, 1)
+	_check("Offset : pas de reprise avant activation", not _player.combo.offset_ready)
+	await _wait(35)
+	_player.position.x = 220
+	await _tap("attack", 1, 6)
+	_check("Frise : activité et cancels légers", _player.attack_hitbox.is_active() and
+			machine.current_state.debug_cancels().contains("DODGE"))
 	Input.action_press("move_right")
 	Input.action_press("dodge")
 	await _wait(2)
@@ -304,6 +311,34 @@ func _test_dodge_combat() -> void:
 	_check("Riposte : contact réel et dégâts", before - _dummy.health.current == 18)
 	_director.reset_effects()
 	await _wait(40)
+
+	_player.position = Vector2(220, 656)
+	_dummy.position.x = 600
+	await _tap("heavy", 1, 2)
+	_check("Lourd : esquive immédiate, dash fermé", machine.current_state.debug_cancels() == "DODGE")
+	await _wait(5)
+	_check("Lourd : ouverture du dash", machine.current_state.debug_cancels().contains("DASH"))
+	await _wait(35)
+	_player.position.x = 240
+	_player.facing.set_direction(1)
+	await _wait(2)
+	var strike: Node = load("res://scripts/combat/hitbox.gd").new()
+	root.add_child(strike)
+	strike.collision_mask_bits = 8
+	strike.position = Vector2(240, 656)
+	var data := AttackData.new()
+	var frame := HitboxFrame.new()
+	frame.rect = Rect2(4, -40, 6, 20)
+	data.hitbox_frames.append(frame)
+	before = _player.health.current
+	await _tap("dodge", 1, 3)
+	strike.play(data)
+	await _wait(1)
+	_check("Near miss : récompense à la position de départ", _player.position.x < 222 and
+			_player.riposte_left > 0 and _player.health.current == before)
+	strike.queue_free()
+	_director.reset_effects()
+	await _wait(45)
 
 	var grunt: Node = load("res://scenes/enemies/grunt.tscn").instantiate()
 	_player.get_parent().add_child(grunt)
@@ -618,6 +653,7 @@ func _test_precise_boxes() -> void:
 	box.position.x = 160
 	await _wait(2)
 	_check("Hitbox : balayage rapide", before - enemy.health.current == 14)
+	_check("Recul : sens avant croisement", enemy.velocity.x > 0)
 	box.position.x = -100
 	box.play(data)
 	await _wait(1)
@@ -632,6 +668,34 @@ func _test_precise_boxes() -> void:
 	box._elapsed_frames = 3.0
 	await _wait(1)
 	_check("Hitbox : segment franchi entre deux ticks", before - enemy.health.current == 16)
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(4, 90)
+	shape.shape = rect
+	wall.add_child(shape)
+	wall.position = Vector2(80, 68)
+	root.add_child(wall)
+	await _wait(2)
+	box.play(data)
+	await _wait(3)
+	_check("Hitbox : mur plein", before - enemy.health.current == 16)
+	wall.queue_free()
+	data.hitbox_frames[0].frame_start = 0
+	data.hitbox_frames[0].frame_end = 3
+	enemy.position.x = 30
+	await _wait(2)
+	box.play(data)
+	await _wait(1)
+	enemy.position.x = 150
+	await _wait(2)
+	_check("Hitbox : traversée de la cible", before - enemy.health.current == 18)
+	box.play(data)
+	await _wait(1)
+	box.position.x += 100
+	enemy.position.x += 100
+	await _wait(2)
+	_check("Hitbox : déplacements parallèles sans contact", before - enemy.health.current == 18)
 	box.stop()
 	_check("Hitbox : arrêt inactif", not box.is_physics_processing())
 	box.queue_free()

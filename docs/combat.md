@@ -27,7 +27,11 @@ Les touches sont réassignables. Le tampon de 200 ms mémorise la verticale au m
 
 Une touche qui inflige des dégâts ouvre par défaut 140 ms pour passer au maillon suivant ou annuler au sol vers la garde. Ascension autorise aussi le saut pendant cette fenêtre. Un coup bloqué ou manqué doit attendre le délai normal de chaînage de la ressource. L’esquive et le dash gardent leurs propres autorisations au sol. En l’air, trois frappes au maximum avant de toucher le sol limitent les relances.
 
+Le recul horizontal du dernier impact de J2 vaut 80 px/s et J3 avance à 320 px/s à la frame 3. Les légers restent annulables immédiatement. Les bornes de `dash_frames` et `dodge_frames` sont inclusives, avec −1 pour une fin libre. Arc lourd ouvre le dash à F6, Fracture à F8 et Rupture à F7. Rupture ouvre l’esquive à F3.
+
 ### Défense
+
+À 60 Hz, l’esquive dure 15 ticks, dont 9 invulnérables et 5 parfaits au départ. Une frappe active qui aurait touché la position de départ pendant ces 5 ticks déclenche aussi la récompense parfaite une seule fois (NEAR MISS). La reprise de combo après esquive ou dash exige que le coup précédent ait atteint sa première frame active.
 
 La garde protège de face. Les 100 premières millisecondes permettent de parer une frappe, avec 400 ms entre deux ouvertures de parade. Une parade accorde 120 ms de protection, un gel de 55 ms et 500 ms pour contrer. Maintenir F absorbe ensuite les coups jusqu’à épuisement de la garde. Une rupture laisse passer les dégâts. La garde remonte hors blocage après 1,2 s sans impact.
 
@@ -45,7 +49,9 @@ La tension plafonne à 100. Une attaque réussie rapporte 12 points, ou 4 en cas
 
 Les fichiers de `data/attacks/` définissent les branches légère et lourde, les temps, les impulsions, la pression sur la garde et les rectangles actifs. Les bornes de chaque segment sont inclusives à 60 Hz. Deux rectangles de même groupe ne touchent chaque combattant qu’une fois, même avec plusieurs zones vulnérables. Deux groupes distincts permettent des impacts successifs.
 
-Le gestionnaire interroge directement les zones vulnérables après les déplacements, avec un tampon de résultats réutilisé. Il traite la frame zéro et les segments franchis entre deux ticks. Le balayage suit la translation de l’attaquant entre deux ticks actifs jusqu’à 160 px. Il ne reconstitue pas le mouvement relatif complet d’une cible rapide ni les rotations intermédiaires. Le tampon accepte jusqu’à 1 024 intersections par requête.
+Les zones vulnérables enregistrent leur déplacement après celui des personnages. Chaque segment teste la translation relative entre deux ticks actifs, y compris si la cible sort du volume. Un changement de direction du pivot ou un déplacement supérieur à 160 px limite le test à la position finale. Les rotations intermédiaires ne sont pas simulées. Le recul utilise le côté initial du contact. Un rayon entre les torses bloque les coups, la visée automatique et les exécutions à travers les murs pleins.
+
+La frise montre de haut en bas les entrées, les frames actives, les cancels disponibles et les contacts. La ligne CANCEL indique les options au tick sélectionné, y compris en récupération.
 
 F3 ouvre le diagnostic. F1 affiche les volumes, F6 fige le jeu et Insert avance d’un tick. La section 09 consigne les entrées, la fenêtre de parade, la confirmation, le rang, la tension et les résultats de contact. Ctrl + F12 exporte la trace.
 
@@ -54,6 +60,8 @@ F3 ouvre le diagnostic. F1 affiche les volumes, F6 fige le jeu et Insert avance 
 - [IKEMEN GO, logique des personnages](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/src/char.go) distingue les contacts, la garde et les budgets de jonglage. Ici, le budget de trois frappes appartient au joueur et se réinitialise à l’atterrissage.
 - [FightingICE, FrameData](https://github.com/TeamFightingICE/FightingICE/blob/master/src/struct/FrameData.java) représente les combattants et les attaques à un numéro d’image donné. N08 conserve des valeurs indépendantes des nœuds de scène.
 - [Godot 4.8, Area2D](https://github.com/godotengine/godot/blob/6b1d9928d/doc/classes/Area2D.xml) précise le délai de mise à jour des chevauchements après un déplacement.
-- [PhysicsDirectSpaceState2D](https://github.com/godotengine/godot/blob/6b1d9928d/doc/classes/PhysicsDirectSpaceState2D.xml) et [PhysicsIntersectShapeResult2D](https://github.com/godotengine/godot/blob/6b1d9928d/doc/classes/PhysicsIntersectShapeResult2D.xml) documentent la requête immédiate et le tampon réutilisable de Godot 4.8.
+- [Shape2D](https://github.com/godotengine/godot/blob/6b1d9928d/doc/classes/Shape2D.xml) documente le test immédiat `collide_with_motion`.
 
-Les durées, coûts et dégâts sont des choix de conception pour MantisZero à ajuster en jeu.
+## Vérification du démarrage
+
+Exécuter `godot --headless --fixed-fps 60 --script tests/boot_level.gd` dans un processus neuf après import. Le test ouvre le niveau via UIRouter, vérifie la salle et le sol, puis maintient la direction droite pendant 15 ticks. Lancer ensuite `godot --headless --fixed-fps 60 --script tests/run_tests.gd`.

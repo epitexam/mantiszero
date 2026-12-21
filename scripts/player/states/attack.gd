@@ -5,6 +5,10 @@ extends State
 # La timeline de hitbox (HitboxFrame) est jouée par AttackHitbox, et la
 # timeline de mouvement (MotionFrame) est appliquée ici.
 
+enum Cancel { JUMP = 1, GUARD = 2, DODGE = 4, DASH = 8, LIGHT = 16, HEAVY = 32 }
+
+const DEFENSIVE := {&"jump": Cancel.JUMP, &"guard": Cancel.GUARD, &"dodge": Cancel.DODGE, &"dash": Cancel.DASH}
+
 var _data: AttackData
 var _elapsed := 0.0
 var _motion_index := 0
@@ -83,31 +87,56 @@ func physics_update(delta: float) -> void:
 	player.apply_horizontal(delta)
 	player.body_movement.move()
 
+	var options := _cancels(player)
+	for action in DEFENSIVE:
+		if options & DEFENSIVE[action] and player.input_buffer.consume(action):
+			state_machine.transition_to(action)
+			return
+	if options & Cancel.HEAVY and player.input_buffer.consume("heavy"):
+		var next := player.flow.heavy_move(player, _data.heavy_followup)
+		if player.flow.is_finisher(next):
+			var dx := player.flow.finisher_target.global_position.x - player.global_position.x
+			player.facing.set_direction(int(signf(dx)))
+		_start_attack(next)
+		return
+	if options & Cancel.LIGHT and player.input_buffer.consume("attack"):
+		_start_attack(_data.next_attack)
+		return
+	if _elapsed + 0.000001 >= _data.duration:
+		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
+
+
+func _cancels(player: Player) -> int:
 	var confirmed := player.flow.confirm_left > 0
-	if confirmed and _data.launch_cancel and player.is_on_floor() and player.input_buffer.consume("jump"):
-		state_machine.transition_to("jump")
-		return
-	if confirmed and player.is_on_floor() and player.flow.guard > 0 and player.input_buffer.consume("guard"):
-		state_machine.transition_to("guard")
-		return
-	if player.is_on_floor() and _data.dodge_cancelable and player.can_dodge() and player.input_buffer.consume("dodge"):
-		state_machine.transition_to("dodge")
-		return
-	if player.is_on_floor() and _data.dash_cancelable and player.can_dash() and player.input_buffer.consume("dash"):
-		state_machine.transition_to("dash")
-		return
-	if confirmed or _elapsed >= _data.cancel_window:
+	var frame := floori(_elapsed * 60.0 + 0.00001)
+	var flags := 0
+	if player.is_on_floor():
+		if confirmed and _data.launch_cancel:
+			flags |= Cancel.JUMP
+		if confirmed and player.flow.guard > 0:
+			flags |= Cancel.GUARD
+		if _data.dodge_cancelable and player.can_dodge() and _data.in_window(_data.dodge_frames, frame):
+			flags |= Cancel.DODGE
+		if _data.dash_cancelable and player.can_dash() and _data.in_window(_data.dash_frames, frame):
+			flags |= Cancel.DASH
+	if confirmed or _elapsed + 0.000001 >= _data.cancel_window:
 		var air := _data == CombatFlow.AIR or _data == CombatFlow.AIR.next_attack
 		if not air or (not player.is_on_floor() and player.flow.air_left > 0):
-			if _data.heavy_followup and player.input_buffer.consume("heavy"):
-				var next := player.flow.heavy_move(player, _data.heavy_followup)
-				if player.flow.is_finisher(next):
-					var dx := player.flow.finisher_target.global_position.x - player.global_position.x
-					player.facing.set_direction(int(signf(dx)))
-				_start_attack(next)
-				return
-			if _data.next_attack and player.input_buffer.consume("attack"):
-				_start_attack(_data.next_attack)
-				return
-	if _elapsed >= _data.duration:
-		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
+			if _data.heavy_followup:
+				flags |= Cancel.HEAVY
+			if _data.next_attack:
+				flags |= Cancel.LIGHT
+	return flags
+
+
+func debug_cancels() -> String:
+	var flags := _cancels(actor as Player)
+	var labels := PackedStringArray()
+	for option in Cancel:
+		if flags & Cancel[option]:
+			labels.append(option)
+	return " ".join(labels)
+
+
+func debug_move() -> String:
+	return "%s F%d" % [_data.display_name, floori(_elapsed * 60.0 + 0.00001)]

@@ -32,6 +32,7 @@ var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
 var flow := CombatFlow.new()
 var riposte_left := 0.0
+var dodge_origin := Vector2.ZERO
 var dodge_cooldown_timer := 0.0
 var air_jumps_left := 0
 var air_dashes_left := 0
@@ -57,6 +58,7 @@ func _ready() -> void:
 	facing.direction_changed.connect(_on_facing_direction_changed)
 	_on_facing_direction_changed(facing.direction)
 	attack_hitbox.attacker = self
+	attack_hitbox.became_active.connect(func() -> void: combo.reached_active = true)
 	health.died.connect(_on_died)
 	if abilities:
 		air_jumps_left = abilities.max_air_jumps

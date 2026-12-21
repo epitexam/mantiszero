@@ -273,7 +273,7 @@ Les enfants décoratifs des boutons ont `mouse_filter = MOUSE_FILTER_IGNORE`.
 
 - **Pause** : action `pause` → N02 ; `RESUME`, `RESTART` (recharge la salle courante), `SETTINGS`, `MAIN MENU`.
 - **Mort** : `player.gd` émet `EventBus.player_died` ; l'UIRouter met en pause et pousse N09 (verrou anti-clic 300 ms dans l'écran).
-- **Démarrage** : N05 écrit `GameState.pending_travel` (niveau + cellule) ; `LoadingScreen` charge `level.tscn` en threadé ; `WorldManager._ready()` consomme `pending_travel` s'il existe, sinon garde `start_level` (tests existants préservés).
+- **Démarrage** : N05 écrit `GameState.pending_travel` (niveau + cellule) ; `LoadingScreen` charge `level.tscn` sur le thread principal après affichage de la modale ; `WorldManager._ready()` consomme `pending_travel` s'il existe, sinon garde `start_level` (tests existants préservés).
 - **Continuer** : `GameState.load_from()` puis déploiement vers le niveau/cellule sauvegardés.
 - **Nouvelle partie** : confirmation d'écrasement si sauvegarde existante, `GameState.reset()`, puis N05.
 - **Retour titre** : `clear_stack()`, `paused = false`, changement de scène vers N00.

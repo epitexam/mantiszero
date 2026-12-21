@@ -26,5 +26,6 @@ script = ExtResource("1")
 display_name = "Fracture"
 duration = 0.5
 cancel_window = 0.335
+dash_frames = Vector2i(8, -1)
 motion_frames = Array[ExtResource("3")]([SubResource("Motion")])
 hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

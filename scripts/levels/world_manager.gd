@@ -23,7 +23,6 @@ var _transitioning := false
 var _last_spawn := Vector2.ZERO
 var _room_cache: Dictionary[String, PackedScene] = {}
 var _cache_order: Array[String] = []
-var _loading: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
@@ -105,9 +104,8 @@ func travel_to(level_id: String, cell: Vector2i,
 	_transitioning = true
 	_set_player_locked(true)
 	await _fade(1.0)
-	_unload_room()
 
-	if not await _switch_level(level_id, cell):
+	if not _switch_level(level_id, cell):
 		push_error("WorldManager : salle introuvable %s %s" % [level_id, cell])
 		_transitioning = false
 		_set_player_locked(false)
@@ -136,10 +134,11 @@ func _switch_level(level_id: String, cell: Vector2i) -> bool:
 		return false
 
 	var path: String = level.rooms[cell]
-	var scene := await _scene_for(path)
+	var scene := _scene_for(path)
 	if scene == null:
 		return false
 
+	_unload_room()
 	current_level = level
 	GameState.level_id = level_id
 	GameState.room_cell = cell
@@ -153,40 +152,11 @@ func _switch_level(level_id: String, cell: Vector2i) -> bool:
 	return true
 
 
-# Charge une scène de salle à la demande (threadé, via la doc Background loading).
-# Si elle est dans le cache LRU, retour immédiat. Si un autre appelant charge
-# déjà ce chemin, on attend qu'il soit en cache au lieu de consommer deux fois
-# la même requête (load_threaded_get ne peut être appelé qu'une fois).
+# Comme pour le niveau, charger les scripts sur le thread principal sous le fondu.
 func _scene_for(path: String) -> PackedScene:
-	while _loading.has(path):
-		await get_tree().process_frame
 	if _room_cache.has(path):
 		_touch_cache(path)
 		return _room_cache[path]
-
-	_loading[path] = true
-	var err := ResourceLoader.load_threaded_request(path)
-	if err != OK:
-		_loading.erase(path)
-		return _load_sync(path)
-
-	while true:
-		var status := ResourceLoader.load_threaded_get_status(path)
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			break
-		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_loading.erase(path)
-			push_warning("WorldManager : échec du chargement de %s" % path)
-			return _load_sync(path)
-		await get_tree().process_frame
-
-	_loading.erase(path)
-	var scene := ResourceLoader.load_threaded_get(path) as PackedScene
-	_cache_put(path, scene)
-	return scene
-
-
-func _load_sync(path: String) -> PackedScene:
 	var scene := load(path) as PackedScene
 	if scene:
 		_cache_put(path, scene)
@@ -208,7 +178,7 @@ func _touch_cache(path: String) -> void:
 	_cache_order.append(path)
 
 
-# Précharge en tâche de fond les salles voisines de la salle courante.
+# Précharge pendant le fondu les salles voisines de la salle courante.
 func _prefetch_neighbors() -> void:
 	if current_level == null or not is_instance_valid(current_room):
 		return
@@ -222,8 +192,8 @@ func _prefetch_neighbors() -> void:
 			var cell := current_cell + _offset_for(exit.direction)
 			if current_level.rooms.has(cell):
 				path = current_level.rooms[cell]
-		if path != "" and not _room_cache.has(path) and not _loading.has(path):
-			_scene_for(path)  # coroutine lancée en arrière-plan, pas attendue
+		if path != "" and not _room_cache.has(path):
+			_scene_for(path)
 
 
 func _spawn_player(arrival_side: RoomExit.Direction) -> void:

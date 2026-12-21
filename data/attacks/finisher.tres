@@ -19,4 +19,6 @@ script = ExtResource("1")
 display_name = "Rupture"
 duration = 0.5
 cancel_window = 0.335
+dash_frames = Vector2i(7, -1)
+dodge_frames = Vector2i(3, -1)
 hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

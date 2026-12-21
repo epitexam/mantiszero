@@ -16,6 +16,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	_ghost_timer = 0.0
 	player.dodge_cooldown_timer = tuning.dodge_cooldown
 	player.invulnerability.start(tuning.dodge_iframes)
+	player.dodge_origin = player.global_position
 	player.invulnerability.start_perfect_window(tuning.perfect_window)
 	player.combo.preserve_for_dodge(tuning.dodge_duration)
 	player.velocity.x = _direction * tuning.dodge_speed
@@ -36,7 +37,7 @@ func physics_update(delta: float) -> void:
 	player.body_movement.move()
 	_elapsed += dt
 
-	if _elapsed >= tuning.dodge_cancel or player.riposte_left > 0.0:
+	if _elapsed + 0.000001 >= tuning.dodge_cancel or player.riposte_left > 0.0:
 		if player.flow.try_action(player, false):
 			return
 		if player.is_on_floor() and player.input_buffer.consume("jump"):
@@ -45,5 +46,5 @@ func physics_update(delta: float) -> void:
 		if player.is_on_floor() and player.can_dash() and player.input_buffer.consume("dash"):
 			state_machine.transition_to("dash")
 			return
-	if _elapsed >= tuning.dodge_duration:
+	if _elapsed + 0.000001 >= tuning.dodge_duration:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")

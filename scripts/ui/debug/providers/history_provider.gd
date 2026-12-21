@@ -31,6 +31,7 @@ func collect() -> Array[DebugRow]:
 		rows.append(DebugRow.make("PARRY / CONFIRM", "%d / %d ms" % [combat.parry_ms, combat.confirm_ms]))
 		rows.append(DebugRow.make("STYLE / TENSION", "%s / %d" % [combat.style, combat.tension]))
 	rows.append(DebugRow.make("ATTACK", sample.attack))
+	rows.append(DebugRow.make("CANCEL", sample.cancels if sample.cancels else "-"))
 	rows.append(DebugRow.make("NEAREST", sample.target))
 	for event in sample.events:
 		rows.append(DebugRow.make("CONTACT", event, DebugRow.Tone.WARN))
