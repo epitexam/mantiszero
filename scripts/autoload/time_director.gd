@@ -10,6 +10,11 @@ var bullet_factor := 1.0
 var hitstop_active := false
 var _hitstop_token := 0
 var _bullet_token := 0
+var _perfect_recovery := false
+
+
+func _ready() -> void:
+	get_tree().scene_changed.connect(reset_effects)
 
 
 # Gèle brièvement le temps sur impact (hitstop).
@@ -24,18 +29,31 @@ func freeze(duration: float) -> void:
 		hitstop_active = false
 
 
-# Ralentit le monde (Witch Time). Le joueur compense côté Player.
-func bullet_time(duration := 1.5, factor := 0.25) -> void:
+# Les esquives suivantes gardent leurs récompenses sans repousser la fin du ralenti.
+func perfect_dodge() -> void:
+	bullet_time(1.5, 0.25, 0.35)
+
+
+func bullet_time(duration := 1.5, factor := 0.25, recovery := 0.0) -> void:
+	if _perfect_recovery or bullet_factor < 1.0 or duration <= 0.0 or factor >= 1.0:
+		return
+	_bullet_token += 1
+	var token := _bullet_token
 	bullet_factor = clampf(factor, 0.001, 1.0)
 	_apply()
 	changed.emit(true)
-	_bullet_token += 1
-	var token := _bullet_token
+	# Temps réel hors pause, y compris pendant le gel d'impact.
 	await get_tree().create_timer(duration, false, true, true).timeout
-	if token == _bullet_token:
-		bullet_factor = 1.0
-		_apply()
-		changed.emit(false)
+	if token != _bullet_token:
+		return
+	_perfect_recovery = recovery > 0.0
+	bullet_factor = 1.0
+	_apply()
+	changed.emit(false)
+	if recovery > 0.0:
+		await get_tree().create_timer(recovery, false, true, true).timeout
+		if token == _bullet_token:
+			_perfect_recovery = false
 
 
 # Delta réel : compense le ralenti pour les systèmes du joueur.
@@ -53,6 +71,7 @@ func _apply() -> void:
 
 
 func reset_effects() -> void:
+	_perfect_recovery = false
 	_hitstop_token += 1
 	_bullet_token += 1
 	hitstop_active = false

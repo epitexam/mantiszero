@@ -35,6 +35,8 @@ Le recul horizontal du dernier impact de J2 vaut 80 px/s et J3 avance à 320 px/
 
 #### Enchaînements après esquive
 
+Le premier perfect ralentit le monde à 25 % pendant 1,5 s hors pause. Une nouvelle réussite conserve ses récompenses sans prolonger le ralenti. Après le retour à vitesse normale, il faut attendre 350 ms avant un autre ralenti.
+
 - **Traversée**. Le changement de côté se détecte sur le déplacement réel. La première attaque dans les 250 ms vise en priorité la cible dépassée si elle reste proche et accessible. Un mur bloque toujours la frappe.
 - **Riposte**. Après J → J actif → esquive parfaite, appuyer sur J pour riposter immédiatement, puis sur J pour sortir le troisième léger. La fenêtre de reprise couvre les 450 ms de riposte.
 - **En l’air**. Une esquive par passage en l’air, indépendante du dash aérien. Elle interrompt la chute sans ajouter de hauteur. Se poser recharge la capacité. Esquiver après la première volée active permet de reprendre à la deuxième. Une esquive parfaite rend une frappe aérienne (plafond de trois), sans rendre la charge d’esquive.

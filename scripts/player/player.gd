@@ -225,7 +225,7 @@ func notify_dodged_hit(result: HitResult) -> void:
 	GameState.record_stat(&"perfect_dodges")
 	attack_dodged.emit(result)
 	EventBus.perfect_dodge_performed.emit(result)
-	TimeDirector.bullet_time()
+	TimeDirector.perfect_dodge()
 
 
 # Appelé par Combat quand un hit touche le joueur sans invulnérabilité.

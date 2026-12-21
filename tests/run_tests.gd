@@ -32,6 +32,7 @@ func _run() -> void:
 	await _test_hitbox()
 	await _test_trace(debug)
 	await _test_time_and_perfect_dodge()
+	await _test_chained_perfects()
 	debug.toggle()
 	sandbox.queue_free()
 	await _wait(2)
@@ -488,6 +489,29 @@ func _test_time_and_perfect_dodge() -> void:
 
 	await _wait(120)
 	_check("timescale revenu à 1", is_equal_approx(Engine.time_scale, 1.0))
+
+
+func _test_chained_perfects() -> void:
+	var count: int = root.get_node("GameState").get_stat(&"perfect_dodges")
+	for tick in 120:
+		if tick in [0, 36, 72, 96]:
+			_player.invulnerability.start(0.15)
+			_player.invulnerability.start_perfect_window(0.083)
+			_combat.resolve(HitResult.new(_player))
+		if tick == 86:
+			_director.freeze(0.1)
+		await _wait(1)
+		if tick == 75:
+			_check("Perfects : ralenti initial actif", Engine.time_scale == 0.25)
+		if tick == 93 or tick == 105:
+			_check("Perfects : retour à vitesse normale au tick %d" % tick,
+					Engine.time_scale == 1.0 and _director.bullet_factor == 1.0)
+	_check("Perfects : quatre récompenses conservées",
+			root.get_node("GameState").get_stat(&"perfect_dodges") == count + 4)
+	_director.perfect_dodge()
+	_check("Perfects : nouveau ralenti possible", Engine.time_scale == 0.25)
+	_director.reset_effects()
+	_check("Perfects : fin immédiate au reset", Engine.time_scale == 1.0)
 
 
 func _test_combat_routes() -> void:
