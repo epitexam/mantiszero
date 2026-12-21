@@ -1,143 +1,124 @@
 class_name Hitbox
 extends Node2D
 
-# Gestionnaire de hitbox frame par frame.
-# Lit AttackData.hitbox_frames, active un pool d'Area2D (une par segment
-# simultané) et applique l'AABB de chaque segment actif.
-# Chaque segment a son groupe : une cible ne peut être touchée qu'une fois
-# par groupe et par swing.
-
-## Emplacement du pool : une Area2D avec son AABB.
-class Slot:
-	var area: Area2D
-	var shape_node: CollisionShape2D
-	var shape: RectangleShape2D
-	var frame: HitboxFrame
-
+# Requête synchrone sur les hurtbox passives, dans le tick physique.
+# Chaque segment possède ses propres bornes et son groupe de contacts.
+@export_flags_2d_physics var collision_mask_bits := 0
 @export var attacker: Combatant
-@export var collision_layer_bits := 0
-@export var collision_mask_bits := 0
-@export var slot_count := 2
-## true = la timeline tourne en temps réel, insensible au bullet time
-## (les hitboxes appartenant au joueur, qui n'est jamais ralenti).
 @export var real_time := false
+## Éviter de balayer la salle en cas de téléportation.
+@export var sweep_limit := 160.0
 
 var _data: AttackData
 var _elapsed_frames := 0.0
 var _end_frame := 0
 var _playing := false
+var _target_id := 0
 var _hits: Dictionary[int, Dictionary] = {}
-var _slots: Array[Slot] = []
 var _active: Array[HitboxFrame] = []
-var _overflow_warned := false
+var _previous := Transform2D.IDENTITY
+var _last_index := -1
+var _shape := RectangleShape2D.new()
+var _query := PhysicsShapeQueryParameters2D.new()
+var _results := PhysicsIntersectShapeResult2D.new()
 
 
 func _ready() -> void:
-	for i in slot_count:
-		_slots.append(_create_slot())
+	# Résoudre après les déplacements et les entrées, avant la capture de N08.
+	process_physics_priority = 100
+	_query.shape = _shape
+	_query.collide_with_areas = true
+	_query.collide_with_bodies = false
+	set_physics_process(false)
 
 
-func _create_slot() -> Slot:
-	var slot := Slot.new()
-	slot.area = Area2D.new()
-	slot.area.collision_layer = collision_layer_bits
-	slot.area.collision_mask = collision_mask_bits
-	slot.area.monitoring = false
-	slot.area.monitorable = false
-	slot.shape_node = CollisionShape2D.new()
-	slot.shape = RectangleShape2D.new()
-	slot.shape_node.shape = slot.shape
-	slot.area.add_child(slot.shape_node)
-	add_child(slot.area)
-	return slot
-
-
-func play(data: AttackData) -> void:
-	if data == null:
+func play(data: AttackData, target: Combatant = null) -> void:
+	stop()
+	if data == null or data.hitbox_frames.is_empty():
 		return
+	_target_id = target.get_instance_id() if target else 0
 	_data = data
+	_last_index = -1
 	_elapsed_frames = 0.0
-	_hits.clear()
-	_active.clear()
-	_overflow_warned = false
 	_end_frame = 0
-	for entry in data.hitbox_frames:
-		var frame := entry as HitboxFrame
+	_previous = global_transform
+	_hits.clear()
+	for frame in data.hitbox_frames:
 		if frame:
 			_end_frame = maxi(_end_frame, frame.frame_end)
 	_playing = true
-	queue_redraw()
+	set_physics_process(true)
 
 
 func stop() -> void:
 	_playing = false
 	_data = null
-	for slot in _slots:
-		_set_slot_frame(slot, null)
+	_active.clear()
+	set_physics_process(false)
 	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
-	if TimeDirector.hitstop_active:
+	if TimeDirector.hitstop_active or not _playing:
 		return
-	if not _playing or _data == null:
-		return
-	_elapsed_frames += (TimeDirector.real_delta(delta) if real_time else delta) * 60.0
-	var index := int(_elapsed_frames)
-	_collect_active(index)
-	_update_slots()
-	_scan()
-	if index > _end_frame:
+	var dt := TimeDirector.real_delta(delta) if real_time else delta
+	var index := floori(_elapsed_frames + 0.00001)
+	_elapsed_frames += dt * 60.0
+	var first := mini(index, _last_index + 1)
+	if first > _end_frame:
 		stop()
-
-
-# Remplit le buffer réutilisé _active (zéro allocation par frame).
-func _collect_active(index: int) -> void:
-	_active.clear()
-	for entry in _data.hitbox_frames:
-		var frame := entry as HitboxFrame
-		if frame and index >= frame.frame_start and index <= frame.frame_end:
-			_active.append(frame)
-
-
-# Un slot par segment actif, par index (O(n), ordre stable des frames).
-func _update_slots() -> void:
-	if _active.size() > _slots.size() and not _overflow_warned:
-		_overflow_warned = true
-		push_warning("Hitbox : %d segments simultanés pour %d slots" % [_active.size(), _slots.size()])
-	for i in _slots.size():
-		var frame: HitboxFrame = _active[i] if i < _active.size() else null
-		if _slots[i].frame != frame:
-			_set_slot_frame(_slots[i], frame)
-
-
-func _set_slot_frame(slot: Slot, frame: HitboxFrame) -> void:
-	slot.frame = frame
-	if frame == null:
-		slot.area.set_deferred("monitoring", false)
-		queue_redraw()
 		return
-	slot.shape.set_deferred("size", frame.rect.size)
-	slot.shape_node.position = frame.rect.position + frame.rect.size * 0.5
-	slot.area.set_deferred("monitoring", true)
+	_active.clear()
+	for frame in _data.hitbox_frames:
+		if not frame or frame.frame_start > index or frame.frame_end < first:
+			continue
+		if frame.frame_end < frame.frame_start or not frame.rect.has_area():
+			continue
+		_active.append(frame)
+		_scan(frame)
+		if not _playing:
+			return
+	_last_index = index
+	_previous = global_transform
 	queue_redraw()
 
 
-func _scan() -> void:
-	for slot in _slots:
-		if slot.frame == null or not slot.area.monitoring:
-			continue
-		for overlapping in slot.area.get_overlapping_areas():
-			if overlapping is Hurtbox:
-				_try_hit(overlapping as Hurtbox, slot.frame)
+func _scan(frame: HitboxFrame) -> void:
+	var pose := global_transform
+	var delta_position := pose.origin - _previous.origin
+	var sweep := _last_index >= frame.frame_start and delta_position.length_squared() <= sweep_limit * sweep_limit
+	# Le centre suit le miroir du pivot. Le rectangle est symétrique.
+	var center := pose * frame.rect.get_center()
+	if pose.determinant() < 0:
+		pose.x = -pose.x
+	_query.motion = delta_position if sweep else Vector2.ZERO
+	pose.origin = center - _query.motion
+	_shape.size = frame.rect.size
+	_query.transform = pose
+	_query.collision_mask = collision_mask_bits
+	var space := get_world_2d().direct_space_state
+	if not space.intersect_shape_into(_query, _results):
+		return
+	# Agrandir seulement si la capacité est atteinte, puis réutiliser le tampon.
+	while _results.get_intersection_count() == _results.max_intersections and _results.max_intersections < 1024:
+		_results.max_intersections *= 2
+		if not space.intersect_shape_into(_query, _results):
+			return
+	for i in _results.get_intersection_count():
+		var hurtbox := _results.get_collider(i) as Hurtbox
+		if hurtbox:
+			_try_hit(hurtbox, frame)
+			if not _playing:
+				return
 
 
 func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 	var defender := hurtbox.get_defender()
-	if defender == null or defender == attacker:
+	if not is_instance_valid(defender) or defender == attacker or defender.is_queued_for_deletion():
 		return
-
-	var target_id := hurtbox.get_instance_id()
+	var target_id := defender.get_instance_id()
+	if _target_id and target_id != _target_id:
+		return
 	var groups: Dictionary = _hits.get(target_id, {})
 	if groups.has(frame.hit_group):
 		if Debug.recording:
@@ -145,28 +126,23 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 		return
 	groups[frame.hit_group] = true
 	_hits[target_id] = groups
-
 	var result := HitResult.new(defender)
 	result.attacker = attacker
 	result.hit_frame = frame
-	var dx: float = hurtbox.global_position.x - global_position.x
-	result.direction = int(signf(dx)) if not is_zero_approx(dx) else 1
-
+	result.direction = 1 if defender.global_position.x >= global_position.x else -1
 	Combat.resolve(result)
 
 
 func _draw() -> void:
-	for slot in _slots:
-		if slot.frame != null:
-			DebugDraw.rect(self, slot.frame.rect, Color(1, 0.2, 0.2, 0.9))
+	for frame in _active:
+		DebugDraw.rect(self, frame.rect, Color(1, 0.2, 0.2, 0.9))
 
 
 func debug_window() -> String:
 	if not _playing:
 		return "-"
 	var groups := PackedStringArray()
-	for slot in _slots:
-		if slot.frame != null:
-			groups.append("G%d" % slot.frame.hit_group)
-	return "%s F%d  %s" % [_data.display_name, int(_elapsed_frames),
+	for frame in _active:
+		groups.append("G%d" % frame.hit_group)
+	return "%s F%d  %s" % [_data.display_name, maxi(_last_index, 0),
 			" ".join(groups) if not groups.is_empty() else "INACTIVE"]

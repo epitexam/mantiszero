@@ -37,8 +37,7 @@ func physics_update(delta: float) -> void:
 	_elapsed += dt
 
 	if _elapsed >= tuning.dodge_cancel or player.riposte_left > 0.0:
-		if player.input_buffer.consume("attack"):
-			state_machine.transition_to("attack")
+		if player.flow.try_action(player, false):
 			return
 		if player.is_on_floor() and player.input_buffer.consume("jump"):
 			state_machine.transition_to("jump")

@@ -35,6 +35,8 @@ func _run() -> void:
 	debug.toggle()
 	sandbox.queue_free()
 	await _wait(2)
+	await _test_combat_routes()
+	await _test_precise_boxes()
 	await _test_level()
 	await _test_ui_services()
 	await _test_debug()
@@ -445,6 +447,196 @@ func _test_time_and_perfect_dodge() -> void:
 
 	await _wait(120)
 	_check("timescale revenu à 1", is_equal_approx(Engine.time_scale, 1.0))
+
+
+func _test_combat_routes() -> void:
+	var scene: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+	root.add_child(scene)
+	var p: Node = scene.get_node("Player")
+	var enemy: Node = scene.get_node("Grunt")
+	enemy.set_physics_process(false)
+	enemy.health.max_health = 500
+	enemy.health.current = 500
+	enemy.position = p.position + Vector2(36, 0)
+	await _wait(5)
+	await _tap("attack", 1, 1)
+	await _tap("heavy", 1)
+	await _wait_until(func(): return p.combo.attack == p.first_attack.heavy_followup, 15)
+	_check("Route légère-lourde et confirmation", p.combo.attack == p.first_attack.heavy_followup and p.flow.tension == 12)
+	await _wait(34)
+	_check("Style : deux coups distincts", p.flow.rank() != "D" and p.flow.tension == 24)
+	enemy.position = p.position + Vector2(38, 0)
+	await _tap("heavy", 1, 2)
+	_check("Lourde neutre", p.combo.attack == p.flow.HEAVY)
+	await _wait(40)
+
+	enemy.position = p.position + Vector2(34, 0)
+	p.facing.set_direction(1)
+	await _tap("guard", 2)
+	var strike := HitResult.new(p)
+	strike.hit_frame = HitboxFrame.new()
+	strike.direction = -1
+	strike.attacker = enemy
+	var hp: int = p.health.current
+	_combat.resolve(strike)
+	_check("Parade parfaite : contre armé", p.flow.counter_left > 0 and p.health.current == hp)
+	await _tap("attack", 1, 12)
+	_check("Contre confirmé", p.combo.attack == p.flow.COUNTER and p.flow.counter_left == 0 and p.flow.confirm_left > 0)
+	await _wait(30)
+	Input.action_press("guard")
+	await _wait(10)
+	_combat.resolve(strike)
+	_check("Garde tenue : absorption frontale", p.health.current == hp and p.flow.guard == 76)
+	strike.hit_frame.guard_damage = 100
+	_combat.resolve(strike)
+	Input.action_release("guard")
+	_check("Garde brisée : dégâts et sortie", p.health.current < hp and not p.flow.guarding)
+	await _wait(45)
+
+	enemy.position = p.position + Vector2(40, 0)
+	enemy.facing.set_direction(-1)
+	enemy.call("_set_phase", enemy.Phase.GUARD)
+	var blow := HitResult.new(enemy)
+	blow.hit_frame = HitboxFrame.new()
+	blow.hit_frame.hitstop = 0
+	blow.direction = 1
+	var before: int = enemy.health.current
+	_combat.resolve(blow)
+	_check("Grunt : garde frontale", enemy.health.current == before)
+	blow.hit_frame.guard_damage = 110
+	_combat.resolve(blow)
+	_check("Grunt : brise-garde", enemy.health.current < before and enemy.debug_phase() == "STAGGER")
+
+	enemy.health.current = 40
+	p.flow.tension = 59
+	_check("Exécution : tension insuffisante", p.flow.target_for_finish(p) == null)
+	p.flow.tension = 60
+	Input.action_press("move_down")
+	await _tap("heavy", 2)
+	Input.action_release("move_down")
+	await _wait(14)
+	_check("Exécution : cible éliminée, coût unique", not is_instance_valid(enemy) and p.flow.tension == 0)
+	await _wait(35)
+	var dummy: Node = load("res://scenes/enemies/dummy.tscn").instantiate()
+	scene.add_child(dummy)
+	dummy.position = p.position + Vector2(36, 0)
+	Input.action_press("move_up")
+	await _tap("heavy", 2)
+	Input.action_release("move_up")
+	await _wait_until(func(): return p.flow.confirm_left > 0, 15)
+	_check("Launcher : cible projetée", p.combo.attack == p.flow.LAUNCH and dummy.velocity.y < 0)
+	await _tap("jump", 7, 2)
+	_check("Launcher : saut annulant la récupération", not p.is_on_floor() and p.velocity.y < 0)
+	await _tap("attack", 1, 7)
+	_check("Aérien : première volée", p.combo.attack == p.flow.AIR and p.flow.air_left == 2)
+	await _tap("attack", 1, 9)
+	_check("Aérien : deuxième volée", p.combo.attack == p.flow.AIR.next_attack)
+	await _tap("heavy", 1, 10)
+	_check("Aérien : pilon et projection", p.combo.attack == p.flow.SLAM and dummy.velocity.y > 0)
+	await _wait(35)
+	_check("Aérien : recharge au sol", p.is_on_floor() and p.flow.air_left == 3)
+	# Même coup répété : moins de style, pas de double récompense par groupe.
+	var flow: RefCounted = load("res://scripts/components/combat_flow.gd").new()
+	var hit := HitResult.new(dummy)
+	hit.damage_dealt = 3
+	p.combo.register(p.first_attack)
+	flow.begin_move(p.first_attack)
+	flow.confirm(p, hit)
+	flow.confirm(p, hit)
+	_check("Style : score unique par attaque", flow.style == 24 and flow.tension == 12)
+	flow.begin_move(p.first_attack)
+	flow.confirm(p, hit)
+	_check("Style : répétition dévalorisée", flow.style == 30 and flow.tension == 16)
+	flow.tick(p, 2.0)
+	_check("Style : perte après inactivité", flow.style < 30)
+
+	# Hors de portée, la touche lourde reste en attente avant la fenêtre normale.
+	dummy.position = Vector2(700, 656)
+	await _tap("attack", 1, 1)
+	await _tap("heavy", 1, 4)
+	_check("Cancel : pas de confirmation dans le vide", p.flow.confirm_left == 0 and p.combo.attack == p.first_attack)
+	await _wait(5)
+	_check("Cancel : branche normale après le délai", p.combo.attack == p.first_attack.heavy_followup)
+	await _wait(30)
+
+	dummy.position = p.position + Vector2(45, 0)
+	dummy.health.current = 12
+	p.flow.tension = 90
+	Input.action_press("jump")
+	await _wait(5)
+	Input.action_release("jump")
+	Input.action_press("move_down")
+	await _tap("heavy", 2)
+	Input.action_release("move_down")
+	_check("Exécution : variante aérienne", p.combo.attack == p.flow.AIR_FINISH)
+	await _wait(15)
+	_check("Exécution aérienne : coût et élimination", p.flow.tension == 30 and not is_instance_valid(dummy))
+	scene.queue_free()
+	await _wait(2)
+
+
+func _test_precise_boxes() -> void:
+	var enemy: Node = load("res://scenes/enemies/dummy.tscn").instantiate()
+	root.add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.position = Vector2(100, 100)
+	var extra: Node = enemy.get_node("Hurtbox").duplicate()
+	extra.defender = enemy
+	enemy.add_child(extra)
+	var box: Node = load("res://scripts/combat/hitbox.gd").new()
+	box.collision_mask_bits = 32
+	root.add_child(box)
+	box.position = Vector2(65, 100)
+	var data := AttackData.new()
+	for i in 3:
+		var frame := HitboxFrame.new()
+		frame.frame_end = 0
+		frame.hitstop = 0
+		frame.hit_group = i
+		frame.damage = 2
+		data.hitbox_frames.append(frame)
+	await _wait(2)
+	var before: int = enemy.health.current
+	box.play(data)
+	await _wait(2)
+	_check("Hitbox : frame zéro, trois groupes et deux hurtbox", before - enemy.health.current == 6)
+	box.scale.x = -1
+	box.position.x = 135
+	box.play(data)
+	await _wait(2)
+	_check("Hitbox : miroir gauche", before - enemy.health.current == 12)
+	box.position.x = 170
+	box.scale.x = 1
+	box.play(data)
+	await _wait(2)
+	_check("Hitbox : pas de contact obsolète", before - enemy.health.current == 12)
+	data.hitbox_frames.resize(1)
+	data.hitbox_frames[0].frame_end = 3
+	box.position.x = 20
+	box.play(data)
+	await _wait(1)
+	box.position.x = 160
+	await _wait(2)
+	_check("Hitbox : balayage rapide", before - enemy.health.current == 14)
+	box.position.x = -100
+	box.play(data)
+	await _wait(1)
+	box.position.x = 200
+	await _wait(2)
+	_check("Hitbox : pas de balayage sur téléportation", before - enemy.health.current == 14)
+	box.position.x = 65
+	data.hitbox_frames[0].frame_start = 1
+	data.hitbox_frames[0].frame_end = 1
+	box.play(data)
+	await _wait(1)
+	box._elapsed_frames = 3.0
+	await _wait(1)
+	_check("Hitbox : segment franchi entre deux ticks", before - enemy.health.current == 16)
+	box.stop()
+	_check("Hitbox : arrêt inactif", not box.is_physics_processing())
+	box.queue_free()
+	enemy.queue_free()
+	await _wait(2)
 
 
 func _test_level() -> void:

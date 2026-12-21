@@ -72,6 +72,10 @@ func take_hit(result: HitResult) -> void:
 	flash()
 
 
+func debug_phase() -> String:
+	return "IDLE"
+
+
 func flash() -> void:
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()

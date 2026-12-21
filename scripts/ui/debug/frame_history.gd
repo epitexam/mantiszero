@@ -3,7 +3,7 @@ extends RefCounted
 # Un instantané par tick de simulation. Ne jamais conserver les nœuds de la salle.
 const CAPACITY := 120
 const ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"dash", &"dodge", &"attack", &"heavy"]
+	&"jump", &"dash", &"dodge", &"attack", &"heavy", &"guard"]
 
 var count := 0
 var offset := 0
@@ -70,6 +70,12 @@ func capture(player: Player) -> void:
 	}
 	if player != null and player.is_node_ready():
 		var state := player.state_machine.current_state
+		snapshot.combat = {
+			"style": player.flow.rank(), "tension": player.flow.tension,
+			"guard": player.flow.guard, "air_left": player.flow.air_left,
+			"confirm_ms": roundi(player.flow.confirm_left * 1000),
+			"parry_ms": roundi(player.flow.parry_left * 1000),
+		}
 		snapshot.state = "%s  HP %d" % [state.name if state else "?", player.health.current]
 		snapshot.buffer = player.input_buffer.debug_text()
 		snapshot.attack = player.attack_hitbox.debug_window()

@@ -3,7 +3,7 @@ extends Enemy
 # Grunt : attaque périodique télégraphiée.
 # IDLE -> WINDUP (clignote rouge, regarde le joueur) -> ACTIVE (hitbox) -> RECOVERY.
 
-enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, STAGGER }
+enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, GUARD, STAGGER }
 
 @export var attack_period := 1.2
 @export var windup_time := 0.45
@@ -21,6 +21,7 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, STAGGER }
 @onready var hitbox: Hitbox = $HitboxPivot/AttackHitbox
 @onready var facing: Facing = $Facing
 
+var guard_points := 100
 var _stagger_duration := 0.0
 var _phase: Phase = Phase.IDLE
 var _timer := 0.0
@@ -46,11 +47,21 @@ func _on_facing_direction_changed(direction: int) -> void:
 	hitbox_pivot.scale.x = direction
 
 
+func defend(result: HitResult) -> String:
+	if _phase != Phase.GUARD or result.direction == facing.direction:
+		return ""
+	guard_points -= result.hit_frame.guard_damage if result.hit_frame else 25
+	if guard_points <= 0:
+		return "BREAK"
+	return "BLOCK"
+
+
 func take_hit(result: HitResult) -> void:
 	super.take_hit(result)
 	if health.current <= 0 or not result.hit_frame or result.hit_frame.hitstun <= 0.0:
 		return
-	_stagger_duration = result.hit_frame.hitstun
+	_stagger_duration = maxf(result.hit_frame.hitstun, 0.6 if guard_points <= 0 else 0.0)
+	guard_points = 100
 	_set_phase(Phase.STAGGER)
 
 
@@ -78,6 +89,9 @@ func _physics_process(delta: float) -> void:
 				_set_phase(Phase.IDLE)
 		Phase.RECOVERY:
 			if _timer >= recovery_time:
+				_set_phase(Phase.GUARD)
+		Phase.GUARD:
+			if _timer >= 0.55:
 				_set_phase(Phase.IDLE)
 
 	if not chasing:
@@ -96,6 +110,9 @@ func _set_phase(phase: Phase) -> void:
 		# Le clignotement de windup possède la couleur : on coupe le tween de flash.
 		if _flash_tween and _flash_tween.is_valid():
 			_flash_tween.kill()
+	elif phase == Phase.GUARD:
+		guard_points = 100
+		visual.color = Color(0.3, 0.65, 1)
 	elif phase == Phase.ACTIVE:
 		visual.color = _base_color
 		hitbox.play(attack_data)

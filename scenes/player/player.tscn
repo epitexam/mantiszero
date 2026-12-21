@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/movement/player_movement.tres" id="2_movement"]
@@ -29,6 +29,8 @@
 [ext_resource type="Script" path="res://scripts/components/body_movement.gd" id="29_body_movement"]
 [ext_resource type="Resource" path="res://data/attacks/attack_1.tres" id="12_attack_1"]
 [ext_resource type="Resource" path="res://data/movement/player_abilities.tres" id="18_abilities"]
+
+[ext_resource type="Script" path="res://scripts/player/states/guard.gd" id="guard"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(28, 64)
@@ -84,7 +86,6 @@ color = Color(0.459, 0.729, 0.392, 1)
 
 [node name="AttackHitbox" type="Node2D" parent="HitboxPivot"]
 script = ExtResource("22_hitbox")
-collision_layer_bits = 16
 collision_mask_bits = 32
 real_time = true
 
@@ -108,6 +109,9 @@ script = ExtResource("8_input_buffer")
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("3_state_machine")
 initial_state_name = &"idle"
+
+[node name="Guard" type="Node" parent="StateMachine"]
+script = ExtResource("guard")
 
 [node name="Idle" type="Node" parent="StateMachine"]
 script = ExtResource("4_idle")

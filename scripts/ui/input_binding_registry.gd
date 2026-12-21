@@ -7,7 +7,7 @@ extends RefCounted
 
 const GAMEPLAY_ACTIONS := [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"attack", &"heavy", &"dodge", &"dash", &"pause",
+	&"jump", &"attack", &"heavy", &"guard", &"dodge", &"dash", &"pause",
 ]
 
 const MENU_ACTIONS := [
@@ -16,7 +16,7 @@ const MENU_ACTIONS := [
 
 const REMAPPABLE_ACTIONS := [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"attack", &"heavy", &"dodge", &"dash", &"pause",
+	&"jump", &"attack", &"heavy", &"guard", &"dodge", &"dash", &"pause",
 	&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel",
 ]
 

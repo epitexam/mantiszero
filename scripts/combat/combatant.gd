@@ -18,5 +18,9 @@ func notify_dodged_hit(_result: HitResult) -> void:
 	pass
 
 
+func defend(_result: HitResult) -> String:
+	return ""
+
+
 func take_hit(_result: HitResult) -> void:
 	pass

@@ -11,7 +11,7 @@ signal status_changed(text: String)
 
 const GAMEPLAY_GROUPS := {
 	"MOVEMENT": [&"move_left", &"move_right", &"move_up", &"move_down"],
-	"ACTION": [&"jump", &"attack", &"heavy", &"dodge", &"dash"],
+	"ACTION": [&"jump", &"attack", &"heavy", &"guard", &"dodge", &"dash"],
 	"SYSTEM": [&"pause"],
 }
 

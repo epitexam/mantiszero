@@ -12,6 +12,7 @@ extends Resource
 ## AABB locale : coin haut-gauche + taille, en coordonnées « facing à droite ».
 @export var rect := Rect2(8, -40, 36, 28)
 @export var damage := 10
+@export var guard_damage := 24
 ## Durée du stun infligé à la cible (s).
 @export var hitstun := 0.25
 @export var knockback := Vector2(180, -80)

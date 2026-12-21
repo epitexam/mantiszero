@@ -41,12 +41,16 @@ focus initial.
 |---|---|---|
 | Courir | A/D ou ←/→ | Stick gauche |
 | Sauter | Espace | A / Croix |
-| Attaquer | J | X / Carré |
+| Attaque légère | J | X / Carré |
+| Attaque lourde | K | Y / Triangle |
+| Garde et parade | F | LB / L1 |
 | Dash / air dash | L ou Shift | RB |
 | Esquive | Ctrl | B / Rond |
 | S'accroupir / ramper | Bas | Stick bas |
 | Pause | Échap | Start |
 | Panneau debug | F3 | - |
+
+[Guide des combos, parades, exécutions et hitbox](docs/combat.md)
 
 ### Esquive et riposte
 

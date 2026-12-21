@@ -7,8 +7,9 @@ extends Node
 # Tourne en temps réel pendant le bullet time (politique du projet).
 
 const BUFFER_TIME := 0.2
-const ACTIONS: Array[StringName] = [&"jump", &"attack", &"dash", &"dodge"]
+const ACTIONS: Array[StringName] = [&"jump", &"attack", &"heavy", &"guard", &"dash", &"dodge"]
 
+var heavy_axis := 0
 var dodge_direction := 0
 var _timers: Dictionary[StringName, float] = {}
 
@@ -17,6 +18,8 @@ func _physics_process(delta: float) -> void:
 	for action in ACTIONS:
 		if Input.is_action_just_pressed(action) or (Debug.recording and Debug.pressed_during_pause(action)):
 			_timers[action] = BUFFER_TIME
+			if action == &"heavy":
+				heavy_axis = int(signf(Input.get_axis(&"move_up", &"move_down")))
 			if action == &"dodge":
 				dodge_direction = int(signf(Input.get_axis(&"move_left", &"move_right")))
 	if TimeDirector.hitstop_active or _timers.is_empty():

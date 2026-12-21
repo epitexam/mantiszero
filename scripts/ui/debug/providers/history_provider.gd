@@ -26,6 +26,10 @@ func collect() -> Array[DebugRow]:
 	rows.append(DebugRow.make("BUFFER", sample.buffer))
 	rows.append(DebugRow.make("CONSUMED", sample.used))
 	rows.append(DebugRow.make("I-FRAMES / PERFECT", sample.windows))
+	if sample.has("combat"):
+		var combat: Dictionary = sample.combat
+		rows.append(DebugRow.make("PARRY / CONFIRM", "%d / %d ms" % [combat.parry_ms, combat.confirm_ms]))
+		rows.append(DebugRow.make("STYLE / TENSION", "%s / %d" % [combat.style, combat.tension]))
 	rows.append(DebugRow.make("ATTACK", sample.attack))
 	rows.append(DebugRow.make("NEAREST", sample.target))
 	for event in sample.events:

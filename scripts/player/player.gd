@@ -30,6 +30,7 @@ signal attack_dodged(hit: HitResult)
 
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
+var flow := CombatFlow.new()
 var riposte_left := 0.0
 var dodge_cooldown_timer := 0.0
 var air_jumps_left := 0
@@ -84,6 +85,7 @@ func _physics_process(delta: float) -> void:
 		air_dashes_left = abilities.max_air_dashes
 
 	dash_cooldown_timer = maxf(dash_cooldown_timer - dt, 0.0)
+	flow.tick(self, dt)
 	riposte_left = maxf(riposte_left - dt, 0.0)
 	dodge_cooldown_timer = maxf(dodge_cooldown_timer - dt, 0.0)
 	wall_coyote_timer = maxf(wall_coyote_timer - dt, 0.0)
@@ -91,7 +93,10 @@ func _physics_process(delta: float) -> void:
 	wall_min_jump_timer = maxf(wall_min_jump_timer - dt, 0.0)
 
 	_track_air_metrics()
-	visual.modulate = Color(0.7, 0.9, 1.0, 0.8) if invulnerability.is_invulnerable() else Color.WHITE
+	if flow.guarding:
+		visual.modulate = Color(1.0, 0.85, 0.3) if flow.parry_left > 0 else Color(0.45, 0.7, 1.0)
+	else:
+		visual.modulate = Color(0.7, 0.9, 1.0, 0.8) if invulnerability.is_invulnerable() else Color.WHITE
 
 
 func _track_air_metrics() -> void:
@@ -166,6 +171,7 @@ func can_perfect_dodge() -> bool:
 
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
 func notify_dodged_hit(result: HitResult) -> void:
+	flow.reward_defense()
 	invulnerability.end_perfect_window()
 	riposte_left = movement.riposte_window
 	GameState.record_stat(&"perfect_dodges")
@@ -175,8 +181,13 @@ func notify_dodged_hit(result: HitResult) -> void:
 
 
 # Appelé par Combat quand un hit touche le joueur sans invulnérabilité.
+func defend(result: HitResult) -> String:
+	return flow.defend(self, result)
+
+
 func take_hit(result: HitResult) -> void:
 	riposte_left = 0.0
+	flow.on_hurt()
 	combo.offset_ready = false
 	if result.hit_frame:
 		var before := health.current

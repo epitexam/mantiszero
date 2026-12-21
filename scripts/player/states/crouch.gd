@@ -29,8 +29,7 @@ func physics_update(delta: float) -> void:
 	if player.can_jump() and player.can_stand():
 		state_machine.transition_to("jump")
 		return
-	if player.can_stand() and player.input_buffer.consume("attack"):
-		state_machine.transition_to("attack")
+	if player.can_stand() and player.flow.try_action(player):
 		return
 	if player.can_dash() and player.input_buffer.consume("dash"):
 		state_machine.transition_to("slide")

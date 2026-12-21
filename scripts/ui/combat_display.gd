@@ -8,7 +8,7 @@ const PANEL_WIDTH := 304
 const COMBO_WINDOW := 1.5
 const CRITICAL_RATIO := 0.25
 const NUMBER_LIFETIME := 0.65
-const HINTS := [&"jump", &"dash", &"attack", &"dodge"]
+const HINTS := [&"jump", &"dash", &"attack", &"heavy", &"guard", &"dodge"]
 
 @onready var world := get_parent().get_parent() as Node2D
 var player: Player
@@ -17,6 +17,7 @@ var _sector := ""
 var _help_time := 0.0
 var _sector_time := 0.0
 var _scan_time := 0.0
+var _finish_ready := false
 var _bindings := ""
 var _pause := ""
 var _last_state: Array = []
@@ -71,6 +72,7 @@ func _scan() -> void:
 		_impact_left = 0.0
 		_numbers.clear()
 		queue_redraw()
+	_finish_ready = is_instance_valid(player) and player.flow.target_for_finish(player) != null
 	_enemies.clear()
 	for target in get_tree().get_nodes_in_group(&"duel_target"):
 		if world.is_ancestor_of(target) and target.is_visible_in_tree() and not target.is_queued_for_deletion():
@@ -140,8 +142,10 @@ func _process(delta: float) -> void:
 	var ratio := float(hp.current) / maxi(1, hp.max_health)
 	_trail = ratio if SettingsManager.reduced_motion else maxf(ratio, _trail - delta * 0.55)
 	var state := [hp.current, hp.max_health, _trail, _dash_text(), player.riposte_left > 0.0, _sector, _sector_time > 0, _help_time > 0]
+	var flow := player.flow
+	state.append_array([flow.rank(), flow.tension, flow.guarding, int(flow.guard), flow.counter_left > 0, _finish_ready])
 	if is_instance_valid(rival):
-		state.append_array([rival.health.current, rival.health.max_health, rival.is_winding_up()])
+		state.append_array([rival.health.current, rival.health.max_health, rival.debug_phase()])
 	if state != _last_state:
 		_last_state = state
 		queue_redraw()
@@ -195,7 +199,12 @@ func _draw() -> void:
 	if not is_instance_valid(player):
 		return
 	var critical := player.health.current > 0 and player.health.current <= player.health.max_health * CRITICAL_RATIO
-	if player.riposte_left > 0.0:
+	var flow := player.flow
+	if flow.counter_left > 0.0:
+		_card(24, "MANTISZERO", player.health, tr("COUNTER"), "[" + InputPromptManager.action_key(&"attack") + "]", _trail)
+	elif flow.guarding:
+		_card(24, "MANTISZERO", player.health, tr("GUARD"), "%d / 100" % flow.guard, _trail)
+	elif player.riposte_left > 0.0:
 		var key := InputPromptManager.action_key(&"attack")
 		_card(24, "MANTISZERO", player.health, "RIPOSTE", "[%s]" % key if key else tr("ATTACK"), _trail)
 	else:
@@ -205,13 +214,22 @@ func _draw() -> void:
 	if critical:
 		draw_rect(Rect2(24, 108, PANEL_WIDTH, 26), INK)
 		draw_string(MONO, Vector2(36, 126), "!  " + tr("CRITICAL"), HORIZONTAL_ALIGNMENT_LEFT, 280, 14, UiTokens.SURFACE)
+	if flow.style > 0 or flow.tension > 0:
+		_chip(24, 198, "STYLE %s   //   TENSION %03d" % [flow.rank(), flow.tension])
+		draw_rect(Rect2(24, 234, 212 * flow.tension / 100.0, 3), INK)
+	if _finish_ready:
+		_chip(24, 246, "%s  [%s + %s]" % [tr("FINISH"), InputPromptManager.action_key(&"move_down"), InputPromptManager.action_key(&"heavy")])
 	_draw_feedback()
 	var center := _pause
 	if (_sector_time > 0 or is_instance_valid(rival)) and size.x >= 1040:
 		center = _sector.to_upper().replace("LEVEL_", "SEC. ") + "   //   " + center
 	_chip(size.x / 2, 24, center, true)
 	if is_instance_valid(rival):
-		var warning := tr("! WINDUP") if rival.is_winding_up() else ""
+		var warning := tr("! WINDUP") if rival.debug_phase() == "WINDUP" else ""
+		if rival.debug_phase() == "GUARD":
+			warning = tr("GUARD")
+		elif rival.debug_phase() == "STAGGER":
+			warning = tr("STAGGER")
 		_card(size.x - 24 - PANEL_WIDTH, tr("GRUNT"), rival.health, tr("MELEE"), warning)
 	if _help_time > 0:
 		_chip(24, size.y - 60, _bindings)

@@ -162,3 +162,7 @@ CONTROLLER DISCONNECTED,CONTROLLER DISCONNECTED,MANETTE DÉCONNECTÉE
 Reconnect the controller or continue with keyboard.,Reconnect the controller or continue with keyboard.,Reconnectez la manette ou continuez au clavier.
 N05 // SECTOR,N05 // SECTOR,N05 // SECTEUR
 LOADING,LOADING,CHARGEMENT
+COUNTER,COUNTER,CONTRE
+GUARD,GUARD,GARDE
+FINISH,FINISH,EXÉCUTION
+STAGGER,STAGGER,ÉTOURDI

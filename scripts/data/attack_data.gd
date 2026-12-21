@@ -20,6 +20,10 @@ extends Resource
 @export var dodge_cancelable := true
 ## Coup suivant de la chaîne de combo.
 @export var next_attack: AttackData
+@export var heavy_followup: AttackData
+## Un contact confirmé autorise une poursuite en saut.
+@export var launch_cancel := false
+@export var confirm_window := 0.14
 
 @export_group("Hitbox")
 ## Segments de hitbox, indexés en frames à 60 fps.

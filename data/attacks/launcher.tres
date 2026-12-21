@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2"]
+
+[sub_resource type="Resource" id="Hit"]
+script = ExtResource("2")
+frame_start = 6
+frame_end = 10
+rect = Rect2(0, -86, 60, 84)
+damage = 12
+guard_damage = 45
+hitstun = 0.56
+knockback = Vector2(36, -650)
+hitstop = 0.048
+
+[resource]
+script = ExtResource("1")
+display_name = "Ascension"
+duration = 0.39
+cancel_window = 0.261
+launch_cancel = true
+hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

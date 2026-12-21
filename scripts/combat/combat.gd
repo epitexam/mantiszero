@@ -23,7 +23,16 @@ func resolve(result: HitResult) -> void:
 			Debug.history.contact(result.attacker, defender, result.hit_frame, "I-FRAMES")
 		return
 
+	var defense := defender.defend(result)
+	if not defense.is_empty():
+		if Debug.recording:
+			Debug.history.contact(result.attacker, defender, result.hit_frame, defense)
+		if defense != "BREAK":
+			return
 	defender.take_hit(result)
+	if result.attacker is Player and result.damage_dealt > 0:
+		var player := result.attacker as Player
+		player.flow.confirm(player, result)
 	if Debug.recording:
 		Debug.history.contact(result.attacker, defender, result.hit_frame, "HIT %d" % result.damage_dealt)
 	if defender.is_in_group(&"player") and result.hit_frame != null:

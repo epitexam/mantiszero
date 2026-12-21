@@ -17,8 +17,7 @@ func physics_update(delta: float) -> void:
 	if player.can_dodge() and player.input_buffer.consume("dodge"):
 		state_machine.transition_to("dodge")
 		return
-	if player.input_buffer.consume("attack"):
-		state_machine.transition_to("attack")
+	if player.flow.try_action(player):
 		return
 	if Input.is_action_pressed(&"move_down") and player.input_buffer.consume("dash"):
 		state_machine.transition_to("slide")
