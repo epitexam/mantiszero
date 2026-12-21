@@ -1,3 +1,4 @@
+@tool
 class_name MenuRowButton
 extends Button
 
@@ -32,7 +33,7 @@ extends Button
 			_apply_variation()
 			_refresh_tone()
 
-@onready var _prompts := get_node("/root/InputPromptManager")
+@onready var _prompts := get_node_or_null("/root/InputPromptManager")
 @onready var _index: Label = %Index
 @onready var _label: Label = %Label
 @onready var _shortcut: Label = %Shortcut
@@ -43,6 +44,10 @@ var _hovered := false
 func _ready() -> void:
 	_index.text = index_text
 	_label.text = label_text
+	if Engine.is_editor_hint():
+		_apply_variation()
+		_refresh_tone()
+		return
 	_prompts.input_device_changed.connect(_refresh_tone.unbind(2))
 	_apply_variation()
 	focus_entered.connect(_refresh_tone)
@@ -71,7 +76,7 @@ func _on_mouse_exited() -> void:
 func _refresh_tone() -> void:
 	if not is_node_ready():
 		return
-	_shortcut.text = _prompts.menu_hint("[ENTER]") if has_focus() else ""
+	_shortcut.text = _prompts.menu_hint("[ENTER]") if has_focus() and _prompts else ""
 	$Row/ShortcutRule.visible = has_focus()
 	$Row/ShortcutMargin.visible = has_focus()
 	_label.modulate.a = 0.62 if disabled else 1.0

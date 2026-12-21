@@ -126,6 +126,7 @@ theme/      Theme global et générateur
   monochrome, angles droits, filets 1 px, inversion encre/craie au focus).
   Godot ouvre `theme/bootstrap.tres` avant d’importer les polices. Au démarrage,
   `UIRouter` fusionne le thème complet dans ce thème global pour tous les menus et le HUD.
+  Dans la vue 2D, l’extension `addons/mantis_theme` applique ce même thème à l’ouverture de la première scène.
 
 ## Conventions
 

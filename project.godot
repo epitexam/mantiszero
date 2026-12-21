@@ -40,6 +40,10 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/mantis_theme/plugin.cfg")
+
 [gui]
 
 theme/custom="res://theme/bootstrap.tres"

@@ -112,6 +112,10 @@ func _setup_sandbox() -> Node:
 	var settings := root.get_node("SettingsManager")
 	var previous: bool = settings.show_fps
 	var hud := sandbox.get_node("HUD")
+	var fps := hud.get_node("FpsLabel") as Label
+	var perfect := hud.get_node("PerfectLabel") as Label
+	_check("HUD : Space Mono et Unbounded", fps.get_theme_font("font").resource_path == "res://assets/fonts/SpaceMono-Bold.ttf"
+			and perfect.get_theme_font("font").resource_path == "res://assets/fonts/unbounded_extra_bold.tres")
 	settings.set_show_fps(false)
 	_check("HUD : compteur inactif", not hud.is_processing())
 	settings.set_show_fps(true)
@@ -922,6 +926,9 @@ func _test_debug() -> void:
 	probe.queue_free()
 	await _wait(1)
 	var inspector: DebugSection = overlay._provider_sections[&"ui"]
+	var header := inspector.get_node("%Title") as Label
+	_check("N08 : titre compact en Space Mono", header.get_theme_font_size("font_size") == 13
+			and header.get_theme_font("font").resource_path == "res://assets/fonts/SpaceMono-Bold.ttf")
 	var column := inspector.get_parent()
 	overlay._float_section(inspector, Vector2(30, 40))
 	overlay._close_section(inspector)
