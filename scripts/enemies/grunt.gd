@@ -69,9 +69,10 @@ func take_hit(result: HitResult) -> void:
 	_set_phase(Phase.STAGGER)
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if TimeDirector.hitstop_active:
 		return
+	var delta := TimeDirector.world_delta()
 	_timer += delta
 	var chasing := false
 	match _phase:
@@ -101,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	if not chasing:
 		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 	apply_gravity(delta)
-	move_and_slide()
+	BodyMovement.move_for_tick(self, delta)
 
 
 func _set_phase(phase: Phase) -> void:

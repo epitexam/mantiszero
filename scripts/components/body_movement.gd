@@ -32,18 +32,21 @@ func apply_gravity(delta: float) -> void:
 	body.velocity.y = minf(body.velocity.y + gravity * dt, terminal)
 
 
-# move_and_slide compensé : pendant le bullet time, le corps garde sa
-# vitesse réelle alors que le monde tourne au ralenti.
 func move() -> void:
-	var time_scale := Engine.time_scale
-	if time_scale <= 0.0 or time_scale >= 1.0:
-		body.move_and_slide()
+	move_for_tick(body, 1.0 / Engine.physics_ticks_per_second)
+
+
+# move_and_slide utilise le delta moteur du tick. Ne compenser que la
+# différence avec le pas choisi pour le joueur ou pour le monde.
+static func move_for_tick(actor: CharacterBody2D, step: float) -> void:
+	var engine_step := actor.get_physics_process_delta_time()
+	if engine_step <= 0.0 or is_equal_approx(engine_step, step):
+		actor.move_and_slide()
 		return
-	var original := body.velocity
-	body.velocity /= time_scale
-	var collided := body.move_and_slide()
-	if collided:
-		# move_and_slide a modifié velocity (slide) : on la ramène en unités réelles.
-		body.velocity *= time_scale
+	var ratio := step / engine_step
+	var original := actor.velocity
+	actor.velocity *= ratio
+	if actor.move_and_slide():
+		actor.velocity /= ratio
 	else:
-		body.velocity = original
+		actor.velocity = original

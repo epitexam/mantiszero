@@ -74,10 +74,18 @@ func slow_ticks_remaining() -> int:
 func real_delta(delta: float) -> float:
 	if hitstop_active:
 		return 0.0
-	# Une autre hitbox peut avoir déclenché le ralenti pendant ce tick.
-	if _slow_started == Engine.get_physics_frames() and Engine.is_in_physics_frame():
+	# À plusieurs ticks par rendu, delta peut encore porter l'ancien facteur.
+	if Engine.is_in_physics_frame():
 		return 1.0 / Engine.physics_ticks_per_second
 	return delta / Engine.time_scale if Engine.time_scale > 0.0 and Engine.time_scale < 1.0 else delta
+
+
+# Les hitbox d'un même tick partagent la vitesse du début de ce tick.
+# Le changement de cadence s'applique dès le prochain tick physique,
+# même si Godot traite les deux ticks dans la même image de rendu.
+func world_delta() -> float:
+	var scale_at_start := 1.0 if _slow_started == Engine.get_physics_frames() else bullet_factor
+	return scale_at_start / Engine.physics_ticks_per_second
 
 
 func _set_factor(value: float) -> void:

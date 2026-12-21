@@ -1,11 +1,13 @@
 extends Node2D
 
+const GruntScript := preload("res://scripts/enemies/grunt.gd")
+
 # Les deux traits se rejoignent au centre à la fin de la préparation.
 const DARK := Color("#121115")
 const AMBER := Color("#FFD165")
 const DANGER := Color("#FF6655")
 
-@onready var grunt := get_parent() as Grunt
+@onready var grunt: GruntScript = get_parent() as GruntScript
 
 
 func _ready() -> void:
@@ -19,7 +21,7 @@ func _draw() -> void:
 		return
 	var left := maxf(0, grunt.windup_time - grunt._timer)
 	var progress := 1.0 - left / maxf(grunt.windup_time, 0.001)
-	var urgent := left <= grunt.hint_time
+	var urgent: bool = left <= grunt.hint_time
 	var tint := DANGER if urgent else AMBER
 	for side in [-1, 1]:
 		var edge := Vector2(30 * side, 0)

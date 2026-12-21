@@ -70,16 +70,19 @@ func _run() -> void:
 	var ticks := 0
 	var x: float = witness.position.x
 	while Engine.time_scale < 1 and ticks < 150:
+		var player_x: float = p.position.x
 		await physics_frame
 		ticks += 1
-		if ticks == 20:
-			x = witness.position.x
-		if ticks == 40:
-			_check(absf((x - witness.position.x) * 3 - 22.5) < 0.1, "Vitesse ralentie incorrecte")
+		_check(absf((x - witness.position.x) * 60 - 22.5) < 0.1, "Vitesse ralentie incorrecte au tick %d" % ticks)
+		x = witness.position.x
+		if ticks == 1:
+			_check(absf((p.position.x - player_x) * 60 - p.velocity.x) < 0.1, "Déplacement du joueur à l'entrée du ralenti")
 	var elapsed := Time.get_ticks_msec() - start
 	var frames := Engine.get_process_frames() - render
 	_check(ticks == 90 and Engine.time_scale == 1.0, "Durée du ralenti différente de 90 ticks")
-	await _wait(4)
+	await physics_frame
+	_check(absf((x - witness.position.x) * 60 - 90) < 0.1, "Reprise tardive de l'ennemi")
+	await _wait(3)
 	x = witness.position.x
 	await _wait(4)
 	var speed: float = (x - witness.position.x) * 15

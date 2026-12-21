@@ -61,7 +61,7 @@ func stop() -> void:
 func _physics_process(delta: float) -> void:
 	if TimeDirector.hitstop_active or not _playing:
 		return
-	var dt := TimeDirector.real_delta(delta) if real_time else delta
+	var dt := TimeDirector.real_delta(delta) if real_time else TimeDirector.world_delta()
 	var index := floori(_elapsed_frames + 0.00001)
 	_elapsed_frames += dt * 60.0
 	var first := mini(index, _last_index + 1)
@@ -86,24 +86,44 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func _scan(frame: HitboxFrame) -> void:
-	var pose := global_transform
-	var delta_position := pose.origin - _previous.origin
-	var sweep := _last_index >= frame.frame_start and delta_position.length_squared() <= sweep_limit * sweep_limit
+func _frame_pose(frame: HitboxFrame) -> Transform2D:
 	# Le centre suit le miroir du pivot. Le rectangle est symétrique.
-	var center := pose * frame.rect.get_center()
+	var pose := global_transform
+	pose.origin = pose * frame.rect.get_center()
 	if pose.determinant() < 0:
 		pose.x = -pose.x
+	return pose
+
+
+func _eligible(hurtbox: Hurtbox) -> bool:
+	if not hurtbox or not hurtbox.can_process() or not hurtbox.monitorable or not (hurtbox.collision_layer & collision_mask_bits):
+		return false
+	var collider := hurtbox.collider
+	return collider != null and not collider.disabled and collider.shape != null and hurtbox.get_world_2d() == get_world_2d()
+
+
+# Prévision à positions constantes, sans enregistrer de contact ni jouer le coup.
+func would_touch(frame: HitboxFrame, hurtbox: Hurtbox) -> bool:
+	if not frame.rect.has_area() or not _eligible(hurtbox):
+		return false
+	var collider := hurtbox.collider
+	_shape.size = frame.rect.size
+	return _shape.collide_with_motion(_frame_pose(frame), Vector2.ZERO, collider.shape, collider.global_transform, Vector2.ZERO)
+
+
+func _scan(frame: HitboxFrame) -> void:
+	var pose := _frame_pose(frame)
+	var center := pose.origin
+	var delta_position := global_position - _previous.origin
+	var sweep := _last_index >= frame.frame_start and delta_position.length_squared() <= sweep_limit * sweep_limit
 	sweep = sweep and global_transform.x.is_equal_approx(_previous.x)
 	_shape.size = frame.rect.size
 	# Un test relatif par hurtbox, y compris si elle est déjà sortie du volume.
 	for node in get_tree().get_nodes_in_group(&"combat_hurtboxes"):
 		var hurtbox := node as Hurtbox
-		if not hurtbox or not hurtbox.can_process() or not hurtbox.monitorable or not (hurtbox.collision_layer & collision_mask_bits):
+		if not _eligible(hurtbox):
 			continue
 		var collider := hurtbox.collider
-		if not collider or collider.disabled or not collider.shape or hurtbox.get_world_2d() != get_world_2d():
-			continue
 		var continuous := sweep and hurtbox.displacement.length_squared() <= sweep_limit * sweep_limit
 		var motion := delta_position if continuous else Vector2.ZERO
 		var travel := hurtbox.displacement if continuous else Vector2.ZERO

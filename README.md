@@ -93,6 +93,8 @@ Les réglages se trouvent dans `MovementData` et `data/attacks/riposte.tres`. N0
 
 **Travailler le perfect dodge.** Ouvrir la vue combat avec **Maj + F3**. Le curseur blanc parcourt la préparation en jaune, les frappes actives en orange et la récupération en gris. Au-dessus du Grunt, le trait vert indique la fenêtre parfaite. `PERFECT DANS 08 F` annonce son ouverture dans huit ticks physiques. Quand le bandeau vert affiche **[CTRL] DODGE !**, appuyer sur la touche indiquée ou sur le bouton de la manette. `T-03` signifie que la première frappe est prévue dans trois ticks. Le guide tient compte du ralenti et de la portée aux positions actuelles. Un déplacement peut donc changer la prévision.
 
+**En groupe**, suivre le seul bandeau vert. Si deux coups sont prévus au même tick, le panneau principal affiche `2 IMPACTS` et le second affiche `SIMULTANÉ`. Un seul appui suffit, avec une seule récompense. `FRAPPE SUIVANTE` signale un coup décalé dont la prévision sera recalculée après le premier contact. Voir [l’audit du guide](docs/audit_indicateurs.md).
+
 **F2** masque les panneaux. **F12** retire uniquement le guide. **F6** puis **Insert** permet d’avancer tick par tick. **F11** revient à la télémétrie et **F3** ferme le debug. En jeu normal, les deux traits du losange se remplissent avant l’impact. Le passage au rouge signale le danger, avant l’ouverture de la fenêtre parfaite.
 
 **Inspecter un coup.** Ouvrir N08 avant le duel. La section 09 conserve les 120 derniers ticks physiques joués (2 s à 60 Hz). Cliquer sur la frise pour suspendre et lire un instantané. Le haut cyan indique les entrées et consommations, le bas jaune les contacts. Une barre courte indique uniquement des doublons.

@@ -1,5 +1,7 @@
 extends Control
 
+const GruntScript := preload("res://scripts/enemies/grunt.gd")
+
 # Dessin dans le repère du calque N08. Les textes gardent leur taille quand
 # la caméra zoome. Les requêtes de portée restent dans le tick physique.
 const Guide := preload("res://scripts/ui/debug/dodge_guide.gd")
@@ -13,6 +15,7 @@ const REST := Color("#939DB7")
 const PERFECT := Color("#58F2C2")
 const CYAN := UiTokens.DEBUG_PERCEPTION
 const WIDTH := 228
+const HEIGHT := 82
 const TRACK := WIDTH - 20
 const GAP := 10
 
@@ -46,16 +49,48 @@ func _physics_process(_delta: float) -> void:
 	guides.clear()
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player and _visible_actor(player) and Debug.is_layer_enabled(&"ai"):
+		var canvas := get_global_transform_with_canvas().affine_inverse()
 		for enemy in get_tree().get_nodes_in_group(&"enemy"):
-			if enemy is Grunt and _visible_actor(enemy) and enemy._phase in [Grunt.Phase.WINDUP, Grunt.Phase.ACTIVE]:
-				var guide := Guide.new()
-				guide.read(enemy, player)
-				guides[enemy.get_instance_id()] = guide
+			if not enemy is GruntScript or not _visible_actor(enemy):
+				continue
+			if enemy._phase not in [GruntScript.Phase.WINDUP, GruntScript.Phase.ACTIVE]:
+				continue
+			if not Rect2(Vector2.ZERO, size).has_point(_head(canvas, enemy)):
+				continue
+			var guide := Guide.new()
+			guide.read(enemy, player)
+			guides[enemy.get_instance_id()] = guide
+		_prioritize()
 	queue_redraw()
+
+
+# Une seule consigne par tick. En cas d'égalité, l'ordre de l'arbre
+# départage les panneaux, sans imposer de cible au résolveur de combat.
+func _prioritize() -> void:
+	var primary: Guide
+	for guide: Guide in guides.values():
+		if guide.cue not in [Guide.Cue.NOW, Guide.Cue.WAIT]:
+			continue
+		if not primary or guide.impact_ticks < primary.impact_ticks:
+			primary = guide
+	if not primary:
+		return
+	for guide: Guide in guides.values():
+		if guide == primary or guide.cue not in [Guide.Cue.NOW, Guide.Cue.WAIT]:
+			continue
+		if guide.impact_ticks == primary.impact_ticks:
+			guide.cue = Guide.Cue.SAME_TICK
+			primary.simultaneous += 1
+		else:
+			guide.cue = Guide.Cue.LATER
 
 
 func _visible_actor(actor: Combatant) -> bool:
 	return actor.is_node_ready() and actor.is_visible_in_tree() and not actor.is_queued_for_deletion() and actor.health.current > 0
+
+
+func _head(canvas: Transform2D, actor: Combatant) -> Vector2:
+	return canvas * actor.visual.get_global_transform_with_canvas() * Vector2(actor.visual.size.x / 2, 0)
 
 
 func _draw() -> void:
@@ -66,7 +101,7 @@ func _draw() -> void:
 	for actor in get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"player"):
 		if not (actor is Player or actor is Enemy) or not _visible_actor(actor):
 			continue
-		var point: Vector2 = canvas * actor.visual.get_global_transform_with_canvas() * Vector2(actor.visual.size.x / 2, 0)
+		var point := _head(canvas, actor)
 		if not Rect2(Vector2.ZERO, size).has_point(point):
 			continue
 		entries.append({"actor": actor, "head": point.round()})
@@ -86,35 +121,45 @@ func _draw() -> void:
 			_draw_card(entry.actor, entry.card)
 
 
-# Répartir les combattants proches de part et d'autre du duel et passer
-# à la rangée supérieure si le bord de l'écran empêche le placement.
+# Les entrées sont triées de gauche à droite. Centrer chaque groupe
+# en bloc évite de perdre les derniers panneaux contre le bord droit.
 func _layout(entries: Array[Dictionary]) -> void:
 	var occupied: Array[Rect2] = []
-	for i in entries.size():
-		var entry := entries[i]
-		var point: Vector2 = entry.head
-		var x := point.x - WIDTH * 0.5
-		if i + 1 < entries.size():
-			var neighbor: Vector2 = entries[i + 1].head
-			if absf(point.y - neighbor.y) < 110:
-				x = minf(x, (point.x + neighbor.x - GAP) * 0.5 - WIDTH)
-		if point.y < 200:
-			x = point.x + 40 if point.x < size.x * 0.5 else point.x - WIDTH - 40
-		var desired := clampf(roundf(x), GAP, size.x - WIDTH - GAP)
-		var box := Rect2(desired, clampf(point.y - 136, 114, size.y - 164), WIDTH, 82)
-		while box.position.y >= 64:
-			var free := true
-			for previous in occupied:
-				if previous.grow(GAP).intersects(box):
-					box.position.x = previous.end.x + GAP
-					free = false
-					break
-			if free:
-				occupied.append(box)
-				entry.card = box
+	# Réserver la place des combattants, y compris sur une autre plateforme.
+	for entry in entries:
+		occupied.append(Rect2(entry.head - Vector2(22, 0), Vector2(44, 80)))
+	var capacity := maxi(1, floori((size.x - GAP) / (WIDTH + GAP)))
+	var i := 0
+	while i < entries.size():
+		var first: Vector2 = entries[i].head
+		var last := first
+		var count := 1
+		while count < capacity and i + count < entries.size():
+			var next: Vector2 = entries[i + count].head
+			if next.x - last.x >= WIDTH + GAP or absf(next.y - first.y) >= HEIGHT + GAP:
 				break
-			if box.end.x > size.x - GAP:
-				box.position = Vector2(desired, box.position.y - box.size.y - GAP)
+			last = next
+			count += 1
+		var span := count * (WIDTH + GAP) - GAP
+		var x := roundf((first.x + last.x - span) * 0.5)
+		var y := first.y
+		for j in count:
+			y = minf(y, entries[i + j].head.y)
+		var block := Rect2(clampf(x, GAP, size.x - span - GAP), clampf(y - 136, 114, size.y - 164), span, HEIGHT)
+		# Essayer au-dessus du groupe, puis en dessous si le haut est saturé.
+		var rows := range(int(block.position.y), 109, -(HEIGHT + GAP))
+		rows.append_array(range(int(block.position.y) + HEIGHT + GAP, int(size.y - 71 - HEIGHT), HEIGHT + GAP))
+		for row in rows:
+			var candidate := block
+			candidate.position.y = row
+			if occupied.any(func(other: Rect2) -> bool: return other.grow(GAP).intersects(candidate)):
+				continue
+			occupied.append(candidate)
+			for j in count:
+				var pos := candidate.position + Vector2(j * (WIDTH + GAP), 0)
+				entries[i + j].card = Rect2(pos, Vector2(WIDTH, HEIGHT))
+			break
+		i += count
 
 
 func _text(at: Vector2, value: String, color := TEXT, width := TRACK, right := false, pixels := 13) -> void:
@@ -125,14 +170,17 @@ func _draw_card(actor: Combatant, box: Rect2) -> void:
 	var pos := box.position
 	var accent := CYAN if actor is Player else ACTIVE
 	var title := "PLAYER" if actor is Player else String(actor.name).to_upper()
-	if actor is Grunt and actor.attack_data and actor._phase in [Grunt.Phase.WINDUP, Grunt.Phase.ACTIVE]:
+	if actor is GruntScript and actor.attack_data and actor._phase in [GruntScript.Phase.WINDUP, GruntScript.Phase.ACTIVE]:
+		var guide := guides.get(actor.get_instance_id()) as Guide
 		title = "GRUNT / " + actor.attack_data.display_name.to_upper()
+		if guide and guide.simultaneous > 1:
+			title = "%d IMPACTS" % guide.simultaneous
 	draw_rect(box, BG)
 	draw_rect(box, UiTokens.OUTLINE_VARIANT, false, 1)
 	draw_rect(Rect2(pos, Vector2(3, box.size.y)), accent)
 	_text(pos + Vector2(10, 17), title, accent, 120, false, 12)
 	_text(pos + Vector2(10, 17), "%d / %d HP" % [actor.health.current, actor.health.max_health], MUTED, TRACK, true, 12)
-	if actor is Grunt:
+	if actor is GruntScript:
 		_draw_grunt(pos, actor)
 	elif actor is Player:
 		_draw_player(pos, actor)
@@ -148,16 +196,16 @@ func _simple(pos: Vector2, label: String, value: String, ratio: float, color: Co
 	_text(pos + Vector2(10, 73), "HITSTOP" if TimeDirector.hitstop_active else "x%.2f" % TimeDirector.bullet_factor, MUTED, TRACK, false, 11)
 
 
-func _draw_grunt(pos: Vector2, grunt: Grunt) -> void:
+func _draw_grunt(pos: Vector2, grunt: GruntScript) -> void:
 	var timer := grunt._timer
 	match grunt._phase:
-		Grunt.Phase.IDLE:
+		GruntScript.Phase.IDLE:
 			var ratio := timer / maxf(0.001, grunt.attack_period)
 			_simple(pos, "APPROCHE" if absf(grunt.velocity.x) > 1 else "ATTENTE", "PRÊT" if ratio >= 1 else "CHARGE", ratio, WINDUP)
 			return
-		Grunt.Phase.GUARD, Grunt.Phase.STAGGER:
-			var guard := grunt._phase == Grunt.Phase.GUARD
-			var total := Grunt.GUARD_DURATION if guard else grunt._stagger_duration
+		GruntScript.Phase.GUARD, GruntScript.Phase.STAGGER:
+			var guard := grunt._phase == GruntScript.Phase.GUARD
+			var total := GruntScript.GUARD_DURATION if guard else grunt._stagger_duration
 			_simple(pos, "GARDE" if guard else "ÉTOURDI", "%02d F" % ceili((total - timer) * 60), 1.0 - timer / maxf(0.001, total), CYAN if guard else ACTIVE)
 			return
 	var guide := guides.get(grunt.get_instance_id()) as Guide
@@ -173,9 +221,9 @@ func _draw_grunt(pos: Vector2, grunt: Grunt) -> void:
 	var now := timer
 	if until > 0:
 		now = wind + guide.first_frame / 60.0 - until
-	elif grunt._phase == Grunt.Phase.ACTIVE:
+	elif grunt._phase == GruntScript.Phase.ACTIVE:
 		now += wind
-	elif grunt._phase == Grunt.Phase.RECOVERY:
+	elif grunt._phase == GruntScript.Phase.RECOVERY:
 		now += end
 	_track(pos, 0, wind / duration, WINDUP)
 	_track(pos, wind / duration, end / duration, ACTIVE)
@@ -186,7 +234,7 @@ func _draw_grunt(pos: Vector2, grunt: Grunt) -> void:
 		_draw_guide(pos, guide, wind, duration)
 	else:
 		var phase := "PRÉPARATION" if grunt.is_winding_up() else "RÉCUPÉRATION"
-		if grunt._phase == Grunt.Phase.ACTIVE:
+		if grunt._phase == GruntScript.Phase.ACTIVE:
 			phase = "ACTIF" if grunt.hitbox.is_active() else "ARMÉ"
 		_text(pos + Vector2(10, 39), phase, TEXT, 120)
 		_text(pos + Vector2(10, 39), "F%02d" % floori(timer * 60 + 0.00001), MUTED, TRACK, true)
@@ -208,6 +256,10 @@ func _draw_guide(pos: Vector2, guide: Guide, wind: float, duration: float) -> vo
 		Guide.Cue.NOW:
 			label = "[%s] DODGE !" % InputPromptManager.action_key(&"dodge")
 			tint = PERFECT
+		Guide.Cue.SAME_TICK:
+			label = "SIMULTANÉ"
+		Guide.Cue.LATER:
+			label = "FRAPPE SUIVANTE"
 		Guide.Cue.OUT_OF_RANGE:
 			label = "HORS PORTÉE"
 		Guide.Cue.BLOCKED:
@@ -220,6 +272,8 @@ func _draw_guide(pos: Vector2, guide: Guide, wind: float, duration: float) -> vo
 	draw_rect(Rect2(pos + Vector2(4, 21), Vector2(WIDTH - 5, 22)), tint if hot else UiTokens.SURFACE_HIGH)
 	_text(pos + Vector2(10, 37), label, BG if hot else tint, 151)
 	_text(pos + Vector2(10, 37), "T-%02d" % guide.impact_ticks, BG if hot else TEXT, TRACK, true)
+	if cue not in [Guide.Cue.NOW, Guide.Cue.WAIT]:
+		return
 	var impact := wind + guide.first_frame / 60.0
 	var window := _window_seconds(guide)
 	_track(pos, (impact - window) / duration, impact / duration, PERFECT, 45, 3)

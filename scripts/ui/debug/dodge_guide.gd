@@ -1,17 +1,22 @@
 extends RefCounted
 
+const GruntScript := preload("res://scripts/enemies/grunt.gd")
+
 # Prévision au prochain tick d'entrée, à positions constantes. Le joueur
 # conserve ses cinq ticks réels même si la préparation du Grunt ralentit.
-enum Cue { NONE, WAIT, NOW, BLOCKED, OUT_OF_RANGE, FROZEN, DODGING }
+enum Cue { NONE, WAIT, NOW, BLOCKED, OUT_OF_RANGE, FROZEN, DODGING, SAME_TICK, LATER }
 
 var cue := Cue.NONE
+var simultaneous := 1
 var impact_ticks := -1
 var perfect_ticks := 0
 var first_frame := 0
 
 
-func read(grunt: Grunt, player: Player) -> void:
-	if not player or not grunt.attack_data or grunt._phase not in [Grunt.Phase.WINDUP, Grunt.Phase.ACTIVE]:
+func read(grunt: GruntScript, player: Player) -> void:
+	if not player or not grunt.attack_data or not grunt.can_process() or not grunt.is_physics_processing():
+		return
+	if grunt._phase not in [GruntScript.Phase.WINDUP, GruntScript.Phase.ACTIVE]:
 		return
 	first_frame = -1
 	for segment in grunt.attack_data.hitbox_frames:
@@ -23,13 +28,15 @@ func read(grunt: Grunt, player: Player) -> void:
 	if impact_ticks <= 0:
 		return
 	var protection := minf(player.movement.perfect_window, player.movement.dodge_iframes)
-	perfect_ticks = ceili(protection * Engine.physics_ticks_per_second - 0.00001)
+	perfect_ticks = ceili((protection - 0.000001) * Engine.physics_ticks_per_second)
 	if TimeDirector.hitstop_active:
 		cue = Cue.FROZEN
-	elif player.can_perfect_dodge():
-		cue = Cue.DODGING
 	elif not _in_reach(grunt, player):
 		cue = Cue.OUT_OF_RANGE
+	elif player.can_perfect_dodge():
+		cue = Cue.DODGING
+	elif perfect_ticks <= 0 or player.dodge_cooldown_timer > float(impact_ticks) / Engine.physics_ticks_per_second:
+		cue = Cue.BLOCKED
 	elif impact_ticks > perfect_ticks:
 		cue = Cue.WAIT
 	elif not can_start(player):
@@ -38,7 +45,7 @@ func read(grunt: Grunt, player: Player) -> void:
 		cue = Cue.NOW
 
 
-func _until_impact(grunt: Grunt) -> int:
+func _until_impact(grunt: GruntScript) -> int:
 	# play() active le traitement de la hitbox pour le tick suivant.
 	# Reproduire les additions du Grunt évite un décalage d'un tick aux
 	# bornes flottantes. La première frame scannée par Hitbox est F0.
@@ -65,16 +72,12 @@ func _until_impact(grunt: Grunt) -> int:
 	return -1
 
 
-func _in_reach(grunt: Grunt, player: Player) -> bool:
+func _in_reach(grunt: GruntScript, player: Player) -> bool:
 	var hurt := player.get_node("Hurtbox") as Hurtbox
-	if not hurt.monitorable or hurt.collider.disabled or not (hurt.collision_layer & grunt.hitbox.collision_mask_bits):
-		return false
-	var body := hurt.collider.global_transform * hurt.collider.shape.get_rect()
 	for segment in grunt.attack_data.hitbox_frames:
 		if segment and segment.frame_start == first_frame and segment.frame_end >= first_frame:
-			var strike := grunt.hitbox.global_transform * segment.rect
-			if strike.intersects(body, true):
-				return Combat.clear_path(grunt, grunt.global_position, player.global_position)
+			if grunt.hitbox.would_touch(segment, hurt):
+				return Combat.clear_path(grunt.hitbox, grunt.hitbox.global_position, player.global_position)
 	return false
 
 

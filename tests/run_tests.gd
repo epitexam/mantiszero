@@ -814,7 +814,85 @@ func _test_dodge_regressions() -> void:
 		await _wait(2)
 
 
+func _test_group_guide(debug: Node, panels: Control) -> void:
+	var cues: Dictionary = panels.Guide.Cue
+	for factor in [1.0, 0.25]:
+		for delay in [0, 2]:
+			var arena: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+			root.add_child(arena)
+			var p: Node = arena.get_node("Player")
+			p.position = Vector2(400, 656)
+			var enemies: Array[Node] = [arena.get_node("Grunt")]
+			for i in 3:
+				var extra: Node = load("res://scenes/enemies/grunt.tscn").instantiate()
+				arena.add_child(extra)
+				enemies.append(extra)
+			# Le premier dans l'arbre est hors de portée. Les deux derniers
+			# frappent de part et d'autre du joueur au même tick.
+			for i in enemies.size():
+				var foe := enemies[i]
+				foe.position = p.position + Vector2([100, 30, -36, 36][i], 0)
+				foe.chase_speed = 0
+				foe.attack_period = 999
+			await _wait(8)
+			if factor < 1:
+				_director.bullet_time(4.0, factor)
+			for foe in enemies:
+				foe._set_phase(foe.Phase.WINDUP)
+				foe._timer = foe.windup_time - 0.11
+			enemies[1]._timer -= delay * factor / 60.0
+			var id := enemies[2].get_instance_id()
+			var found := await _wait_until(func() -> bool:
+				return panels.guides.has(id) and panels.guides[id].impact_ticks == 3, 60)
+			var title := "Groupe x%.2f, décalage %d F" % [factor, delay]
+			_check(title + " suivi des quatre ennemis", found and panels.guides.size() == enemies.size())
+			if found and panels.guides.size() == enemies.size():
+				var prompts := 0
+				var simultaneous := 0
+				var later := 0
+				for guide in panels.guides.values():
+					if guide.cue == cues.NOW:
+						prompts += 1
+						_check(title + " premier contact et nombre de frappes", guide.impact_ticks == 3
+								and guide.simultaneous == (3 if delay == 0 else 2))
+					elif guide.cue == cues.SAME_TICK:
+						simultaneous += 1
+					elif guide.cue == cues.LATER:
+						later += 1
+				_check(title + " une seule consigne", prompts == 1 and simultaneous == (2 if delay == 0 else 1)
+						and later == (0 if delay == 0 else 1))
+				_check(title + " cible lointaine écartée", panels.guides[enemies[0].get_instance_id()].cue == cues.OUT_OF_RANGE)
+				var before: int = debug.get_counters().perfect_dodges
+				debug.toggle_pause()
+				await _wait(2)
+				Input.action_press("dodge")
+				debug.step_once()
+				await _wait(3)
+				Input.action_release("dodge")
+				debug.toggle_pause()
+				await _wait(2)
+				_check(title + " deux hitbox actives, un seul perfect", enemies[2].hitbox.is_active()
+						and enemies[3].hitbox.is_active() and debug.get_counters().perfect_dodges == before + 1
+						and p.riposte_target in enemies.slice(1 if delay == 0 else 2)
+						and p.health.current == p.health.max_health)
+				if delay > 0:
+					var followup: RefCounted = panels.guides[enemies[1].get_instance_id()]
+					_check(title + " recharge après le perfect", followup.cue == cues.BLOCKED
+							and followup.impact_ticks == (4 if factor == 1.0 else 2))
+					await _wait(maxi(0, followup.impact_ticks - 1))
+					var early: bool = enemies[1].hitbox.is_active()
+					await _wait(1)
+					_check(title + " début de la frappe décalée au tick prévu", not early and enemies[1].hitbox.is_active()
+							and debug.get_counters().perfect_dodges == before + 1)
+			_director.reset_effects()
+			arena.queue_free()
+			await _wait(2)
+
+
 func _test_entity_panels() -> void:
+	for file in ["attack_warning", "debug/dodge_guide", "debug/entity_panels"]:
+		var script := load("res://scripts/ui/%s.gd" % file) as Script
+		_check("Chargement de " + file, script != null and script.can_instantiate())
 	var debug := root.get_node("Debug")
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_F3
@@ -835,9 +913,20 @@ func _test_entity_panels() -> void:
 	var pair: Array[Dictionary] = [{"head": Vector2(400, 450)}, {"head": Vector2(404, 450)}]
 	panels._layout(pair)
 	_check("Duel au contact, panneaux séparés", not pair[0].card.intersects(pair[1].card))
+	var crowded: Array[Dictionary] = []
+	for i in 4:
+		crowded.append({"head": Vector2(panels.size.x - 12 + i, 210)})
+	panels._layout(crowded)
+	var cards: Array[Rect2] = []
+	for entry in crowded:
+		if entry.has("card") and Rect2(Vector2.ZERO, panels.size).encloses(entry.card):
+			if not cards.any(func(box: Rect2) -> bool: return box.intersects(entry.card)):
+				cards.append(entry.card)
+	_check("Quatre panneaux distincts au bord droit", cards.size() == 4)
 	debug.toggle_layer(&"labels")
 	_check("F2 désactive le calcul des panneaux", not panels.is_physics_processing())
 	debug.toggle_layer(&"labels")
+	await _test_group_guide(debug, panels)
 	for factor in [1.0, 0.25]:
 		for ticks in [6, 5, 1]:
 			var arena: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
