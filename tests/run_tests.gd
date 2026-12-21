@@ -22,6 +22,7 @@ func _run() -> void:
 	await process_frame
 	print("=== TESTS MANTISZERO ===")
 	var sandbox := await _setup_sandbox()
+	await _test_pause_render(sandbox)
 	await _test_hitstop()
 	await _test_facing()
 	var debug := root.get_node("Debug")
@@ -134,6 +135,27 @@ func _setup_sandbox() -> Node:
 	_dummy.global_position = Vector2(360, 656)
 	await _wait(10)
 	return sandbox
+
+
+func _test_pause_render(sandbox: Node) -> void:
+	var router := root.get_node("UIRouter")
+	var hud := sandbox.get_node("HUD") as CanvasLayer
+	current_scene = sandbox
+	router.open_pause()
+	await _wait_until(func() -> bool: return not sandbox.visible, 60)
+	_check("Pause : monde et HUD masqués", not sandbox.visible and not hud.visible)
+	router.push_screen(&"N03")
+	router.pop_screen()
+	_check("Pause : retour des options sans redessiner le monde", not sandbox.visible)
+	router.close_pause()
+	_check("Pause : monde et HUD restaurés", sandbox.visible and hud.visible and not paused)
+	hud.hide()
+	router.open_pause()
+	router.close_pause()
+	await _wait(15)
+	_check("Pause : fermeture rapide et HUD déjà caché", sandbox.visible and not hud.visible)
+	hud.show()
+	current_scene = null
 
 
 func _test_hitstop() -> void:
@@ -524,6 +546,7 @@ func _test_debug() -> void:
 	_check("N08 : barre de filtre présente",
 		overlay.get_node_or_null("TopBar/TopMargin/TopRow/Filter") is LineEdit)
 	var section: DebugSection = overlay._sections[0]
+	_check("N08 : en-tête fin", section.get_node("VBox/Header").get_combined_minimum_size().y <= 24)
 	section.set_collapsed(true)
 	_check("N08 : section pliable",
 		section.is_collapsed() and not section.get_node("%Body").visible)
@@ -658,6 +681,8 @@ func _test_boot_screen_routing() -> void:
 	start.pressed.emit()
 	await _wait(2)
 	_check("PRESS START route vers N01", router._has_screen(&"N01"))
+	await _wait_until(func() -> bool: return not title.visible, 60)
+	_check("N01 : titre masqué après le fondu", not title.visible)
 	var n01 := router._stack.back() as MenuScreen
 	var n01_frame := n01.get_node("Frame") as MenuFrame
 	var new_game := n01_frame.content().get_node("Items/NewGame") as Control
@@ -672,9 +697,11 @@ func _test_boot_screen_routing() -> void:
 	_check("focus restauré au retour", root.gui_get_focus_owner() == new_game)
 	_check("écran précédent réactivé",
 		n01.visible and n01.process_mode == Node.PROCESS_MODE_INHERIT)
-	router.clear_stack()
-	current_scene = null
+	router.pop_screen()
+	await _wait(2)
+	_check("N00 : titre et focus restaurés", title.visible and root.gui_get_focus_owner() == start)
 	title.queue_free()
+	current_scene = null
 	await _wait(2)
 
 

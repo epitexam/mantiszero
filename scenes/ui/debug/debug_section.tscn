@@ -2,6 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/ui/debug/debug_section.gd" id="1_script"]
 
+[sub_resource type="StyleBoxFlat" id="HeaderAction"]
+bg_color = Color(0.125, 0.122, 0.122, 1)
+
+[sub_resource type="StyleBoxFlat" id="HeaderHover"]
+bg_color = Color(0.898, 0.886, 0.882, 1)
+
 [node name="DebugSection" type="PanelContainer"]
 mouse_filter = 2
 theme_type_variation = &"DebugPanel"
@@ -15,7 +21,7 @@ theme_override_constants/separation = 0
 [node name="Header" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="VBox/Header"]
 unique_name_in_owner = true
@@ -28,15 +34,21 @@ vertical_alignment = 1
 [node name="Index" type="Label" parent="VBox/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BadgeNumeric"
+theme_type_variation = &"DebugHeader"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.705, 0.706, 0.69, 1)
+vertical_alignment = 1
 text = "01"
 
 [node name="Toggle" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(26, 22)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"MenuButtonIcon"
+theme_override_styles/normal = SubResource("HeaderAction")
+theme_override_styles/hover = SubResource("HeaderHover")
+theme_override_styles/pressed = SubResource("HeaderHover")
 text = "▾"
 
 [node name="Body" type="VBoxContainer" parent="VBox"]
@@ -65,9 +77,12 @@ theme_override_constants/separation = 8
 
 [node name="Close" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(26, 22)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"MenuButtonIcon"
+theme_override_styles/normal = SubResource("HeaderAction")
+theme_override_styles/hover = SubResource("HeaderHover")
+theme_override_styles/pressed = SubResource("HeaderHover")
 text = "×"
 tooltip_text = "Close / F8 restores panels"

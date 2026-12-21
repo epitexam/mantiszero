@@ -468,3 +468,7 @@ rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/multi_bounce_occlusion/enabled=true
+
+[editor]
+
+export/convert_text_resources_to_binary=false

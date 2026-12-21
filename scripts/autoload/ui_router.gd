@@ -40,6 +40,8 @@ var _modal_layer: CanvasLayer
 var _stack: Array[MenuScreen] = []
 var _focus_memory: Array[WeakRef] = []
 var _boot_screen: MenuScreen
+var _covered_scene: CanvasItem
+var _covered_hud: CanvasLayer
 var _confirm: ConfirmModal
 var _toast: ToastBanner
 var _loading: LoadingScreen
@@ -139,7 +141,7 @@ func push_screen(id: StringName,
 	screen.action_requested.connect(_on_screen_action)
 	screen.on_context(context)
 	_animate_enter(screen)
-	screen.call_deferred("focus_first")
+	_focus_screen.call_deferred(screen)
 	screen_pushed.emit(id)
 	return screen
 
@@ -149,28 +151,33 @@ func pop_screen() -> void:
 		return
 	var screen := _stack.pop_back() as MenuScreen
 	var id := screen.screen_id
+	if _stack.is_empty():
+		_restore_scene()
 	_detach(screen)
 	var memory: WeakRef = _focus_memory.pop_back() if not _focus_memory.is_empty() else null
-	var remembered: Control = null
-	if memory != null:
-		remembered = memory.get_ref() as Control
 	if not _stack.is_empty():
 		var previous := _stack.back() as MenuScreen
 		previous.visible = true
 		previous.process_mode = Node.PROCESS_MODE_INHERIT
-		if remembered != null and is_instance_valid(remembered) and remembered.is_visible_in_tree():
-			remembered.grab_focus.call_deferred()
-		else:
-			previous.call_deferred("focus_first")
+		_focus_screen.call_deferred(previous, memory)
 	elif get_tree().current_scene is MenuScreen:
-		var boot := get_tree().current_scene as MenuScreen
-		if remembered != null and is_instance_valid(remembered) and remembered.is_visible_in_tree():
-			remembered.grab_focus.call_deferred()
-		else:
-			boot.call_deferred("focus_first")
+		_focus_screen.call_deferred(get_tree().current_scene, memory)
 	if not _has_screen(&"N02"):
 		get_tree().paused = false
 	screen_popped.emit(id)
+
+
+# L’écran peut déjà avoir été fermé ou remplacé au moment du rappel.
+func _focus_screen(screen: MenuScreen, memory: WeakRef = null) -> void:
+	if not is_instance_valid(screen) or not screen.is_visible_in_tree():
+		return
+	if not _stack.is_empty() and _stack.back() != screen:
+		return
+	var remembered := memory.get_ref() as Control if memory else null
+	if remembered and remembered.is_visible_in_tree() and screen.is_ancestor_of(remembered):
+		remembered.grab_focus()
+	else:
+		screen.focus_first()
 
 
 func clear_stack(keep_paused := false) -> void:
@@ -180,6 +187,7 @@ func clear_stack(keep_paused := false) -> void:
 		_detach(screen)
 	_stack.clear()
 	_focus_memory.clear()
+	_restore_scene()
 	get_tree().paused = keep_paused
 
 
@@ -199,14 +207,44 @@ func _has_screen(id: StringName) -> bool:
 	return false
 
 
-func _animate_enter(screen: Control) -> void:
+# N01 et N02 ont un fond opaque. Attendre la fin du fondu avant de
+# masquer le contenu couvert, y compris le HUD sur son propre CanvasLayer.
+func _cover_scene(screen: MenuScreen) -> void:
+	if _stack.is_empty() or _stack.front() != screen or is_instance_valid(_covered_scene):
+		return
+	var scene := get_tree().current_scene
+	if screen.screen_id == &"N01" and scene is MenuScreen and scene.visible:
+		_covered_scene = scene
+	elif screen.screen_id == &"N02" and scene is Node2D and scene.visible:
+		_covered_scene = scene
+		var hud := scene.get_node_or_null("HUD") as CanvasLayer
+		if hud != null and hud.visible:
+			_covered_hud = hud
+			hud.hide()
+	else:
+		return
+	_covered_scene.hide()
+
+
+func _restore_scene() -> void:
+	if is_instance_valid(_covered_scene):
+		_covered_scene.show()
+	if is_instance_valid(_covered_hud) and not _ending:
+		_covered_hud.show()
+	_covered_scene = null
+	_covered_hud = null
+
+
+func _animate_enter(screen: MenuScreen) -> void:
 	if SettingsManager.reduced_motion:
+		_cover_scene(screen)
 		return
 	screen.modulate.a = 0.0
-	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var tween := screen.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.set_ignore_time_scale(true)
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(screen, "modulate:a", 1.0, UiTokens.MOTION_ENTER)
+	tween.finished.connect(_cover_scene.bind(screen))
 
 
 # --- Pause ---
@@ -490,7 +528,6 @@ func _finish_run(id: StringName) -> void:
 
 
 func _show_result(id: StringName) -> void:
-	_ending = false
 	TimeDirector.reset_effects()
 	Debug.finish_run()
 	if is_instance_valid(_toast):
@@ -501,6 +538,7 @@ func _show_result(id: StringName) -> void:
 		_confirm_callback = Callable()
 		_set_menu_blocked(false)
 	clear_stack(true)
+	_ending = false
 	push_screen(id)
 
 
