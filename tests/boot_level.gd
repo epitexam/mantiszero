@@ -6,6 +6,31 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) != OK:
+		quit(1)
+		return
+	await scene_changed
+	var title := current_scene.find_child("Title") as Label
+	var start_button := current_scene.find_child("Start") as Button
+	if not title or not start_button or title.get_theme_font("font").resource_path != "res://assets/fonts/unbounded_black.tres":
+		push_error("Écran titre ou police Unbounded manquante")
+		quit(1)
+		return
+	start_button.pressed.emit()
+	await process_frame
+	var layer := root.get_node("UIRouter/MenuLayer")
+	var menu := layer.get_child(0) as Control if layer.get_child_count() else null
+	var fonts := {
+		"BodyMD": "space_grotesk_bold.tres",
+		"DisplayLG": "unbounded_extra_bold.tres",
+		"DebugHeader": "SpaceMono-Bold.ttf",
+	}
+	for variation in fonts:
+		if not menu or menu.get_theme_font("font", variation).resource_path != "res://assets/fonts/" + fonts[variation]:
+			push_error("Police du menu manquante pour " + variation)
+			quit(1)
+			return
+	print("PASS Écran titre, menu et polices")
 	root.get_node("UIRouter").show_loading("res://scenes/levels/level.tscn")
 	for tick in 240:
 		await physics_frame

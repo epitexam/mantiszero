@@ -50,6 +50,8 @@ var _cancel_callback: Callable
 
 
 func _ready() -> void:
+	# Godot lit le thème global avant l’import des TTF. Le compléter ici pour tous les CanvasLayer.
+	ThemeDB.get_project_theme().merge_with(load("res://theme/mantiszero_theme.tres") as Theme)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	MenuInput.ensure_defaults()
 	_menu_layer = CanvasLayer.new()

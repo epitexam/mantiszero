@@ -124,6 +124,8 @@ theme/      Theme global et générateur
   française pourra être ajoutée via `TranslationServer` sans retoucher les scènes.
 - Style centralisé dans `theme/mantiszero_theme.tres` (néo-brutalisme
   monochrome, angles droits, filets 1 px, inversion encre/craie au focus).
+  Godot ouvre `theme/bootstrap.tres` avant d’importer les polices. Au démarrage,
+  `UIRouter` fusionne le thème complet dans ce thème global pour tous les menus et le HUD.
 
 ## Conventions
 
