@@ -35,10 +35,15 @@ Le recul horizontal du dernier impact de J2 vaut 80 px/s et J3 avance à 320 px/
 
 #### Enchaînements après esquive
 
-Le premier perfect ralentit le monde à 25 % pendant 1,5 s hors pause. Une nouvelle réussite conserve ses récompenses sans prolonger le ralenti. Après le retour à vitesse normale, il faut attendre 350 ms avant un autre ralenti.
+Le premier perfect ralentit le monde à 25 % pendant 1,5 s hors pause. Une nouvelle réussite conserve ses récompenses sans prolonger le ralenti. Après le retour à vitesse normale, il faut attendre 350 ms avant un autre ralenti. Seule une réussite sur l’esquive en cours autorise une sortie immédiate. Une riposte encore disponible pendant l’esquive suivante respecte le délai normal de 100 ms.
+
+Le ralenti dure 90 ticks physiques à 60 Hz. Il continue pendant le hitstop. La pause suspend les deux effets. Les contacts du même tick sont tous résolus avant le gel et la durée restante la plus longue l’emporte. Le tick de contact est inclus dans la mesure. Pour 65 ms, on compte le contact et trois ticks gelés. Pour 100 ms, on compte le contact et six ticks gelés.
+
+Le fondu de transition garde sa durée normale. Une fois la nouvelle salle chargée, le jeu rétablit la vitesse normale et efface les effets de combat, les commandes en attente et la suite du combo. Un ennemi ajouté dans la salle en cours adopte immédiatement la teinte du ralenti.
 
 - **Traversée**. Le changement de côté se détecte sur le déplacement réel. La première attaque dans les 250 ms vise en priorité la cible dépassée si elle reste proche et accessible. Un mur bloque toujours la frappe.
-- **Riposte**. Après J → J actif → esquive parfaite, appuyer sur J pour riposter immédiatement, puis sur J pour sortir le troisième léger. La fenêtre de reprise couvre les 450 ms de riposte.
+- **Riposte**. Après J → J actif → esquive parfaite, appuyer sur J pour riposter immédiatement, puis sur J pour sortir le troisième léger. La fenêtre de reprise couvre les 450 ms de riposte. Un dash après la première frame active de la riposte conserve J3. Subir un coup réinitialise la chaîne à J1.
+- **Portée**. La riposte donne la priorité à l’attaquant esquivé si le chemin est dégagé, jusqu’à 144 px horizontalement et 56 px verticalement. Au-delà de 104 px horizontaux, elle augmente l’impulsion de 220 px/s au maximum. Les collisions restent actives.
 - **En l’air**. Une esquive par passage en l’air, indépendante du dash aérien. Elle interrompt la chute sans ajouter de hauteur. Se poser recharge la capacité. Esquiver après la première volée active permet de reprendre à la deuxième. Une esquive parfaite rend une frappe aérienne (plafond de trois), sans rendre la charge d’esquive.
 - **Fatigue**. Les deux premiers départs gardent 320 ms de recharge. Dès le troisième, si chaque intervalle reste inférieur à 650 ms, la recharge passe à 480 ms. Une esquive parfaite retire immédiatement le supplément et remet le compteur à zéro. Le HUD affiche la recharge pénalisée ou une charge aérienne épuisée. Le panneau joueur indique la charge et la série.
 
@@ -74,3 +79,9 @@ F3 ouvre le diagnostic. F1 affiche les volumes, F6 fige le jeu et Insert avance 
 ## Vérification du démarrage
 
 Exécuter `godot --headless --fixed-fps 60 --script tests/boot_level.gd` dans un processus neuf après import. Le test ouvre le niveau via UIRouter, vérifie la salle et le sol, puis maintient la direction droite pendant 15 ticks. Lancer ensuite `godot --headless --fixed-fps 60 --script tests/run_tests.gd`.
+
+## Vérification des fréquences
+
+Après import, lancer `tests/check_combat_fps.sh` pour simuler 30, 60, 120, 144, 240 et 360 FPS avec la physique à 60 Hz. Le test déclenche une esquive contre un Grunt, vérifie la reprise de la poursuite et mesure le déplacement d’un second ennemi à 22,5 puis 90 px/s. Il vérifie aussi le gel avec et sans ralenti et inverse l’ordre de deux impacts simultanés.
+
+Lancer `tests/check_combat_fps.sh --real` pour mesurer les mêmes scénarios en temps réel. La sortie indique la fréquence obtenue et les durées mesurées entre les ticks. La tolérance de mesure est d’une image à la fréquence demandée, plus 3 ms. Les assertions sur le nombre de ticks restent exactes dans les deux modes.

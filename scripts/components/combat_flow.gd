@@ -115,7 +115,7 @@ func defend(player: Player, hit: HitResult) -> String:
 		counter_left = 0.5
 		reward_defense()
 		player.invulnerability.start(0.12)
-		TimeDirector.freeze(0.055)
+		TimeDirector.freeze_on_contact(0.055)
 		return "PARRY"
 	guard = maxf(0, guard - (hit.hit_frame.guard_damage if hit.hit_frame else 25))
 	_guard_delay = 1.2

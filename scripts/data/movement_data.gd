@@ -52,6 +52,10 @@ extends Resource
 ## Début des i-frames donnant droit à une riposte (s).
 @export var perfect_window := 0.083
 @export var riposte_window := 0.45
+## Distance maximale de poursuite de l'attaquant esquivé (px).
+@export var riposte_range := 144.0
+## Impulsion supplémentaire maximale de la riposte lointaine (px/s).
+@export var riposte_boost := 220.0
 ## Délai entre deux esquives (s).
 @export var dodge_cooldown := 0.32
 ## Intervalle entre deux départs qui entretient la fatigue.

@@ -138,6 +138,10 @@ func _switch_level(level_id: String, cell: Vector2i) -> bool:
 	if scene == null:
 		return false
 
+	# Un transfert de salle conserve la scène principale et son joueur.
+	if is_instance_valid(current_room):
+		TimeDirector.reset_effects()
+		player.reset_room_combat()
 	_unload_room()
 	current_level = level
 	GameState.level_id = level_id
@@ -218,7 +222,7 @@ func _set_player_locked(locked: bool) -> void:
 func _fade(target_alpha: float) -> void:
 	if target_alpha > 0.0:
 		fade_rect.visible = true
-	var tween := create_tween()
+	var tween := create_tween().set_ignore_time_scale(true)
 	tween.tween_property(fade_rect, "modulate:a", target_alpha, fade_duration)
 	await tween.finished
 	if not is_inside_tree():

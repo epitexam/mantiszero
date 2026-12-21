@@ -39,6 +39,7 @@ func _run() -> void:
 	await _test_combat_routes()
 	await _test_dodge_exits()
 	await _test_dodge_extensions()
+	await _test_dodge_regressions()
 	await _test_precise_boxes()
 	await _test_level()
 	await _test_ui_services()
@@ -192,6 +193,11 @@ func _test_hitstop() -> void:
 	var start: Vector2 = _player.global_position
 	_director.bullet_time(0.5, 0.25)
 	_director.freeze(0.1)
+	paused = true
+	await _wait(35)
+	_check("Pause pendant un impact, le gel et le ralenti sont conservés",
+			_director.hitstop_active and Engine.time_scale == 0.25)
+	paused = false
 	Input.action_press("attack")
 	await _wait(3)
 	Input.action_release("attack")
@@ -741,6 +747,72 @@ func _test_dodge_extensions() -> void:
 	await _wait(2)
 
 
+func _test_dodge_regressions() -> void:
+	for scenario in ["hurt", "second", "dash", "range"]:
+		var scene: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+		root.add_child(scene)
+		var p: Node = scene.get_node("Player")
+		var e: Node = scene.get_node("Grunt")
+		p.position = Vector2(200, 656)
+		e.position = Vector2(410, 656)
+		e.attack_period = 999
+		e.chase_speed = 0
+		e.facing.set_direction(-1)
+		await _wait(6)
+		var hit := HitResult.new(p)
+		hit.hit_frame = HitboxFrame.new()
+		hit.hit_frame.hitstop = 0
+		hit.direction = -1
+		hit.attacker = e
+		match scenario:
+			"hurt":
+				await _tap("attack", 2, 6)
+				_check("J1 actif avant interruption", p.combo.reached_active)
+				_combat.resolve(hit)
+				await _wait(18)
+				await _tap("dodge")
+				await _tap("attack", 2, 7)
+				_check("Dégâts puis esquive, la chaîne repart à J1", p.combo.attack == p.first_attack)
+			"second":
+				await _tap("dodge")
+				_combat.resolve(hit)
+				await _wait(20)
+				var extra: Node = load("res://scenes/enemies/grunt.tscn").instantiate()
+				extra.position = Vector2(375, 656)
+				scene.add_child(extra)
+				_check("Renfort teinté dès son apparition", extra.visual.modulate == e.visual.modulate and e.visual.modulate != Color.WHITE)
+				await _tap("dodge")
+				await _tap("dash")
+				_check("La riposte précédente ne débloque pas le dash anticipé", p.riposte_left > 0 and p.state_machine.current_state.name == "Dodge")
+				await _wait(5)
+				_check("Dash en mémoire à l'ouverture du cancel", p.state_machine.current_state.name == "Dash")
+				_director.reset_effects()
+				_check("Fin du ralenti pour les deux ennemis", e.visual.modulate == Color.WHITE and extra.visual.modulate == Color.WHITE)
+			"dash":
+				p.state_machine.transition_to("attack", {"data": p.first_attack.next_attack})
+				await _wait(10)
+				await _tap("dodge")
+				_combat.resolve(hit)
+				await _tap("attack", 2, 5)
+				_check("Riposte avant dash", p.combo.attack == p.riposte_attack)
+				await _tap("dash")
+				await _tap("attack", 2, 2)
+				_check("J2, perfect, riposte, dash puis J3", p.combo.attack == p.first_attack.next_attack.next_attack)
+			"range":
+				e.position.x = p.position.x + 48
+				await _wait(3)
+				await _tap("dodge", 1, 4)
+				e._set_phase(e.Phase.ACTIVE)
+				await _wait(19)
+				_check("Riposte tardive sur l'attaquant esquivé", p.riposte_target == e and p.riposte_left > 0)
+				var hp: int = e.health.current
+				await _tap("attack", 1, 18)
+				_check("La riposte rejoint la cible après le recul", hp - e.health.current == 18)
+		_director.reset_effects()
+		scene.queue_free()
+		await _wait(2)
+
+
 func _test_precise_boxes() -> void:
 	var enemy: Node = load("res://scenes/enemies/dummy.tscn").instantiate()
 	root.add_child(enemy)
@@ -860,8 +932,13 @@ func _test_level() -> void:
 	if room_grunt:
 		room_grunt.get_node("Health").damage(999)
 	await _wait_until(func() -> bool: return game_state.has_flag(saved_key))
+	level_player.state_machine.transition_to("dodge")
+	_combat.resolve(HitResult.new(level_player))
+	_check("Perfect juste avant le transfert", Engine.time_scale < 1 and level_player.riposte_left > 0)
 	level.travel_to("level_01", Vector2i(0, 0))
 	await _wait_until(func() -> bool: return not level._transitioning)
+	_check("Transfert sans ralenti ni récompense résiduelle", Engine.time_scale == 1.0
+			and level_player.riposte_left == 0 and not level_player.is_invulnerable())
 	level.travel_to("level_01", Vector2i(1, 0))
 	await _wait_until(func() -> bool: return not level._transitioning)
 	_check("grunt tué ne réapparaît pas", level.current_room.get_node_or_null("Grunt") == null)

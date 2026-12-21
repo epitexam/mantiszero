@@ -11,12 +11,13 @@ const DEFENSIVE := {&"jump": Cancel.JUMP, &"guard": Cancel.GUARD, &"dodge": Canc
 
 var _data: AttackData
 var _elapsed := 0.0
-var _followup: AttackData
+var _riposte_boost := 0.0
 var _motion_index := 0
 
 
 func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
+	_riposte_boost = 0.0
 	var data := msg.get("data") as AttackData
 	if player.flow.is_finisher(data) and is_instance_valid(player.flow.finisher_target):
 		player.facing.face_toward(player.flow.finisher_target.global_position.x)
@@ -25,8 +26,8 @@ func enter(msg: Dictionary = {}) -> void:
 	elif not data and player.riposte_left > 0.0 and player.riposte_attack:
 		player.riposte_left = 0.0
 		data = player.riposte_attack
-		if not player.face_crossed_enemy() and not player.facing.face_nearest(&"enemy", player.auto_face_range):
-			_auto_face(player)
+		_aim_riposte(player)
+		player.riposte_target = null
 	else:
 		if not data and player.combo.offset_ready:
 			data = player.combo.resume(player.first_attack)
@@ -37,6 +38,22 @@ func enter(msg: Dictionary = {}) -> void:
 	player.crossed_enemy = null
 	player.facing.locked = true
 	_start_attack(data)
+
+
+# Conserver l'impulsion de base à courte portée. Le supplément passe par
+# move_and_slide, sans téléportation ni modification de la ressource partagée.
+func _aim_riposte(player: Player) -> void:
+	var target := player.riposte_target
+	if is_instance_valid(target) and not target.is_queued_for_deletion() and target.health.current > 0:
+		var offset := target.global_position - player.global_position
+		if absf(offset.y) <= 56 and absf(offset.x) <= player.movement.riposte_range and Combat.clear_path(
+				player, player.global_position, target.global_position):
+			player.facing.face_toward(target.global_position.x)
+			# Sept ticks de mouvement avant la fin du dernier segment actif.
+			_riposte_boost = clampf((absf(offset.x) - 104.0) * 60.0 / 7.0, 0.0, player.movement.riposte_boost)
+			return
+	if not player.face_crossed_enemy() and not player.facing.face_nearest(&"enemy", player.auto_face_range):
+		_auto_face(player)
 
 
 # Priorité : input pressé > ennemi le plus proche > facing courant.
@@ -65,10 +82,10 @@ func _start_attack(data: AttackData) -> void:
 	_motion_index = 0
 	player.flow.begin_move(_data)
 	# La riposte intercale un coup sans écraser la suite de la chaîne gagnée.
-	_followup = _data.next_attack
+	var continuation: AttackData
 	if _data == player.riposte_attack and player.combo.offset_ready and player.combo.attack != CombatFlow.AIR:
-		_followup = player.combo.resume(_followup)
-	player.combo.register(_data)
+		continuation = player.combo.resume(_data.next_attack)
+	player.combo.register(_data, continuation)
 	player.fx.punch_visual()
 	player.velocity.x *= 0.4
 	var locked_target := player.flow.finisher_target if player.flow.is_finisher(_data) else null
@@ -82,6 +99,8 @@ func _apply_motion_frames(player: Player) -> void:
 		if motion == null or _elapsed * 60.0 < motion.frame:
 			return
 		var impulse := motion.velocity
+		if _data == player.riposte_attack and _motion_index == 0:
+			impulse.x += _riposte_boost
 		impulse.x *= player.facing.direction
 		if motion.replace:
 			player.velocity = impulse
@@ -111,7 +130,7 @@ func physics_update(delta: float) -> void:
 		_start_attack(next)
 		return
 	if options & Cancel.LIGHT and player.input_buffer.consume("attack"):
-		_start_attack(_followup)
+		_start_attack(player.combo.followup)
 		return
 	if _elapsed + 0.000001 >= _data.duration:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
@@ -135,7 +154,7 @@ func _cancels(player: Player) -> int:
 		if not air or (not player.is_on_floor() and player.flow.air_left > 0):
 			if _data.heavy_followup:
 				flags |= Cancel.HEAVY
-			if _followup:
+			if player.combo.followup:
 				flags |= Cancel.LIGHT
 	return flags
 

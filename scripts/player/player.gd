@@ -32,6 +32,7 @@ var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
 var flow := CombatFlow.new()
 var riposte_left := 0.0
+var riposte_target: Enemy
 var air_dodges_left := 0
 var dodge_chain := 0
 var dodge_chain_left := 0.0
@@ -96,6 +97,8 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown_timer = maxf(dash_cooldown_timer - dt, 0.0)
 	flow.tick(self, dt)
 	riposte_left = maxf(riposte_left - dt, 0.0)
+	if riposte_left <= 0.0:
+		riposte_target = null
 	dodge_chain_left = maxf(0, dodge_chain_left - dt)
 	if dodge_chain_left <= 0.000001:
 		dodge_chain = 0
@@ -222,6 +225,7 @@ func notify_dodged_hit(result: HitResult) -> void:
 	flow.reward_defense()
 	invulnerability.end_perfect_window()
 	riposte_left = movement.riposte_window
+	riposte_target = result.attacker as Enemy
 	GameState.record_stat(&"perfect_dodges")
 	attack_dodged.emit(result)
 	EventBus.perfect_dodge_performed.emit(result)
@@ -233,11 +237,25 @@ func defend(result: HitResult) -> String:
 	return flow.defend(self, result)
 
 
-func take_hit(result: HitResult) -> void:
+func _interrupt_combo() -> void:
 	crossed_enemy = null
+	riposte_target = null
 	riposte_left = 0.0
+	combo.clear()
+
+
+func reset_room_combat() -> void:
+	state_machine.transition_to("idle")
+	_interrupt_combo()
+	invulnerability.clear()
+	input_buffer.clear()
+	flow.counter_left = 0.0
+	flow.end_move()
+
+
+func take_hit(result: HitResult) -> void:
+	_interrupt_combo()
 	flow.on_hurt()
-	combo.offset_ready = false
 	if result.hit_frame:
 		var before := health.current
 		health.damage(result.hit_frame.damage)

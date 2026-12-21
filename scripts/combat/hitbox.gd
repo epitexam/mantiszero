@@ -99,7 +99,7 @@ func _scan(frame: HitboxFrame) -> void:
 	# Un test relatif par hurtbox, y compris si elle est déjà sortie du volume.
 	for node in get_tree().get_nodes_in_group(&"combat_hurtboxes"):
 		var hurtbox := node as Hurtbox
-		if not hurtbox or not hurtbox.monitorable or not (hurtbox.collision_layer & collision_mask_bits):
+		if not hurtbox or not hurtbox.can_process() or not hurtbox.monitorable or not (hurtbox.collision_layer & collision_mask_bits):
 			continue
 		var collider := hurtbox.collider
 		if not collider or collider.disabled or not collider.shape or hurtbox.get_world_2d() != get_world_2d():

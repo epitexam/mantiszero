@@ -1,80 +1,91 @@
 extends Node
 
-# Le ralenti règle l’horloge moteur. Le hitstop suspend la simulation
-# de combat tout en laissant tourner la capture des commandes et le debug.
-
+# Un seul décompte par effet, en secondes de simulation hors pause.
 signal changed(active: bool)
 
 var bullet_factor := 1.0
+var hitstop_active: bool:
+	get:
+		return _freeze_ticks > 0
 
-var hitstop_active := false
-var _hitstop_token := 0
-var _bullet_token := 0
-var _perfect_recovery := false
+var _freeze_ticks := 0
+var _pending_freeze := 0.0
+var _slow_left := 0.0
+var _slow_started := -1
+var _recovery_left := 0.0
 
 
 func _ready() -> void:
+	# Après les mouvements et les hitbox (100), avant la capture du debug.
+	process_physics_priority = 1000
 	get_tree().scene_changed.connect(reset_effects)
 
 
-# Gèle brièvement le temps sur impact (hitstop).
+func _physics_process(_delta: float) -> void:
+	# Un tick physique réel ne dépend ni du rendu ni de Engine.time_scale.
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	if _pending_freeze > 0.0:
+		freeze(_pending_freeze)
+		_pending_freeze = 0.0
+	if hitstop_active:
+		_freeze_ticks -= 1
+	if _slow_left > 0.0:
+		if _slow_started == Engine.get_physics_frames():
+			return
+		_slow_left -= dt
+		if _slow_left <= 0.000001:
+			_slow_left = 0.0
+			_set_factor(1.0)
+	elif _recovery_left > 0.0:
+		_recovery_left = maxf(0.0, _recovery_left - dt)
+
+
+# Résoudre toutes les hitbox du tick avant de geler le combat.
+func freeze_on_contact(duration: float) -> void:
+	_pending_freeze = maxf(_pending_freeze, duration)
+
+
 func freeze(duration: float) -> void:
 	if duration <= 0.0:
 		return
-	hitstop_active = true
-	_hitstop_token += 1
-	var token := _hitstop_token
-	await get_tree().create_timer(duration, false, true, true).timeout
-	if token == _hitstop_token:
-		hitstop_active = false
+	# Le contact occupe le premier tick. Garder les ticks complets de gel
+	# qui suivent, y compris aux bornes exactes de 50 et 100 ms.
+	var ticks := 1 + floori(duration * Engine.physics_ticks_per_second)
+	_freeze_ticks = maxi(_freeze_ticks, ticks)
 
 
-# Les esquives suivantes gardent leurs récompenses sans repousser la fin du ralenti.
 func perfect_dodge() -> void:
 	bullet_time(1.5, 0.25, 0.35)
 
 
 func bullet_time(duration := 1.5, factor := 0.25, recovery := 0.0) -> void:
-	if _perfect_recovery or bullet_factor < 1.0 or duration <= 0.0 or factor >= 1.0:
+	if _recovery_left > 0.000001 or _slow_left > 0.0 or duration <= 0.0 or factor >= 1.0:
 		return
-	_bullet_token += 1
-	var token := _bullet_token
-	bullet_factor = clampf(factor, 0.001, 1.0)
-	_apply()
-	changed.emit(true)
-	# Temps réel hors pause, y compris pendant le gel d'impact.
-	await get_tree().create_timer(duration, false, true, true).timeout
-	if token != _bullet_token:
-		return
-	_perfect_recovery = recovery > 0.0
-	bullet_factor = 1.0
-	_apply()
-	changed.emit(false)
-	if recovery > 0.0:
-		await get_tree().create_timer(recovery, false, true, true).timeout
-		if token == _bullet_token:
-			_perfect_recovery = false
+	_slow_started = Engine.get_physics_frames()
+	_slow_left = duration
+	_recovery_left = recovery
+	_set_factor(clampf(factor, 0.001, 1.0))
 
 
-# Delta réel : compense le ralenti pour les systèmes du joueur.
 func real_delta(delta: float) -> float:
 	if hitstop_active:
 		return 0.0
-	var time_scale := Engine.time_scale
-	if time_scale > 0.0 and time_scale < 1.0:
-		return delta / time_scale
-	return delta
+	# Une autre hitbox peut avoir déclenché le ralenti pendant ce tick.
+	if _slow_started == Engine.get_physics_frames() and Engine.is_in_physics_frame():
+		return 1.0 / Engine.physics_ticks_per_second
+	return delta / Engine.time_scale if Engine.time_scale > 0.0 and Engine.time_scale < 1.0 else delta
 
 
-func _apply() -> void:
-	Engine.time_scale = bullet_factor
+func _set_factor(value: float) -> void:
+	bullet_factor = value
+	Engine.time_scale = value
+	changed.emit(value < 1.0)
 
 
 func reset_effects() -> void:
-	_perfect_recovery = false
-	_hitstop_token += 1
-	_bullet_token += 1
-	hitstop_active = false
-	bullet_factor = 1.0
-	_apply()
-	changed.emit(false)
+	_pending_freeze = 0.0
+	_freeze_ticks = 0
+	_slow_started = -1
+	_slow_left = 0.0
+	_recovery_left = 0.0
+	_set_factor(1.0)

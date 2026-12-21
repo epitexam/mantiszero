@@ -42,7 +42,7 @@ func resolve(result: HitResult) -> void:
 	EventBus.hit_resolved.emit(result)
 
 	if result.hit_frame and result.hit_frame.hitstop > 0.0:
-		TimeDirector.freeze(result.hit_frame.hitstop)
+		TimeDirector.freeze_on_contact(result.hit_frame.hitstop)
 
 
 # Les origines des combattants sont aux pieds. Viser le torse pour éviter le sol.

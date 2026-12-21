@@ -5,6 +5,7 @@ var _direction := 1
 var _elapsed := 0.0
 var _ghost_timer := 0.0
 var _braking := false
+var _perfect := false
 
 
 func enter(_msg: Dictionary = {}) -> void:
@@ -16,12 +17,22 @@ func enter(_msg: Dictionary = {}) -> void:
 	_elapsed = 0.0
 	_ghost_timer = 0.0
 	_braking = false
+	_perfect = false
+	player.attack_dodged.connect(_on_perfect)
 	player.begin_dodge()
 	player.invulnerability.start(tuning.dodge_iframes)
 	player.dodge_origin = player.global_position
 	player.invulnerability.start_perfect_window(tuning.perfect_window)
 	player.combo.preserve_for_dodge(tuning.dodge_duration)
 	player.velocity.x = _direction * tuning.dodge_speed
+
+
+func exit() -> void:
+	(actor as Player).attack_dodged.disconnect(_on_perfect)
+
+
+func _on_perfect(_hit: HitResult) -> void:
+	_perfect = true
 
 
 func physics_update(delta: float) -> void:
@@ -50,7 +61,7 @@ func physics_update(delta: float) -> void:
 	_track_crossing(player, previous_x)
 	_elapsed += dt
 
-	if _elapsed + 0.000001 >= tuning.dodge_cancel or player.riposte_left > 0.0:
+	if _elapsed + 0.000001 >= tuning.dodge_cancel or _perfect:
 		if player.flow.try_action(player, false):
 			return
 		if player.is_on_floor() and player.input_buffer.consume("jump"):
@@ -72,7 +83,6 @@ func physics_update(delta: float) -> void:
 			return
 	if _elapsed + 0.000001 >= tuning.dodge_duration:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
-
 
 
 func _track_crossing(player: Player, previous_x: float) -> void:

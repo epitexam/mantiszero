@@ -33,6 +33,12 @@ func _physics_process(delta: float) -> void:
 			_timers.erase(action)
 
 
+func clear() -> void:
+	_timers.clear()
+	dodge_direction = 0
+	heavy_axis = 0
+
+
 func consume(action: StringName) -> bool:
 	if not TimeDirector.hitstop_active and _timers.get(action, 0.0) > 0.0:
 		_timers.erase(action)
