@@ -29,16 +29,18 @@ var _capture_button: Button
 var _capture_action: StringName
 var _capture_slot := 0
 var _dirty := false
+var _initial: Dictionary[StringName, Array] = {}
 
 
 func setup(actions: Array, groups: Dictionary) -> void:
 	_actions.assign(actions)
+	_remember()
 	for child in _rows.get_children():
 		child.queue_free()
 	_binding_buttons.clear()
-	for group_title in groups:
+	for group_title: String in groups:
 		_add_group_header(str(group_title))
-		for action in groups[group_title]:
+		for action: StringName in groups[group_title]:
 			if action in _actions:
 				_add_binding_row(action)
 	refresh()
@@ -48,16 +50,31 @@ func is_dirty() -> bool:
 	return _dirty
 
 
+func _remember() -> void:
+	_initial.clear()
+	for action: StringName in _actions:
+		_initial[action] = InputMap.action_get_events(action)
+
+
+func apply() -> bool:
+	if SettingsManager.save_input_overrides(_actions) != OK:
+		status_changed.emit(tr("SAVE FAILED"))
+		return false
+	mark_clean()
+	status_changed.emit(tr("INPUT SAVED"))
+	return true
+
+
 func mark_clean() -> void:
+	_remember()
 	_dirty = false
 	dirty_changed.emit(false)
 
 
 func reset_bindings() -> void:
-	InputMap.load_from_project_settings()
-	MenuInput.ensure_defaults()
-	_dirty = false
-	dirty_changed.emit(false)
+	SettingsManager.reset_bindings(_actions)
+	_dirty = true
+	dirty_changed.emit(true)
 	refresh()
 	status_changed.emit(tr("DEFAULTS RESTORED"))
 
@@ -180,3 +197,7 @@ func _stop_capture(status: String) -> void:
 
 func _exit_tree() -> void:
 	set_process_input(false)
+	if _dirty:
+		for action: StringName in _actions:
+			InputBindingRegistry.apply_events(action, _initial[action])
+		SettingsManager.settings_changed.emit(&"input")

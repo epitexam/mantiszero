@@ -15,7 +15,7 @@ func enter(_msg: Dictionary = {}) -> void:
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	player.apply_horizontal(delta)
-	player.body_movement.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta, player.input_buffer.down)
 
 	if player.can_wall_jump():
 		state_machine.transition_to("wall_jump")

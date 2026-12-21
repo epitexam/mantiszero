@@ -27,6 +27,7 @@ backdrop = ExtResource("2_bg")
 panel_min_size = Vector2(496, 0)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+unique_name_in_owner = true
 layout_mode = 2
 show_back = false
 title = "PAUSE"
@@ -44,12 +45,14 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="Sector" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "SECTOR 01"
 
 [node name="Room" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/InfoMargin/InfoStrip"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "ROOM 0,0"
@@ -66,24 +69,28 @@ layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="Resume" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "01"
 label_text = "RESUME"
 shortcut_text = "[ESC]"
 
 [node name="Restart" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "02"
 label_text = "RESTART"
 shortcut_text = "[R]"
 
 [node name="Settings" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "03"
 label_text = "SETTINGS"
 shortcut_text = "[P]"
 
 [node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "04"
 label_text = "MAIN MENU"

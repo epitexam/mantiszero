@@ -12,6 +12,7 @@ var _last_position: Vector2
 
 
 func _ready() -> void:
+	DebugDraw.watch(self)
 	monitoring = false
 	monitorable = true
 	add_to_group(&"combat_hurtboxes")
@@ -31,5 +32,5 @@ func get_defender() -> Combatant:
 func _draw() -> void:
 	DebugDraw.shape_rect(
 		self,
-		get_node_or_null("CollisionShape2D") as CollisionShape2D,
+		collider,
 		Color(0.3, 1, 0.3, 0.5))

@@ -34,7 +34,7 @@ func _draw() -> void:
 			draw_rect(Rect2(x, 21, width, 6), UiTokens.DEBUG_PERCEPTION)
 		if not frame.events.is_empty():
 			var height := 4
-			for event in frame.events:
+			for event: String in frame.events:
 				if not event.ends_with("DUPLICATE"):
 					height = 12
 					break

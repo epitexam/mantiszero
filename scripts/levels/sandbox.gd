@@ -24,4 +24,5 @@ func _physics_process(_delta: float) -> void:
 		return
 	if player.global_position.y > room.camera_bounds.end.y + 200.0:
 		player.global_position = _spawn_point
+		player.reset_physics_interpolation()
 		player.velocity = Vector2.ZERO

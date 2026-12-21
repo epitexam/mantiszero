@@ -1,4 +1,4 @@
-extends State
+extends "res://scripts/player/dodgeable_state.gd"
 
 # Attaque de base. La chaîne de combo vit dans AttackData.next_attack et
 # survit aux cancel dash/dodge (dodge offset).
@@ -72,7 +72,7 @@ func _aim_riposte(player: Player) -> void:
 func _auto_face(player: Player) -> void:
 	if player.face_crossed_enemy():
 		return
-	var axis := Input.get_axis(&"move_left", &"move_right")
+	var axis := player.input_buffer.horizontal
 	if not is_zero_approx(axis):
 		player.facing.set_direction(int(signf(axis)))
 		return
@@ -119,18 +119,22 @@ func motion_due(index: int, elapsed_time: float) -> bool:
 	return index < frames.size() and frames[index] != null and elapsed_time * 60.0 >= frames[index].frame
 
 
+func dodge_timing() -> Timing:
+	return Timing.AFTER_MOVE
+
+
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_elapsed += TimeDirector.real_delta(delta)
 	while motion_due(_motion_index, _elapsed):
 		player.velocity = motion_velocity(player.velocity, _motion_index)
 		_motion_index += 1
-	player.body_movement.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta, player.input_buffer.down)
 	player.apply_horizontal(delta)
 	player.body_movement.move()
 
 	var options := _cancels(player)
-	for action in DEFENSIVE:
+	for action: StringName in DEFENSIVE:
 		if options & DEFENSIVE[action] and player.input_buffer.consume(action):
 			state_machine.transition_to(action)
 			return
@@ -182,7 +186,7 @@ func _cancels(player: Player) -> int:
 func debug_cancels() -> String:
 	var flags := _cancels(actor as Player)
 	var labels := PackedStringArray()
-	for option in Cancel:
+	for option: String in Cancel:
 		if flags & Cancel[option]:
 			labels.append(option)
 	return " ".join(labels)

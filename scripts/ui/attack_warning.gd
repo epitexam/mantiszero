@@ -26,7 +26,7 @@ func _draw() -> void:
 	if Debug.recording and Debug.is_layer_enabled(&"labels"):
 		return
 	var tint := DANGER if _urgent else AMBER
-	for side in [-1, 1]:
+	for side: int in [-1, 1]:
 		var edge := Vector2(30 * side, 0)
 		var inner := Vector2(9 * side, 0)
 		draw_line(edge, inner, DARK, 6)

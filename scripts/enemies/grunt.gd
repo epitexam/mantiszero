@@ -11,6 +11,8 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, GUARD, STAGGER }
 
 @export var attack_period := 1.2
 @export var windup_time := 0.45
+## Plafond indépendant de la ressource. À 60 Hz, la récupération précède
+## le huitième scan, pour une fenêtre effective F0 à F6 sur grunt_swipe.
 @export var active_time := 0.12
 @export var recovery_time := 0.35
 @export var chase_speed := 90.0
@@ -42,7 +44,14 @@ var _timer := 0.0
 var _player: Node2D
 
 
+var _floor_query := PhysicsShapeQueryParameters2D.new()
+
+
 func _ready() -> void:
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(4, 8)
+	_floor_query.shape = shape
+	_floor_query.collision_mask = 1
 	super()
 	if is_queued_for_deletion():
 		return
@@ -160,13 +169,8 @@ func _player_in_range() -> bool:
 
 # Évite que le grunt se jette dans un fossé en poursuivant le joueur.
 func _has_floor_ahead(direction: int) -> bool:
-	var query := PhysicsShapeQueryParameters2D.new()
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(4, 8)
-	query.shape = shape
-	query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
-	query.collision_mask = 1
-	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+	_floor_query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
+	return not get_world_2d().direct_space_state.intersect_shape(_floor_query, 1).is_empty()
 
 
 func is_attacking() -> bool:

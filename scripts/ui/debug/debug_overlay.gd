@@ -31,11 +31,11 @@ var _compact_index := 0
 var _refresh_at := 0
 var _strip: Control
 var _graph: Control
-var _homes: Dictionary = {}
-var _floating: Dictionary = {}
+var _homes: Dictionary[DebugSection, VBoxContainer] = {}
+var _floating: Dictionary[DebugSection, ScrollContainer] = {}
 var _drag: Control
 var _grab := Vector2.ZERO
-var _floating_layer := Control.new()
+@onready var _floating_layer := Control.new()
 
 
 func _ready() -> void:
@@ -118,7 +118,7 @@ func reopen_all() -> void:
 		column.move_child(section, -1)
 	_floating.clear()
 	_focus_controller.refresh_neighbors()
-	for scroll in [$FullView/Columns/LeftScroll, $FullView/Columns/CenterScroll, $FullView/Columns/RightScroll]:
+	for scroll: ScrollContainer in [$FullView/Columns/LeftScroll, $FullView/Columns/CenterScroll, $FullView/Columns/RightScroll]:
 		scroll.scroll_vertical = 0
 	_refresh()
 
@@ -396,7 +396,7 @@ func _update_scene_label() -> void:
 func _update_layers_label() -> void:
 	var parts := PackedStringArray()
 	const KEYS := {&"boxes": "F1 BOX", &"labels": "F2 BAR", &"ai": "F12 DODGE", &"velocities": "F4 V"}
-	for layer_name in KEYS:
+	for layer_name: StringName in KEYS:
 		var state := "ON" if Debug.is_layer_enabled(layer_name) else "OFF"
 		parts.append("%s:%s" % [KEYS[layer_name], state])
 	_layers_label.text = " ".join(parts)

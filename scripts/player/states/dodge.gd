@@ -67,13 +67,13 @@ func physics_update(delta: float) -> void:
 		_ghost_timer = 0.035
 		player.fx.spawn_afterimage(Color(0.8, 0.6, 1.0, 0.5))
 
-	var axis := Input.get_axis(&"move_left", &"move_right")
+	var axis := player.input_buffer.horizontal
 	var recovery := maxf(tuning.dodge_iframes, tuning.dodge_recovery_cancel)
 	# Une contre-direction freine après l'impulsion. Relâcher ne relance pas le déplacement.
 	if _elapsed >= tuning.dodge_burst and axis * _direction < -0.25:
 		_braking = true
 	player.velocity.x = _direction * speed_at(tuning, _elapsed, dt, _braking)
-	player.body_movement.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta, player.input_buffer.down)
 	var previous_x := player.global_position.x
 	player.body_movement.move()
 	_track_crossing(player, previous_x)
@@ -89,7 +89,7 @@ func physics_update(delta: float) -> void:
 			state_machine.transition_to("dash")
 			return
 	if player.is_on_floor() and _elapsed + 0.000001 >= recovery:
-		if player.flow.guard > 0 and Input.is_action_pressed("guard"):
+		if player.flow.guard > 0 and player.input_buffer.guarding:
 			var fresh := player.input_buffer.consume("guard")
 			state_machine.transition_to("guard", {"allow_parry": fresh})
 			return

@@ -2,24 +2,22 @@ extends MenuScreen
 
 # N03 - Paramètres généraux. Les réglages s'appliquent immédiatement,
 # la persistance se fait via APPLY (action traitée par l'UIRouter).
-# Contenu sous MenuFrame : résolution via _frame.content().
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _scroll: ScrollContainer = _frame.content().get_node("Scroll") as ScrollContainer
-@onready var _master: BrutalMeter = _frame.content().get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
-@onready var _music: BrutalMeter = _frame.content().get_node("Scroll/BodyMargin/Body/AudioRows/MusicRow/MusicMeter") as BrutalMeter
-@onready var _sfx: BrutalMeter = _frame.content().get_node("Scroll/BodyMargin/Body/AudioRows/SfxRow/SfxMeter") as BrutalMeter
-@onready var _camera: BrutalMeter = _frame.content().get_node("Scroll/BodyMargin/Body/GameRows/CameraRow/CameraMeter") as BrutalMeter
-@onready var _language: OptionCycler = _frame.content().get_node("Scroll/BodyMargin/Body/GameRows/LanguageRow/Language") as OptionCycler
-@onready var _fullscreen: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/DisplayRows/Fullscreen") as ToggleRow
-@onready var _vsync: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/DisplayRows/VSync") as ToggleRow
-@onready var _show_fps: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/DisplayRows/ShowFps") as ToggleRow
-@onready var _show_damage: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/GameRows/ShowDamage") as ToggleRow
-@onready var _video_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/VideoButton") as MenuRowButton
-@onready var _controls_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/ControlsButton") as MenuRowButton
-@onready var _menu_controls_button: MenuRowButton = _frame.content().get_node("Scroll/BodyMargin/Body/NavRows/MenuControlsButton") as MenuRowButton
-@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
+@onready var _header: MenuHeader = %Header
+@onready var _scroll: ScrollContainer = %Scroll
+@onready var _master: BrutalMeter = %MasterMeter
+@onready var _music: BrutalMeter = %MusicMeter
+@onready var _sfx: BrutalMeter = %SfxMeter
+@onready var _camera: BrutalMeter = %CameraMeter
+@onready var _language: OptionCycler = %Language
+@onready var _fullscreen: ToggleRow = %Fullscreen
+@onready var _vsync: ToggleRow = %VSync
+@onready var _show_fps: ToggleRow = %ShowFps
+@onready var _show_damage: ToggleRow = %ShowDamage
+@onready var _video_button: MenuRowButton = %VideoButton
+@onready var _controls_button: MenuRowButton = %ControlsButton
+@onready var _menu_controls_button: MenuRowButton = %MenuControlsButton
+@onready var _action_bar: MenuActionBar = %ActionBar
 
 
 func _ready() -> void:

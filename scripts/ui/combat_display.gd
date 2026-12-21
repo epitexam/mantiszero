@@ -10,17 +10,28 @@ const CRITICAL_RATIO := 0.25
 const NUMBER_LIFETIME := 0.65
 const HINTS := [&"jump", &"dash", &"attack", &"heavy", &"guard", &"dodge"]
 
-@onready var world := get_parent().get_parent() as Node2D
+const World := preload("res://scripts/levels/world_manager.gd")
+var world: Node2D
+var campaign: World
 var player: Player
 var rival: Enemy
 var _sector := ""
 var _help_time := 0.0
 var _sector_time := 0.0
 var _scan_time := 0.0
-var _finish_ready := false
 var _bindings := ""
 var _pause := ""
-var _last_state: Array = []
+# Dernières valeurs visibles, sans générer les chaînes du HUD à chaque image.
+var _health: Vector2i
+var _rival_health: Vector2i
+var _phase := ""
+var _mobility: Vector4i
+var _defense: Vector3i
+var _tension := -1
+var _rank := ""
+var _riposte := false
+var _counter := false
+var _finisher := false
 var _trail := 0.0
 var _hits := 0
 var _combo_left := 0.0
@@ -33,12 +44,21 @@ var _room_id := 0
 
 func _ready() -> void:
 	EventBus.hit_resolved.connect(_on_hit)
-	_scan()
+	set_process(false)
 	InputPromptManager.input_device_changed.connect(_refresh_prompts.unbind(2))
 	visibility_changed.connect(_refresh_prompts)
 	EventBus.controller_disconnected.connect(_refresh_prompts)
 	SettingsManager.settings_changed.connect(_settings_changed)
 	_refresh_prompts()
+
+
+func bind_world(source: Node2D, hero: Player) -> void:
+	world = source
+	campaign = source as World
+	player = hero
+	set_process(source != null and hero != null)
+	if is_processing():
+		_scan()
 
 
 func _refresh_prompts() -> void:
@@ -48,7 +68,7 @@ func _refresh_prompts() -> void:
 	if left and right:
 		var move := left if left == right else left + "/" + right
 		items.append("[%s] %s" % [move, tr("MOVE")])
-	for action in HINTS:
+	for action: StringName in HINTS:
 		var key := InputPromptManager.action_key(action)
 		if key:
 			items.append("[%s] %s" % [key, tr(String(action).to_upper())])
@@ -60,11 +80,9 @@ func _refresh_prompts() -> void:
 
 
 func _scan() -> void:
-	var next_player := world.get_node_or_null("Player") as Player
-	var room: Node = world.current_room if world.has_method("travel_to") else world
+	var room: Node = campaign.current_room if campaign else world
 	var room_id := room.get_instance_id() if is_instance_valid(room) else 0
-	if next_player != player or room_id != _room_id:
-		player = next_player
+	if room_id != _room_id:
 		_room_id = room_id
 		_trail = 0.0
 		_hits = 0
@@ -72,7 +90,6 @@ func _scan() -> void:
 		_impact_left = 0.0
 		_numbers.clear()
 		queue_redraw()
-	_finish_ready = is_instance_valid(player) and player.flow.target_for_finish(player) != null
 	_enemies.clear()
 	for target in get_tree().get_nodes_in_group(&"duel_target"):
 		if world.is_ancestor_of(target) and target.is_visible_in_tree() and not target.is_queued_for_deletion():
@@ -108,17 +125,25 @@ func _tick_feedback(delta: float) -> void:
 		while not _numbers.is_empty() and _numbers[0].life <= 0:
 			_numbers.pop_front()
 		queue_redraw()
-	# Les positions du monde passent par la caméra, puis dans le repère du HUD.
+	if _enemies.is_empty() and _arrows.is_empty():
+		return
 	var transform_to_hud := get_global_transform_with_canvas().affine_inverse() * world.get_canvas_transform()
-	var arrows: Array[Vector2] = []
+	var count := 0
 	for enemy in _enemies:
 		if not is_instance_valid(enemy) or enemy.health.current <= 0:
 			continue
 		var point := transform_to_hud * (enemy.global_position + Vector2.UP * 32)
-		if not Rect2(Vector2.ZERO, size).has_point(point):
-			arrows.append(point)
-	if arrows != _arrows:
-		_arrows = arrows
+		if Rect2(Vector2.ZERO, size).has_point(point):
+			continue
+		if count == _arrows.size():
+			_arrows.append(point)
+			queue_redraw()
+		elif _arrows[count] != point:
+			_arrows[count] = point
+			queue_redraw()
+		count += 1
+	if count != _arrows.size():
+		_arrows.resize(count)
 		queue_redraw()
 
 
@@ -128,28 +153,52 @@ func _process(delta: float) -> void:
 		_scan()
 		_scan_time = 0.1
 	if not is_instance_valid(player):
-		_last_state.clear()
+		set_process(false)
 		queue_redraw()
 		return
 	_tick_feedback(delta)
-	var sector := GameState.level_id if world.has_method("travel_to") else "SANDBOX"
+	var sector := GameState.level_id if campaign else "SANDBOX"
 	if sector != _sector:
 		_sector = sector
 		_sector_time = 4.0
+		queue_redraw()
+	if (_help_time > 0 and _help_time <= delta) or (_sector_time > 0 and _sector_time <= delta):
+		queue_redraw()
 	_help_time -= delta
 	_sector_time -= delta
 	var hp := player.health
 	var ratio := float(hp.current) / maxi(1, hp.max_health)
-	_trail = ratio if SettingsManager.reduced_motion else maxf(ratio, _trail - delta * 0.55)
-	var state := [hp.current, hp.max_health, _trail, _dash_text(), player.riposte_left > 0.0, _sector, _sector_time > 0, _help_time > 0]
-	var flow := player.flow
-	state.append_array([player.air_dodges_left, player.dodge_chain, ceili(player.dodge_cooldown_timer * 10)])
-	state.append_array([flow.rank(), flow.tension, flow.guarding, int(flow.guard), flow.counter_left > 0, _finish_ready])
+	var trail := ratio if SettingsManager.reduced_motion else maxf(ratio, _trail - delta * 0.55)
+	var health := Vector2i(hp.current, hp.max_health)
+	var rival_health := Vector2i(-1, -1)
+	var phase := ""
 	if is_instance_valid(rival):
-		state.append_array([rival.health.current, rival.health.max_health, rival.debug_phase()])
-	if state != _last_state:
-		_last_state = state
-		queue_redraw()
+		rival_health = Vector2i(rival.health.current, rival.health.max_health)
+		phase = rival.debug_phase()
+	var air := not player.is_on_floor()
+	var mobility := Vector4i(ceili(player.dash_cooldown_timer * 10), ceili(player.dodge_cooldown_timer * 10),
+			player.air_dashes_left if air else -1, player.air_dodges_left if air else -1)
+	var flow := player.flow
+	var defense := Vector3i(player.dodge_chain, int(flow.guarding), int(flow.guard))
+	var rank := flow.rank() if flow.style > 0 or flow.tension > 0 else ""
+	var riposte := player.riposte_left > 0
+	var counter := flow.counter_left > 0
+	if _health == health and _trail == trail and _rival_health == rival_health and _phase == phase \
+			and _mobility == mobility and _defense == defense and _tension == flow.tension and _rank == rank \
+			and _riposte == riposte and _counter == counter and _finisher == flow.finish_ready:
+		return
+	_health = health
+	_trail = trail
+	_rival_health = rival_health
+	_phase = phase
+	_mobility = mobility
+	_defense = defense
+	_tension = flow.tension
+	_rank = rank
+	_riposte = riposte
+	_counter = counter
+	_finisher = flow.finish_ready
+	queue_redraw()
 
 
 func _dash_text() -> String:
@@ -222,7 +271,7 @@ func _draw() -> void:
 	if flow.style > 0 or flow.tension > 0:
 		_chip(24, 198, "STYLE %s   //   TENSION %03d" % [flow.rank(), flow.tension])
 		draw_rect(Rect2(24, 234, 212 * flow.tension / 100.0, 3), INK)
-	if _finish_ready:
+	if flow.finish_ready:
 		_chip(24, 246, "%s  [%s + %s]" % [tr("FINISH"), InputPromptManager.action_key(&"move_down"), InputPromptManager.action_key(&"heavy")])
 	_draw_feedback()
 	var center := _pause

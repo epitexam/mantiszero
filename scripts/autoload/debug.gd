@@ -9,6 +9,10 @@ signal overlay_toggled(is_visible: bool)
 signal mode_changed(compact: bool)
 signal layer_changed(layer: StringName, enabled: bool)
 
+const Trace := preload("res://scripts/autoload/trace_contracts.gd")
+const World := preload("res://scripts/levels/world_manager.gd")
+const PERFORMANCE_PATH := "res://scripts/ui/debug/performance_history.gd"
+const HISTORY_PATH := "res://scripts/ui/debug/frame_history.gd"
 const OVERLAY_PATH := "res://scenes/ui/debug/debug_overlay.tscn"
 
 enum Mode { FULL, COMPACT, FIELD }
@@ -17,9 +21,9 @@ const QUICK_PATH := "user://debug_quick.json"
 
 signal trace_changed
 
-var performance_history: RefCounted
+var performance_history: Trace.PerformanceLog
 var _postmortem := false
-var history: RefCounted
+var history: Trace.Frames
 var recording := false
 var _step_pending := false
 var _stepping := false
@@ -44,14 +48,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_physics_process(false)
 	process_physics_priority = 10000
-	_available = OS.is_debug_build()
+	_available = OS.is_debug_build() and ResourceLoader.exists(OVERLAY_PATH) \
+			and ResourceLoader.exists(HISTORY_PATH) and ResourceLoader.exists(PERFORMANCE_PATH)
 	if not _available:
 		visible = false
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	performance_history = load("res://scripts/ui/debug/performance_history.gd").new()
-	history = load("res://scripts/ui/debug/frame_history.gd").new()
+	performance_history = load(PERFORMANCE_PATH).new()
+	history = load(HISTORY_PATH).new()
 	get_tree().scene_changed.connect(_reset_trace)
 	get_tree().physics_frame.connect(_begin_tick)
 	_status = Label.new()
@@ -285,7 +290,7 @@ func _begin_tick() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if recording and not get_tree().paused:
-		history.capture(get_tree().get_first_node_in_group(&"player"))
+		history.capture(get_tree().get_first_node_in_group(&"player") as Player)
 
 
 func release_pause() -> void:
@@ -302,26 +307,27 @@ func release_pause() -> void:
 func quick_save() -> void:
 	if not _available:
 		return
-	var world := get_tree().current_scene
-	if world == null or not world.has_method("can_restore") or not world.can_restore(GameState.level_id, GameState.room_cell):
+	var world := get_tree().current_scene as World
+	if world == null or not world.can_restore(GameState.level_id, GameState.room_cell):
 		_refresh_status("F5 // NO ACTIVE ROOM")
 		return
-	_refresh_status("F5 // DEBUG SAVED" if GameState.save_to(QUICK_PATH) else "F5 // SAVE FAILED")
+	_refresh_status("F5 // DEBUG SAVED" if GameState.save_to(QUICK_PATH, world.player.health.current) else "F5 // SAVE FAILED")
 
 
 func quick_load() -> void:
 	if not _available:
 		return
-	var world := get_tree().current_scene
-	if world == null or not world.has_method("can_restore") or UIRouter.is_blocking() or (get_tree().paused and not _owns_pause):
+	var world := get_tree().current_scene as World
+	if world == null or UIRouter.is_blocking() or (get_tree().paused and not _owns_pause):
 		_refresh_status("F9 // NO ACTIVE ROOM")
 		return
-	if not GameState.load_from(QUICK_PATH, world.can_restore):
+	var saved := GameState.read_save(QUICK_PATH, world.can_restore)
+	if saved.is_empty():
 		_refresh_status("F9 // MISSING OR INVALID DEBUG SAVE")
 		return
 	_reset_trace()
-	_refresh_status("F9 // DEBUG LOADED")
-	world.travel_to(GameState.level_id, GameState.room_cell)
+	var loaded: bool = await world.travel_to(saved.level_id, saved.cell, RoomExit.Direction.NONE, saved)
+	_refresh_status("F9 // DEBUG LOADED" if loaded else "F9 // MISSING OR INVALID DEBUG SAVE")
 
 
 func _on_hit_resolved(_result: HitResult) -> void:
@@ -345,7 +351,7 @@ func finish_run() -> void:
 	if not _available:
 		return
 	if recording:
-		history.capture(get_tree().get_first_node_in_group(&"player"))
+		history.capture(get_tree().get_first_node_in_group(&"player") as Player)
 	_postmortem = true
 	if is_open():
 		toggle()

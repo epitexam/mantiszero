@@ -35,6 +35,7 @@ var _started := false
 
 
 func _ready() -> void:
+	DebugDraw.watch(self)
 	# Résoudre après les déplacements et les entrées, avant la capture de N08.
 	process_physics_priority = 100
 
@@ -79,14 +80,18 @@ func _physics_process(delta: float) -> void:
 		stop()
 		return
 	_active.clear()
+	var candidates: Array[Node]
 	for frame in _data.hitbox_frames:
 		if not frame or not frame.overlaps_scan(first, index):
 			continue
 		if not _started:
 			_started = true
 			became_active.emit()
+		# Même ordre de résolution pour tous les segments de ce tick.
+		if _active.is_empty():
+			candidates = get_tree().get_nodes_in_group(&"combat_hurtboxes")
 		_active.append(frame)
-		_scan(frame)
+		_scan(frame, candidates)
 		if not _playing:
 			return
 	_last_index = index
@@ -123,9 +128,11 @@ func would_touch_at(probe: Sweep, hurtbox: Hurtbox, target_position: Vector2, tr
 	return false
 
 
-func _scan(frame: HitboxFrame) -> void:
+func _scan(frame: HitboxFrame, candidates: Array[Node]) -> void:
 	_sweep.prepare(frame, global_transform, _previous, _last_index, sweep_limit)
-	for node in get_tree().get_nodes_in_group(&"combat_hurtboxes"):
+	for node in candidates:
+		if not is_instance_valid(node):
+			continue
 		var hurtbox := node as Hurtbox
 		if not _eligible(hurtbox):
 			continue
@@ -202,7 +209,8 @@ class Sweep:
 
 	func prepare(frame: HitboxFrame, current: Transform2D, previous: Transform2D,
 			last: int, limit: float) -> void:
-		_shape.size = frame.rect.size
+		if _shape.size != frame.rect.size:
+			_shape.size = frame.rect.size
 		_pose = current
 		_center = current * frame.rect.get_center()
 		if _pose.determinant() < 0:

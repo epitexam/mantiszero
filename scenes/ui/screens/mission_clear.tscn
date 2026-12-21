@@ -27,6 +27,7 @@ backdrop = ExtResource("2_bg")
 panel_min_size = Vector2(640, 0)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+unique_name_in_owner = true
 layout_mode = 2
 title = "SECTOR REPORT"
 screen_id = "N10"
@@ -49,6 +50,7 @@ text = "TACTICAL RANK"
 vertical_alignment = 1
 
 [node name="Rank" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/RankMargin/RankStrip"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"DisplayLG"
 text = "S"
@@ -81,6 +83,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "TIME"
 
 [node name="TimeValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "00:00:00"
@@ -96,6 +99,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "DAMAGE"
 
 [node name="DamageValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
@@ -111,6 +115,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "KILLS"
 
 [node name="KillsValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
@@ -126,6 +131,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "PERFECT"
 
 [node name="DodgesValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DodgesCell"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
@@ -148,6 +154,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "NEXT SECTOR"
 
 [node name="NextValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/NextMargin/NextStrip"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "SECTOR 02 // UNLOCKED"
@@ -158,18 +165,21 @@ layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="NextSector" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "01"
 label_text = "NEXT SECTOR"
 shortcut_text = "[ENTER]"
 
 [node name="Replay" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "02"
 label_text = "REPLAY SECTOR"
 shortcut_text = "[R]"
 
 [node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "03"
 label_text = "MAIN MENU"

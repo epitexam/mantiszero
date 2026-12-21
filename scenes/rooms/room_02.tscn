@@ -137,3 +137,6 @@ offset_right = 300.0
 offset_bottom = 40.0
 theme_override_font_sizes/font_size = 20
 text = "Salle (0, 2)"
+
+[node name="Start" type="Marker2D" parent="."]
+position = Vector2(780, 656)

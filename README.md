@@ -23,6 +23,15 @@ godot res://scenes/levels/level.tscn
 `scenes/levels/sandbox.tscn` est la scène de test (parcours de mouvement, dummy, grunt) : à lancer avec F6.
 `scenes/ui/ui_lab.tscn` prévisualise les composants d'interface.
 
+## Campagne et reprise
+
+Le premier déploiement réussi et chaque entrée dans une nouvelle salle enregistrent la campagne dans `user://save.json`. Annuler la sélection de secteur laisse la partie intacte. Le jeu vérifie le nouveau fichier avant de remplacer le précédent et conserve une copie `.bak`. **Continuer** essaie cette copie si la sauvegarde principale est illisible ou si sa destination est invalide. Les sauvegardes de version 1 restent lisibles.
+
+- **Réessayer** restaure la salle, le côté d’arrivée, les PV, les ennemis vaincus et les statistiques au dernier point de reprise. Les actions effectuées depuis cette entrée sont annulées.
+- **Rejouer le secteur** réinitialise ses drapeaux et ses statistiques. Le portail de fin du premier secteur ouvre le bilan en campagne. Échap et B ramènent au titre depuis un bilan ou une défaite.
+- Le chronomètre mesure le temps de jeu actif. Les transitions, la pause et le hitstop sont exclus. Le ralenti ne modifie pas la durée réelle comptabilisée.
+- Lancer directement une scène depuis l’éditeur ne crée pas de sauvegarde de campagne au démarrage. F5 et F9 utilisent leur propre fichier de debug.
+
 ## Tests
 
 Suite de tests headless (aucune fenêtre requise) :
@@ -34,6 +43,18 @@ godot --headless --script tests/run_tests.gd
 Elle couvre le gameplay, les services UI (settings, router, pause), le thème
 (variations + contraste WCAG), le panneau de debug, les écrans N00–N11 et leur
 focus initial.
+
+Pour contrôler une copie sans cache sous Linux, lancer `tests/check_project.sh` depuis un dépôt Git. Le script utilise un profil temporaire, vérifie le démarrage, la reprise de chaque salle dans un nouveau processus, les menus, les commandes, les six cadences de combat et les deux paquets Linux. Il échoue en cas d’erreur moteur, de délai dépassé ou de marqueur de succès manquant. La variable `GODOT` permet de choisir le binaire 4.8.
+
+Le profil **Linux** cible la production. Choisir **Linux Debug** et activer l’export avec débogage pour embarquer les panneaux. Les deux profils excluent les tests et les outils d’édition.
+
+Pour mesurer le coût CPU du guide au repos, en mouvement et au ralenti, lancer après import la commande suivante.
+
+```bash
+godot --headless --fixed-fps 60 --script tests/benchmark_guide.gd
+```
+
+Les [résultats de l’audit et des sept phases](docs/audit_godot_4_8.md) précisent les conditions de mesure.
 
 ## Contrôles
 
@@ -97,7 +118,7 @@ Les réglages se trouvent dans `MovementData` et `data/attacks/riposte.tres`. N0
 
 **En groupe**, suivre le seul bandeau vert. Si deux coups sont prévus au même tick, le panneau principal affiche `2 IMPACTS` et le second affiche `SIMULTANÉ`. Un seul appui suffit, avec une seule récompense. `FRAPPE SUIVANTE` signale un coup décalé dont la prévision sera recalculée après le premier contact. Voir [l’audit du guide](docs/audit_indicateurs.md).
 
-**F2** masque les panneaux. **F12** retire uniquement le guide. **F6** puis **Insert** permet d’avancer tick par tick. **F11** revient à la télémétrie et **F3** ferme le debug. En jeu normal, les deux traits du losange se remplissent avant l’impact. Le passage au rouge signale le danger, avant l’ouverture de la fenêtre parfaite.
+**F2** masque les panneaux. **F4** trace les vecteurs de vitesse indépendamment des panneaux. **F12** retire uniquement le guide. **F6** puis **Insert** permet d’avancer tick par tick. **F11** revient à la télémétrie et **F3** ferme le debug. En jeu normal, les deux traits du losange se remplissent avant l’impact. Le passage au rouge signale le danger, avant l’ouverture de la fenêtre parfaite.
 
 **Inspecter un coup.** Ouvrir N08 avant le duel. La section 09 conserve les 120 derniers ticks physiques joués (2 s à 60 Hz). Cliquer sur la frise pour suspendre et lire un instantané. Le haut cyan indique les entrées et consommations, le bas jaune les contacts. Une barre courte indique uniquement des doublons.
 
@@ -133,8 +154,7 @@ theme/      Theme global et générateur
   modales, toasts, écran de chargement).
 - Panneau de debug N08 isolé dans l'autoload `Debug`, inerte hors build de
   debug (`OS.is_debug_build()`).
-- Chaînes d'interface en anglais, enveloppées de `tr()` : une traduction
-  française pourra être ajoutée via `TranslationServer` sans retoucher les scènes.
+- Les textes localisés passent par `tr()` et le catalogue français et anglais `localization/ui.csv`.
 - Style centralisé dans `theme/mantiszero_theme.tres` (néo-brutalisme
   monochrome, angles droits, filets 1 px, inversion encre/craie au focus).
   Godot ouvre `theme/bootstrap.tres` avant d’importer les polices. Au démarrage,

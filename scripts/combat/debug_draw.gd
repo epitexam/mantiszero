@@ -6,9 +6,15 @@ extends RefCounted
 # Double garde : rien n'est dessiné en release, même si l'autoload Debug existe.
 
 
+static func watch(item: CanvasItem) -> void:
+	if Debug.is_available():
+		Debug.overlay_toggled.connect(item.queue_redraw.unbind(1))
+		Debug.layer_changed.connect(item.queue_redraw.unbind(2))
+
+
 static func rect(item: CanvasItem, local_rect: Rect2, color: Color,
 		layer: StringName = &"boxes") -> void:
-	if not OS.is_debug_build() or not Debug.is_layer_enabled(layer):
+	if not OS.is_debug_build() or not Debug.recording or not Debug.is_layer_enabled(layer):
 		return
 	item.draw_rect(local_rect, color, false, 1.0)
 

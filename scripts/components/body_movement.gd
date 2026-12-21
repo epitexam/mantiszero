@@ -25,8 +25,8 @@ func horizontal_speed(speed: float, direction: float, grounded: bool, dt: float)
 	return move_toward(speed, direction * movement.max_speed, rate * dt)
 
 
-func apply_gravity(delta: float) -> void:
-	body.velocity.y = vertical_speed(body.velocity.y, Input.is_action_pressed(&"move_down"), real_delta(delta))
+func apply_gravity(delta: float, fast_fall: bool) -> void:
+	body.velocity.y = vertical_speed(body.velocity.y, fast_fall, real_delta(delta))
 
 
 func vertical_speed(speed: float, fast_fall: bool, dt: float) -> float:

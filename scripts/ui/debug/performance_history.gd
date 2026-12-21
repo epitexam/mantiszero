@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://scripts/autoload/trace_contracts.gd".PerformanceLog
 
 # Intervalles réels entre deux passages de _process, indépendants du time_scale.
 const WINDOW_US := 10000000
@@ -7,7 +7,6 @@ var _times := PackedInt64Array()
 var _intervals := PackedFloat32Array()
 var _last := 0
 var _head := 0
-var count := 0
 
 
 func _init() -> void:

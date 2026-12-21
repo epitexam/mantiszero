@@ -21,6 +21,8 @@ var counter_left := 0.0
 var confirm_left := 0.0
 var air_left := 3
 var finisher_target: Enemy
+var finish_ready := false
+var _scan_left := 0.0
 var _guard_delay := 0.0
 var _style_delay := 0.0
 var _parry_lock := 0.0
@@ -30,6 +32,14 @@ var _scored := false
 
 
 func tick(player: Player, dt: float) -> void:
+	# Information du HUD limitée à 10 Hz. heavy_move revalide à l'appui.
+	_scan_left -= dt
+	if tension < COST:
+		finish_ready = false
+		_scan_left = 0.0
+	elif _scan_left <= 0.0:
+		finish_ready = target_for_finish(player) != null
+		_scan_left = 0.1
 	parry_left = maxf(0, parry_left - dt)
 	counter_left = maxf(0, counter_left - dt)
 	confirm_left = maxf(0, confirm_left - dt)

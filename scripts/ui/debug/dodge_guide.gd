@@ -25,12 +25,31 @@ var perfect_ticks := 0
 var impacts: Array[Impact] = []
 var impact_time := 0.0
 var wind_time := 0.0
+var _pending: Array[HitboxFrame] = []
+var _last_frame := -1
 
 
 func read(grunt: GruntScript, path: DodgeProjection, dodge: DodgeProjection) -> void:
+	cue = Cue.NONE
+	simultaneous = 1
+	impact_ticks = -1
+	perfect_ticks = 0
+	impact_time = 0.0
+	wind_time = 0.0
+	impacts.clear()
 	if not grunt.attack_data or not grunt.can_process() or not grunt.is_physics_processing():
 		return
 	if not grunt.is_attacking() or (not grunt.is_winding_up() and not grunt.hitbox.playing):
+		return
+	# Les deux branches de prévision partent des mêmes groupes déjà touchés.
+	_pending.clear()
+	_last_frame = -1
+	for segment in grunt.attack_data.hitbox_frames:
+		if segment and segment.rect.has_area() and segment.frame_end >= segment.frame_start:
+			if grunt.is_winding_up() or not grunt.hitbox.has_contact(path.player, segment.hit_group):
+				_pending.append(segment)
+				_last_frame = maxi(_last_frame, segment.frame_end)
+	if _pending.is_empty():
 		return
 	var player := path.player
 	var hz := Engine.physics_ticks_per_second
@@ -81,15 +100,9 @@ func _forecast(grunt: GruntScript, path: DodgeProjection, horizon: int, perfect_
 	var contacts: Array[Impact] = []
 	var box := grunt.hitbox
 	var winding := grunt.is_winding_up()
-	var pending: Array[HitboxFrame] = []
 	var groups: Dictionary[int, bool] = {}
-	for segment in grunt.attack_data.hitbox_frames:
-		if segment and segment.rect.has_area() and segment.frame_end >= segment.frame_start:
-			if winding or not box.has_contact(path.player, segment.hit_group):
-				pending.append(segment)
-				groups[segment.hit_group] = true
-	if pending.is_empty():
-		return contacts
+	for segment in _pending:
+		groups[segment.hit_group] = true
 	var body := DodgeProjection.Body.new(grunt)
 	var machine := path.player.state_machine
 	var player_first := machine.process_physics_priority < grunt.process_physics_priority
@@ -102,20 +115,38 @@ func _forecast(grunt: GruntScript, path: DodgeProjection, horizon: int, perfect_
 	var last := -1 if winding else box.last_frame
 	var slow := TimeDirector.slow_ticks_remaining()
 	var hz := Engine.physics_ticks_per_second
+	var locked := grunt.facing.locked
+	var stopped := body.grounded and body.speed.x == 0.0 and body.speed.y >= 0.0
+	var skipped_from := 0
 	for tick in range(1, horizon + 1):
 		var dt := (TimeDirector.bullet_factor if tick <= slow else 1.0) / hz
 		timer += dt
 		if not winding and timer >= grunt.active_time:
 			break
+		# Une fois le Grunt immobile, seul le dernier regard avant ACTIVE
+		# détermine le côté frappé. Les pas de temps restent identiques.
+		if stopped and winding and timer < grunt.windup_time:
+			if not skipped_from:
+				skipped_from = tick
+			continue
 		var previous := pose
-		if winding and not grunt.facing.locked:
-			var target_x := path.at(tick if player_first else tick - 1).x
+		if winding and not locked:
+			var look := tick if player_first else tick - 1
+			var target_x := path.at(look).x
+			# À égalité exacte, conserver la dernière orientation non nulle.
+			if skipped_from:
+				var first_look := skipped_from if player_first else skipped_from - 1
+				while target_x == body.position.x and look > first_look:
+					look -= 1
+					target_x = path.at(look).x
 			if (target_x - body.position.x) * pose.x.x < 0:
 				pose.x = -pose.x
-		var before := body.position
-		body.speed = grunt.coasting_velocity(body.speed, dt)
-		body.advance(dt)
-		pose.origin += body.position - before
+		if not stopped:
+			var before := body.position
+			body.speed = grunt.coasting_velocity(body.speed, dt)
+			body.advance(dt)
+			pose.origin += body.position - before
+			stopped = body.grounded and body.speed.x == 0.0 and body.speed.y >= 0.0
 		if winding:
 			if timer >= grunt.windup_time:
 				wind_time = timer
@@ -126,10 +157,12 @@ func _forecast(grunt: GruntScript, path: DodgeProjection, horizon: int, perfect_
 
 		var index := floori(frame + 0.00001)
 		var first := mini(index, last + 1)
+		if first > _last_frame:
+			break
 		var position := path.at(tick)
 		var travel := position - path.at(tick - 1)
 		var origin := path.dodge_origin if (tick - 1.0) / hz + 0.000001 < perfect_left else Vector2.INF
-		for segment in pending:
+		for segment in _pending:
 			if not groups.has(segment.hit_group) or not segment.overlaps_scan(first, index):
 				continue
 			# Conserver l'heure du premier volume même s'il est hors de portée.

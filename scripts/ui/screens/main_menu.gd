@@ -1,15 +1,13 @@
 extends MenuScreen
 
 # N01 - Menu principal. Hub racine vers le jeu et les sous-écrans.
-# Le contenu vit sous MenuFrame : les nœuds sont résolus via _frame.content().
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _continue: MenuRowButton = _frame.content().get_node("Items/Continue") as MenuRowButton
-@onready var _new_game: MenuRowButton = _frame.content().get_node("Items/NewGame") as MenuRowButton
-@onready var _settings: MenuRowButton = _frame.content().get_node("Items/Settings") as MenuRowButton
-@onready var _credits: MenuRowButton = _frame.content().get_node("Items/Credits") as MenuRowButton
-@onready var _quit: MenuRowButton = _frame.content().get_node("Items/Quit") as MenuRowButton
+@onready var _header: MenuHeader = %Header
+@onready var _continue: MenuRowButton = %Continue
+@onready var _new_game: MenuRowButton = %NewGame
+@onready var _settings: MenuRowButton = %Settings
+@onready var _credits: MenuRowButton = %Credits
+@onready var _quit: MenuRowButton = %Quit
 
 
 func _ready() -> void:
@@ -25,7 +23,7 @@ func _ready() -> void:
 	var rows: Array = []
 	if not _continue.disabled:
 		rows.append(MenuRow.for_button(_continue))
-	for button in [_new_game, _settings, _credits, _quit]:
+	for button: MenuRowButton in [_new_game, _settings, _credits, _quit]:
 		rows.append(MenuRow.for_button(button))
 	register_rows(rows)
 

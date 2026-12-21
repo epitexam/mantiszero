@@ -31,14 +31,15 @@ func _ready() -> void:
 
 
 func _layer_changed(layer: StringName, _enabled: bool) -> void:
-	if layer == &"labels" or layer == &"ai":
+	if layer in [&"labels", &"ai", &"velocities"]:
 		_refresh()
 
 
 func _refresh() -> void:
-	var enabled := is_visible_in_tree() and Debug.recording and Debug.is_layer_enabled(&"labels")
+	var enabled := is_visible_in_tree() and Debug.recording and (
+			Debug.is_layer_enabled(&"labels") or Debug.is_layer_enabled(&"velocities"))
 	set_physics_process(enabled)
-	if not enabled or not Debug.is_layer_enabled(&"ai"):
+	if not enabled or not Debug.is_layer_enabled(&"labels") or not Debug.is_layer_enabled(&"ai"):
 		guides.clear()
 	queue_redraw()
 
@@ -46,9 +47,13 @@ func _refresh() -> void:
 func _physics_process(_delta: float) -> void:
 	if get_tree().paused:
 		return
-	guides.clear()
+	var previous := guides
+	guides = {}
+	queue_redraw()
+	if not Debug.is_layer_enabled(&"labels") or not Debug.is_layer_enabled(&"ai"):
+		return
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player and _visible_actor(player) and Debug.is_layer_enabled(&"ai"):
+	if player and _visible_actor(player):
 		var canvas := get_global_transform_with_canvas().affine_inverse()
 		var path: Guide.DodgeProjection
 		var dodge: Guide.DodgeProjection
@@ -62,11 +67,13 @@ func _physics_process(_delta: float) -> void:
 			if not path:
 				path = Guide.DodgeProjection.new(player)
 				dodge = Guide.DodgeProjection.new(player, true)
-			var guide := Guide.new()
+			var id := enemy.get_instance_id()
+			var guide: Guide = previous.get(id)
+			if not guide:
+				guide = Guide.new()
 			guide.read(enemy, path, dodge)
-			guides[enemy.get_instance_id()] = guide
+			guides[id] = guide
 		_prioritize()
-	queue_redraw()
 
 
 # Une seule consigne par tick. En cas d'égalité, l'ordre de l'arbre
@@ -98,6 +105,19 @@ func _head(canvas: Transform2D, actor: Combatant) -> Vector2:
 	return canvas * actor.visual.get_global_transform_with_canvas() * Vector2(actor.visual.size.x / 2, 0)
 
 
+func _draw_velocity(canvas: Transform2D, actor: Combatant) -> void:
+	var start := canvas * actor.get_global_transform_with_canvas() * Vector2(0, -32)
+	var delta := (canvas * actor.get_canvas_transform()).basis_xform(actor.velocity * 0.15).limit_length(120.0)
+	if delta.length_squared() < 4.0:
+		return
+	var tip := start + delta
+	var wing := delta.normalized() * minf(8.0, delta.length() * 0.5)
+	var color := CYAN if actor is Player else ACTIVE
+	draw_line(start, tip, color, 2.0, true)
+	for angle: float in [-0.5, 0.5]:
+		draw_line(tip, tip - wing.rotated(angle), color, 2.0, true)
+
+
 func _draw() -> void:
 	if not is_physics_processing() or not Debug.recording or UIRouter.is_blocking():
 		return
@@ -109,8 +129,12 @@ func _draw() -> void:
 		var point := _head(canvas, actor)
 		if not Rect2(Vector2.ZERO, size).has_point(point):
 			continue
+		if Debug.is_layer_enabled(&"velocities"):
+			_draw_velocity(canvas, actor)
+		if not Debug.is_layer_enabled(&"labels"):
+			continue
 		entries.append({"actor": actor, "head": point.round()})
-	entries.sort_custom(func(a, b): return a.head.x < b.head.x)
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.head.x < b.head.x)
 	_layout(entries)
 	for entry in entries:
 		if not entry.has("card"):
@@ -154,7 +178,7 @@ func _layout(entries: Array[Dictionary]) -> void:
 		# Essayer au-dessus du groupe, puis en dessous si le haut est saturé.
 		var rows := range(int(block.position.y), 109, -(HEIGHT + GAP))
 		rows.append_array(range(int(block.position.y) + HEIGHT + GAP, int(size.y - 71 - HEIGHT), HEIGHT + GAP))
-		for row in rows:
+		for row: int in rows:
 			var candidate := block
 			candidate.position.y = row
 			if occupied.any(func(other: Rect2) -> bool: return other.grow(GAP).intersects(candidate)):
@@ -302,8 +326,9 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 	var state := player.state_machine.current_state
 	if not state:
 		return
-	if state.name == &"Attack":
-		var data: AttackData = state.attack_data
+	if state is Guide.DodgeProjection.Attack:
+		var attack := state as Guide.DodgeProjection.Attack
+		var data := attack.attack_data
 		var duration := maxf(1, data.duration * 60)
 		var first := duration
 		_track(pos, 0, 1, REST)
@@ -314,13 +339,14 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 		_track(pos, 0, first / duration, WINDUP)
 		_legend(pos, ["PRÉPA", "ACTIF", "RÉCUP"], [WINDUP, ACTIVE, REST])
 		# La hitbox commence sa lecture à F0 après l'entrée dans Attack.
-		var frame := maxi(0, floori(state.elapsed * 60.0 + 0.00001) - 1)
+		var frame := maxi(0, floori(attack.elapsed * 60.0 + 0.00001) - 1)
 		if player.attack_hitbox.playing:
 			frame = maxi(0, player.attack_hitbox.last_frame)
 		_text(pos + Vector2(10, 39), data.display_name.to_upper(), TEXT, 164)
 		_text(pos + Vector2(10, 39), "F%02d" % frame, MUTED, TRACK, true)
 		_cursor(pos, frame / duration)
-	elif state.name == &"Dodge":
+	elif state is Guide.DodgeProjection.Dodge:
+		var dodge := state as Guide.DodgeProjection.Dodge
 		var m := player.movement
 		var duration := maxf(0.001, m.dodge_duration)
 		var perfect := minf(m.perfect_window, m.dodge_iframes)
@@ -328,9 +354,9 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 		_track(pos, perfect / duration, m.dodge_iframes / duration, CYAN)
 		_track(pos, m.dodge_iframes / duration, 1, REST)
 		_legend(pos, ["PERFECT", "INVUL.", "RÉCUP"], [PERFECT, CYAN, REST])
-		_text(pos + Vector2(10, 39), "PERFECT !" if state.perfect else "DODGE", PERFECT if state.perfect else TEXT)
-		_text(pos + Vector2(10, 39), "F%02d" % roundi(state.elapsed * 60), MUTED, TRACK, true)
-		_cursor(pos, state.elapsed / duration)
+		_text(pos + Vector2(10, 39), "PERFECT !" if dodge.perfect else "DODGE", PERFECT if dodge.perfect else TEXT)
+		_text(pos + Vector2(10, 39), "F%02d" % roundi(dodge.elapsed * 60), MUTED, TRACK, true)
+		_cursor(pos, dodge.elapsed / duration)
 	else:
 		var cooldown := player.dodge_cooldown_timer
 		var recharge := player.movement.dodge_cooldown
@@ -338,11 +364,12 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 			recharge += player.movement.dodge_fatigue_delay
 		var label := "DODGE PRÊT" if player.can_dodge() else "DODGE —"
 		if cooldown > 0:
-			label = "DODGE %02d F" % ceili(cooldown * 60)
+			label = "DODGE %02d F" % ceili(cooldown * Engine.physics_ticks_per_second)
 		elif state.name in [&"Hurt", &"WallSlide", &"Slide"] or player.wall_lock_timer > 0.0:
 			label = "DODGE —"
 		_simple(pos, String(state.name).to_upper(), label, 1 - cooldown / maxf(0.001, recharge), CYAN)
-		var frames := ceili(minf(player.movement.perfect_window, player.movement.dodge_iframes) * 60)
+		var protection := minf(player.movement.perfect_window, player.movement.dodge_iframes)
+		var frames := ceili((protection - 0.000001) * Engine.physics_ticks_per_second)
 		_text(pos + Vector2(10, 73), "PERFECT  %02d F" % frames, PERFECT, TRACK, true, 11)
 
 

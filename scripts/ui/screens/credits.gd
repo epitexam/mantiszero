@@ -1,11 +1,9 @@
 extends MenuScreen
 
 # N11 - Crédits. Liste en deux colonnes, sortie immédiate [ÉCHAP] / RETOUR.
-# Contenu sous MenuFrame : résolution via _frame.content().
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
+@onready var _header: MenuHeader = %Header
+@onready var _action_bar: MenuActionBar = %ActionBar
 
 
 func _ready() -> void:

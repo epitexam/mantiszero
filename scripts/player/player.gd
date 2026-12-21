@@ -8,6 +8,8 @@ extends Combatant
 
 signal attack_dodged(hit: HitResult)
 
+const Dodgeable := preload("res://scripts/player/dodgeable_state.gd")
+
 @export var riposte_attack: AttackData = preload("res://data/attacks/riposte.tres")
 
 @export var movement: MovementData
@@ -58,9 +60,15 @@ var jump_distance := 0.0
 var _crouched := false
 var _air_start := Vector2.ZERO
 var _was_on_floor := true
+var _stand_query := PhysicsShapeQueryParameters2D.new()
 
 
 func _ready() -> void:
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(26, 58)
+	_stand_query.shape = shape
+	_stand_query.collision_mask = 1
+	fx.effects_root = get_parent()
 	air_dodges_left = movement.max_air_dodges
 	visual.pivot_offset = visual.size * 0.5
 	facing.direction_changed.connect(_on_facing_direction_changed)
@@ -155,32 +163,17 @@ func can_dash() -> bool:
 	return dash_cooldown_timer <= 0.0
 
 
-func can_dodge() -> bool:
-	return dodge_cooldown_timer <= 0.0 and (is_on_floor() or air_dodges_left > 0)
+func can_dodge(step := 0.0) -> bool:
+	return dodge_cooldown_timer <= step and (is_on_floor() or air_dodges_left > 0)
 
 
-# À interroger pendant la physique, après le déplacement du tick courant.
+# Après le mouvement, pendant la physique (Crouch vérifie le plafond).
 func can_dodge_next_tick() -> bool:
 	var step := 1.0 / Engine.physics_ticks_per_second
-	if not can_process() or not is_physics_processing() or dodge_cooldown_timer > step:
+	if input_buffer.blocked or not can_process() or not is_physics_processing():
 		return false
-	if not is_on_floor() and air_dodges_left == 0:
-		return false
-	var state := state_machine.current_state
-	if not state:
-		return false
-	match state.name:
-		&"Attack":
-			return state.allows_dodge_after(step)
-		&"WallJump":
-			return wall_lock_timer <= step
-		&"Crouch":
-			return can_stand()
-		&"Idle", &"Run":
-			return is_on_floor()
-		&"Guard", &"Jump", &"DoubleJump", &"Fall", &"Dash", &"AirDash":
-			return true
-	return false
+	var state := state_machine.current_state as Dodgeable
+	return state != null and can_dodge(step) and state.allows_dodge_after(step)
 
 
 func begin_dodge() -> void:
@@ -219,7 +212,7 @@ func can_wall_slide() -> bool:
 	var side := wall_side()
 	if side == 0 or side == wall_jump_side:
 		return false
-	var input_dir := Input.get_axis(&"move_left", &"move_right")
+	var input_dir := input_buffer.horizontal
 	return not is_zero_approx(input_dir) and int(signf(input_dir)) == side
 
 
@@ -305,13 +298,8 @@ func set_crouched(crouched: bool) -> void:
 
 # Vérifie qu'il y a la place de se relever (requête de forme sur le layer monde).
 func can_stand() -> bool:
-	var query := PhysicsShapeQueryParameters2D.new()
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(26, 58)
-	query.shape = shape
-	query.transform = Transform2D(0.0, global_position + Vector2(0.0, -31.0))
-	query.collision_mask = 1
-	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+	_stand_query.transform = Transform2D(0.0, global_position + Vector2(0.0, -31.0))
+	return get_world_2d().direct_space_state.intersect_shape(_stand_query, 1).is_empty()
 
 
 # --- Physique compensate pour le bullet time ---
@@ -319,6 +307,6 @@ func can_stand() -> bool:
 func apply_horizontal(delta: float) -> void:
 	if wall_lock_timer > 0.0:
 		return
-	var direction := Input.get_axis(&"move_left", &"move_right")
+	var direction := input_buffer.horizontal
 	body_movement.accelerate(delta, direction)
 	facing.face_input(direction)

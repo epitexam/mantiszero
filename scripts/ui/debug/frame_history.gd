@@ -1,12 +1,9 @@
-extends RefCounted
+extends "res://scripts/autoload/trace_contracts.gd".Frames
 
 # Un instantané par tick de simulation. Ne jamais conserver les nœuds de la salle.
-const CAPACITY := 120
 const ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down",
 	&"jump", &"dash", &"dodge", &"attack", &"heavy", &"guard"]
 
-var count := 0
-var offset := 0
 var _head := 0
 var _frames: Array[Dictionary] = []
 var _events := PackedStringArray()
@@ -50,7 +47,7 @@ func contact(source: Combatant, target: Combatant, frame: HitboxFrame, outcome: 
 func capture(player: Player) -> void:
 	var held := PackedStringArray()
 	var edges := PackedStringArray()
-	for action in ACTIONS:
+	for action: StringName in ACTIONS:
 		var down := Input.is_action_pressed(action)
 		if down:
 			held.append(action)

@@ -70,7 +70,7 @@ func _on_confirm() -> void:
 
 
 func _trap_focus() -> void:
-	for source in [_cancel, _confirm]:
+	for source: Button in [_cancel, _confirm]:
 		var target: Button = _confirm if source == _cancel else _cancel
 		var path := target.get_path()
 		source.focus_neighbor_left = path

@@ -1,4 +1,4 @@
-extends State
+extends "res://scripts/player/dodgeable_state.gd"
 
 
 func enter(msg: Dictionary = {}) -> void:
@@ -13,15 +13,18 @@ func exit() -> void:
 	player.flow.parry_left = 0
 
 
+func dodge_timing() -> Timing:
+	return Timing.AFTER_MOVE
+
+
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	player.body_movement.accelerate(delta, 0)
-	player.body_movement.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta, player.input_buffer.down)
 	player.body_movement.move()
-	if player.can_dodge() and player.input_buffer.consume("dodge"):
-		state_machine.transition_to("dodge")
+	if try_dodge(player):
 		return
 	if player.flow.counter_left > 0 and player.flow.try_action(player, false):
 		return
-	if not player.is_on_floor() or not Input.is_action_pressed("guard"):
+	if not player.is_on_floor() or not player.input_buffer.guarding:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")

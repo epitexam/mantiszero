@@ -29,6 +29,7 @@ var show_fps := false
 var show_damage := true
 var language := "en"
 
+var _defaults: Dictionary[StringName, Array] = {}
 var _config := ConfigFile.new()
 var _needs_save := false
 
@@ -47,24 +48,27 @@ func _ready() -> void:
 
 func load_settings(path := SETTINGS_PATH) -> void:
 	_config = ConfigFile.new()
-	_config.load(path)
+	if _config.load(path) != OK:
+		_config.clear()
 
-	master_volume = clampf(float(_config.get_value("audio", "master", 1.0)), 0.0, 1.0)
-	music_volume = clampf(float(_config.get_value("audio", "music", 0.8)), 0.0, 1.0)
-	sfx_volume = clampf(float(_config.get_value("audio", "sfx", 0.8)), 0.0, 1.0)
-	ui_volume = clampf(float(_config.get_value("audio", "ui", 0.8)), 0.0, 1.0)
+	master_volume = clampf(_number("audio", "master", 1.0), 0.0, 1.0)
+	music_volume = clampf(_number("audio", "music", 0.8), 0.0, 1.0)
+	sfx_volume = clampf(_number("audio", "sfx", 0.8), 0.0, 1.0)
+	ui_volume = clampf(_number("audio", "ui", 0.8), 0.0, 1.0)
 
-	window_mode = clampi(int(_config.get_value("video", "window_mode", 0)), 0, 2)
+	window_mode = clampi(int(_number("video", "window_mode", 0)), 0, 2)
 	var stored_resolution: Variant = _config.get_value("video", "resolution", Vector2i(1280, 720))
-	resolution = stored_resolution if stored_resolution is Vector2i else Vector2i(1280, 720)
-	vsync = bool(_config.get_value("video", "vsync", true))
-	fps_limit = clampi(int(_config.get_value("video", "fps_limit", 60)), 0, 360)
-	ui_scale = clampf(float(_config.get_value("video", "ui_scale", 1.0)), 0.85, 1.25)
+	resolution = Vector2i(1280, 720)
+	if stored_resolution is Vector2i and stored_resolution.x >= 640 and stored_resolution.y >= 360:
+		resolution = stored_resolution
+	vsync = _toggle("video", "vsync", true)
+	fps_limit = clampi(int(_number("video", "fps_limit", 60)), 0, 360)
+	ui_scale = clampf(_number("video", "ui_scale", 1.0), 0.85, 1.25)
 
-	camera_impact = clampi(int(_config.get_value("game", "camera_impact", 3)), 0, 4)
-	reduced_motion = bool(_config.get_value("accessibility", "reduced_motion", false))
-	show_fps = bool(_config.get_value("accessibility", "show_fps", false))
-	show_damage = bool(_config.get_value("accessibility", "show_damage", true))
+	camera_impact = clampi(int(_number("game", "camera_impact", 3)), 0, 4)
+	reduced_motion = _toggle("accessibility", "reduced_motion", false)
+	show_fps = _toggle("accessibility", "show_fps", false)
+	show_damage = _toggle("accessibility", "show_damage", true)
 	language = str(_config.get_value("game", "language", "en"))
 	if language not in ["en", "fr"]:
 		language = "en"
@@ -82,6 +86,18 @@ func load_settings(path := SETTINGS_PATH) -> void:
 			vsync = legacy_vsync
 	# L'ancien schéma est réécrit au prochain boot dans le nouveau format.
 	_needs_save = _config.has_section("display")
+
+
+func _number(section: String, key: String, fallback: float) -> float:
+	var value: Variant = _config.get_value(section, key, fallback)
+	if value is int or (value is float and is_finite(value)):
+		return float(value)
+	return fallback
+
+
+func _toggle(section: String, key: String, fallback: bool) -> bool:
+	var value: Variant = _config.get_value(section, key, fallback)
+	return value if value is bool else fallback
 
 
 func save_settings(path := SETTINGS_PATH) -> Error:
@@ -243,25 +259,53 @@ func _apply_video() -> void:
 
 func apply_input_overrides() -> void:
 	InputMap.load_from_project_settings()
-	if not _config.has_section("input"):
-		return
-	for key in _config.get_section_keys("input"):
-		var action := StringName(key)
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-		InputMap.action_erase_events(action)
-		var stored: Variant = _config.get_value("input", key)
-		if stored is not Array or (stored as Array).is_empty():
+	MenuInput.ensure_defaults()
+	for action: StringName in InputBindingRegistry.REMAPPABLE_ACTIONS:
+		_defaults[action] = InputMap.action_get_events(action)
+		if not _config.has_section_key("input", action):
 			continue
-		for event in stored:
-			if event is InputEvent:
-				InputMap.action_add_event(action, event)
+		var stored: Variant = _config.get_value("input", action)
+		if not stored is Array or stored.is_empty():
+			continue
+		var events: Array[InputEvent] = []
+		for event: Variant in stored:
+			if not _valid_event(event):
+				events.clear()
+				break
+			events.append(event)
+		if not events.is_empty():
+			InputBindingRegistry.apply_events(action, events)
+	MenuInput.ensure_defaults()
 
 
-func save_input_overrides() -> Error:
-	settings_changed.emit(&"input")
-	if _config.has_section("input"):
-		_config.erase_section("input")
-	for action in InputBindingRegistry.REMAPPABLE_ACTIONS:
-		_config.set_value("input", String(action), InputMap.action_get_events(action))
-	return save_settings()
+func _valid_event(event: Variant) -> bool:
+	if event is InputEventKey:
+		return event.keycode != 0 or event.physical_keycode != 0
+	if event is InputEventJoypadButton:
+		return event.button_index >= 0 and event.button_index < JOY_BUTTON_MAX
+	if event is InputEventJoypadMotion:
+		return event.axis >= 0 and event.axis < JOY_AXIS_MAX and absf(event.axis_value) > 0.0
+	return event is InputEventMouseButton and event.button_index > 0
+
+
+func reset_bindings(actions: Array[StringName]) -> void:
+	for action in actions:
+		if _defaults.has(action):
+			InputBindingRegistry.apply_events(action, _defaults[action])
+
+
+func save_input_overrides(actions: Array[StringName] = InputBindingRegistry.REMAPPABLE_ACTIONS, path := SETTINGS_PATH) -> Error:
+	var previous := _config
+	var next := ConfigFile.new()
+	if next.parse(previous.encode_to_text()) != OK:
+		return ERR_INVALID_DATA
+	for action: StringName in actions:
+		if action in InputBindingRegistry.REMAPPABLE_ACTIONS:
+			next.set_value("input", action, InputMap.action_get_events(action))
+	_config = next
+	var result := save_settings(path)
+	if result != OK:
+		_config = previous
+	else:
+		settings_changed.emit(&"input")
+	return result

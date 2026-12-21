@@ -3,6 +3,10 @@ extends CanvasLayer
 # Notifications de combat et compteur FPS
 # optionnel. Toujours visible, indépendant du panneau de debug N08.
 
+const Display := preload("res://scripts/ui/combat_display.gd")
+@export var world: Node2D
+@export var player: Player
+@onready var display: Display = $CombatDisplay
 @onready var perfect_label: Label = $PerfectLabel
 @onready var _fps: Label = %FpsLabel
 
@@ -11,6 +15,7 @@ var _last_fps := -1
 
 
 func _ready() -> void:
+	display.bind_world(world, player)
 	EventBus.player_died.connect(hide)
 	EventBus.mission_completed.connect(hide.unbind(1))
 	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)

@@ -33,7 +33,7 @@ func collect() -> Array[DebugRow]:
 	rows.append(DebugRow.make("ATTACK", sample.attack))
 	rows.append(DebugRow.make("CANCEL", sample.cancels if sample.cancels else "-"))
 	rows.append(DebugRow.make("NEAREST", sample.target))
-	for event in sample.events:
+	for event: String in sample.events:
 		rows.append(DebugRow.make("CONTACT", event, DebugRow.Tone.WARN))
 	rows.append(DebugRow.make("F6 PAUSE  /  INS STEP", "PGUP / PGDN  /  END"))
 	# Les ticks sans événement restent accessibles au curseur.
@@ -44,7 +44,7 @@ func collect() -> Array[DebugRow]:
 		if not f.used.is_empty():
 			summary += " USE " + f.used
 		# Les chevauchements répétés restent visibles dans CONTACT et sur la frise.
-		for event in f.events:
+		for event: String in f.events:
 			if not event.ends_with("DUPLICATE"):
 				summary += " " + event
 				break

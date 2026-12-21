@@ -1,13 +1,11 @@
 extends MenuScreen
 
 # N07 - Contrôles de navigation des menus (ui_*).
-# Contenu sous MenuFrame : résolution via _frame.content().
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _binding_list: BindingList = _frame.content().get_node("Scroll/BodyMargin/BindingList") as BindingList
-@onready var _footer: MenuFooter = _frame.content().get_node("FooterMargin/Footer") as MenuFooter
-@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
+@onready var _header: MenuHeader = %Header
+@onready var _binding_list: BindingList = %BindingList
+@onready var _footer: MenuFooter = %Footer
+@onready var _action_bar: MenuActionBar = %ActionBar
 
 
 func _ready() -> void:
@@ -24,7 +22,7 @@ func _ready() -> void:
 	rows.append(MenuRow.for_button(_action_bar.secondary_button()))
 	rows.append(MenuRow.for_button(_action_bar.primary_button()))
 	register_rows(rows)
-	setup_scroll_follow(_frame.content().get_node("Scroll"))
+	setup_scroll_follow(%Scroll)
 
 
 func _on_status(text: String) -> void:
@@ -40,6 +38,4 @@ func _on_reset() -> void:
 
 
 func _on_apply() -> void:
-	SettingsManager.save_input_overrides()
-	_binding_list.mark_clean()
-	_on_status("INPUT SAVED")
+	_binding_list.apply()

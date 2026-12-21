@@ -2,8 +2,7 @@ extends MenuScreen
 
 # N00 - Page de garde. Point d'entrée du jeu ; le bouton principal pousse N01.
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _start: Button = _frame.content().get_node("Start") as Button
+@onready var _start: Button = %Start
 
 
 func _ready() -> void:

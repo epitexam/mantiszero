@@ -1,9 +1,7 @@
 extends Node
 
 # Autoload "UIAudio" : retours sonores d'interface sur le bus "UI".
-# Aucun asset audio n'est fourni pour l'instant : chaque méthode est un stub
-# silencieux qui jouera automatiquement les fichiers déposés dans
-# assets/audio/ui/ (mêmes noms que les méthodes).
+# Les OGG du projet remplacent les sons courts générés au démarrage.
 
 const UI_BUS := &"UI"
 const SFX_DIR := "res://assets/audio/ui/"
@@ -21,11 +19,11 @@ var _next := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	focus_tick = _load_stream("ui_focus_tick")
-	confirm_clack = _load_stream("ui_confirm_clack")
-	back_thud = _load_stream("ui_back_thud")
-	slider_detent = _load_stream("ui_slider_detent")
-	error_buzz = _load_stream("ui_error_buzz")
+	focus_tick = _load_stream("ui_focus_tick", 760.0)
+	confirm_clack = _load_stream("ui_confirm_clack", 550.0)
+	back_thud = _load_stream("ui_back_thud", 300.0)
+	slider_detent = _load_stream("ui_slider_detent", 920.0)
+	error_buzz = _load_stream("ui_error_buzz", 155.0)
 	for index in VOICES:
 		var player := AudioStreamPlayer.new()
 		player.bus = UI_BUS
@@ -53,11 +51,22 @@ func play_error_buzz() -> void:
 	_play(error_buzz)
 
 
-func _load_stream(file_name: String) -> AudioStream:
+func _load_stream(file_name: String, frequency: float) -> AudioStream:
 	var path := SFX_DIR + file_name + ".ogg"
-	if not ResourceLoader.exists(path):
-		return null
-	return load(path) as AudioStream
+	if ResourceLoader.exists(path):
+		return load(path) as AudioStream
+	var click := AudioStreamWAV.new()
+	click.mix_rate = 22050
+	click.format = AudioStreamWAV.FORMAT_16_BITS
+	var samples := PackedByteArray()
+	var count := roundi(click.mix_rate * (0.08 if frequency < 500 else 0.04))
+	samples.resize(count * 2)
+	for i in count:
+		var t := float(i) / click.mix_rate
+		var envelope := minf(t * 500, 1.0) * pow(1.0 - float(i) / count, 3.0)
+		samples.encode_s16(i * 2, roundi(3200.0 * envelope * sin(TAU * frequency * t)))
+	click.data = samples
+	return click
 
 
 func _play(stream: AudioStream) -> void:

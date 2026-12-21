@@ -29,7 +29,7 @@ func _ready() -> void:
 	set_process(false)
 
 
-func start(path: String, title: String, code := "N05 // SECTOR") -> void:
+func start(path: String, title: String, code := "N05 // SECTOR", cached: PackedScene = null) -> void:
 	_path = path
 	_title.text = title
 	_code.text = code
@@ -41,12 +41,16 @@ func start(path: String, title: String, code := "N05 // SECTOR") -> void:
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
-	var scene := load(_path) as PackedScene
+	var scene := cached if cached else load(_path) as PackedScene
 	if scene == null:
 		load_failed.emit("LOAD FAILED: %s" % _path)
 		return
 	_set_progress(1.0)
-	load_completed.emit(scene)
+	# Séparer le premier chargement de l'instanciation et afficher les barres.
+	if not cached:
+		await get_tree().process_frame
+	if is_inside_tree():
+		load_completed.emit(scene)
 
 
 func _set_progress(value: float) -> void:

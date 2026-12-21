@@ -8,6 +8,7 @@ extends Node
 
 @onready var visual: ColorRect = get_parent().get_node(visual_path) as ColorRect
 
+var effects_root: Node
 var _ghost_pool: Array[ColorRect] = []
 
 
@@ -15,7 +16,7 @@ func spawn_afterimage(tint: Color) -> void:
 	var ghost: ColorRect
 	if _ghost_pool.is_empty():
 		ghost = visual.duplicate() as ColorRect
-		get_parent().get_parent().add_child(ghost)
+		effects_root.add_child(ghost)
 	else:
 		ghost = _ghost_pool.pop_back()
 	ghost.visible = true
@@ -39,8 +40,8 @@ func spawn_ghost_platform() -> void:
 	var platform := ColorRect.new()
 	platform.color = Color(0.6, 0.9, 1.0, 0.5)
 	platform.size = Vector2(48, 6)
-	get_parent().get_parent().add_child(platform)
-	platform.global_position = get_parent().global_position + Vector2(-24, 4)
+	effects_root.add_child(platform)
+	platform.global_position = (get_parent() as Node2D).global_position + Vector2(-24, 4)
 	var tween := platform.create_tween()
 	tween.set_ignore_time_scale(true)
 	tween.tween_property(platform, "modulate:a", 0.0, 0.25)

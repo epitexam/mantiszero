@@ -1,5 +1,10 @@
 extends RefCounted
 
+const Attack := preload("res://scripts/player/states/attack.gd")
+const Dash := preload("res://scripts/player/states/dash.gd")
+const Hurt := preload("res://scripts/player/states/hurt.gd")
+const Slide := preload("res://scripts/player/states/slide.gd")
+const Dodgeable := preload("res://scripts/player/dodgeable_state.gd")
 const Dodge := preload("res://scripts/player/states/dodge.gd")
 
 # Simulation locale dans le décor actuel. test_move ne déplace ni le corps,
@@ -47,8 +52,8 @@ var player: Player
 var dodge_origin := Vector2.INF
 var _body: Body
 var _positions := PackedVector2Array()
-var _axis := Input.get_axis(&"move_left", &"move_right")
-var _down := Input.is_action_pressed(&"move_down")
+var _axis: float
+var _down: bool
 var _step := 1.0 / Engine.physics_ticks_per_second
 var _mode: StringName
 var _elapsed := 0.0
@@ -57,35 +62,51 @@ var _motion_index := 0
 var _direction := 0
 var _braking := false
 var _start_dodge: bool
+var _timing := Dodgeable.Timing.BEFORE_MOVE
+var _attack: Attack
+var _stopped := false
 
 
 func _init(actor: Player, start_dodge := false) -> void:
 	player = actor
+	_axis = actor.input_buffer.horizontal
+	_down = actor.input_buffer.down
 	_body = Body.new(player)
 	_positions.append(_body.position)
 	_start_dodge = start_dodge
 	var state := player.state_machine.current_state
 	_mode = state.name if state else &""
-	match _mode:
-		&"Dash", &"AirDash", &"Slide", &"Hurt":
-			_remaining = state.remaining
-		&"Attack":
-			_elapsed = state.elapsed
-			_motion_index = state.motion_index
-		&"Dodge":
-			_elapsed = state.elapsed
-			_direction = state.direction
-			_braking = state.braking
-			dodge_origin = player.dodge_origin
+	if state is Dodgeable:
+		_timing = state.dodge_timing()
+	if state is Dash:
+		_remaining = (state as Dash).remaining
+	elif state is Slide:
+		_remaining = (state as Slide).remaining
+	elif state is Hurt:
+		_remaining = (state as Hurt).remaining
+	elif state is Attack:
+		_attack = state as Attack
+		_elapsed = _attack.elapsed
+		_motion_index = _attack.motion_index
+	elif state is Dodge:
+		var dodge := state as Dodge
+		_elapsed = dodge.elapsed
+		_direction = dodge.direction
+		_braking = dodge.braking
+		dodge_origin = player.dodge_origin
 
 
 func at(tick: int) -> Vector2:
 	while _positions.size() <= tick:
+		# La trajectoire reste constante après l'arrêt. Garder les anciennes
+		# positions accessibles pour les autres ennemis et leur balayage.
+		if _stopped:
+			return _body.position
 		if _start_dodge:
 			# Ces états traitent le cancel après leur mouvement du tick.
-			if _mode in [&"Attack", &"Dash", &"AirDash", &"Crouch", &"Guard"]:
+			if _timing == Dodgeable.Timing.AFTER_MOVE:
 				_advance()
-			elif _mode in [&"Idle", &"Run"]:
+			elif _timing == Dodgeable.Timing.AFTER_GRAVITY:
 				_gravity()
 			_start_dodge = false
 			_direction = int(signf(_axis)) if _axis != 0.0 else -player.facing.direction
@@ -94,6 +115,10 @@ func at(tick: int) -> Vector2:
 			dodge_origin = _body.position
 			if not _body.grounded:
 				_body.speed.y = minf(_body.speed.y, 0)
+		elif _axis == 0.0 and _body.grounded and _body.speed.x == 0.0 and _body.speed.y >= 0.0 \
+				and _mode in [&"Idle", &"Run", &"Move", &"Guard", &"Crouch"]:
+			_stopped = true
+			return _body.position
 		else:
 			_advance()
 		_positions.append(_body.position)
@@ -132,11 +157,10 @@ func _advance() -> void:
 			_gravity()
 		_:
 			if _mode == &"Attack":
-				var state := player.state_machine.current_state
-				while state.motion_due(_motion_index, _elapsed):
-					_body.speed = state.motion_velocity(_body.speed, _motion_index)
+				while _attack.motion_due(_motion_index, _elapsed):
+					_body.speed = _attack.motion_velocity(_body.speed, _motion_index)
 					_motion_index += 1
-				if _elapsed + 0.000001 >= state.attack_data.duration:
+				if _elapsed + 0.000001 >= _attack.attack_data.duration:
 					_mode = &"Move"
 			if player.wall_lock_timer <= _positions.size() * _step:
 				var axis := 0.0 if _mode == &"Guard" else _axis

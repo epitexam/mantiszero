@@ -81,7 +81,7 @@ func _initialize() -> void:
 	var notice := _style(UiTokens.SURFACE_LOWEST, UiTokens.PRIMARY, 1, 6, 4)
 	notice.border_width_left = 6
 	theme.set_stylebox(&"panel", &"Notice", notice)
-	for state in [&"scroll", &"grabber", &"grabber_highlight", &"grabber_pressed"]:
+	for state: StringName in [&"scroll", &"grabber", &"grabber_highlight", &"grabber_pressed"]:
 		var color := UiTokens.SURFACE_HIGH if state == &"scroll" else UiTokens.OUTLINE
 		if state in [&"grabber_highlight", &"grabber_pressed"]:
 			color = UiTokens.PRIMARY
