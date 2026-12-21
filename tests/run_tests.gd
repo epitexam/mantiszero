@@ -877,16 +877,143 @@ func _test_group_guide(debug: Node, panels: Control) -> void:
 						and p.health.current == p.health.max_health)
 				if delay > 0:
 					var followup: RefCounted = panels.guides[enemies[1].get_instance_id()]
-					_check(title + " recharge après le perfect", followup.cue == cues.BLOCKED
+					_check(title + " sortie de portée après le perfect", followup.cue == cues.OUT_OF_RANGE
 							and followup.impact_ticks == (4 if factor == 1.0 else 2))
 					await _wait(maxi(0, followup.impact_ticks - 1))
 					var early: bool = enemies[1].hitbox.is_active()
 					await _wait(1)
 					_check(title + " début de la frappe décalée au tick prévu", not early and enemies[1].hitbox.is_active()
+							and not enemies[1].hitbox.has_contact(p, 0) and p.dodge_cooldown_timer > 0
 							and debug.get_counters().perfect_dodges == before + 1)
 			_director.reset_effects()
 			arena.queue_free()
 			await _wait(2)
+
+
+func _test_moving_guide(debug: Node, panels: Control) -> void:
+	var cues: Dictionary = panels.Guide.Cue
+	# Écart, vitesse joueur, vitesse Grunt, consigne, premier contact à partir du relevé.
+	for sample in [
+		["Freinage du joueur", 67, 280, 0, cues.APPROACH, 4],
+		["Fuite du joueur", 50, -280, 0, cues.OUT_OF_RANGE, -1],
+		["Recul du Grunt", 49, 0, 280, cues.OUT_OF_RANGE, -1],
+		["Grunt en mouvement", 72, 0, -280, cues.NOW, 4],
+		["Entrée tardive dans la hitbox", 71, 0, -190, cues.WAIT, 7],
+		["Fuite bloquée par le mur", 49, -280, 0, cues.NOW, 4],
+		["Saut", 50, 0, 0, cues.OUT_OF_RANGE, -1],
+		["Course et changement de côté", 9, 280, 0, cues.NOW, 4],
+		["Perfect sur la seconde vague", 36, 0, 0, cues.WAIT, 8],
+		["Perfect en mouvement", 72, 0, -280, cues.NOW, 4],
+	]:
+		var scene: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+		root.add_child(scene)
+		var p: Node = scene.get_node("Player")
+		var e: Node = scene.get_node("Grunt")
+		p.position = Vector2(20 if sample[0] == "Fuite bloquée par le mur" else 300, 656)
+		e.position = p.position + Vector2(sample[1], 0)
+		e.attack_period = 999
+		e.chase_speed = 0
+		await _wait(8)
+		var title: String = sample[0]
+		p.velocity.x = sample[2]
+		e.velocity.x = sample[3]
+		if title == "Perfect sur la seconde vague":
+			e.attack_data = e.attack_data.duplicate(true)
+			var first: Resource = e.attack_data.hitbox_frames[0]
+			var second := first.duplicate()
+			first.frame_end = 0
+			first.rect = Rect2(8, -40, 4, 28)
+			second.frame_start = 4
+			second.hit_group = 1
+			e.attack_data.hitbox_frames.append(second)
+		if title == "Saut":
+			p.state_machine.transition_to("jump")
+		if title == "Course et changement de côté":
+			Input.action_press("move_right")
+		e._set_phase(e.Phase.WINDUP)
+		e._timer = e.windup_time - 0.058
+		await _wait(1)
+		var guide: RefCounted = panels.guides[e.get_instance_id()]
+		var delay: int = sample[5]
+		_check(title + " prévision", guide.cue == sample[4] and (guide.impacts.is_empty()
+				if delay < 0 else guide.impact_ticks == delay and guide.impacts.size() == 1))
+		if title.begins_with("Perfect"):
+			if title == "Perfect sur la seconde vague":
+				await _wait(4)
+				delay -= 4
+				guide = panels.guides[e.get_instance_id()]
+				_check(title + " après une première frappe manquée", not e.hitbox.has_contact(p, 0)
+						and guide.cue == cues.NOW and guide.impact_ticks == delay and guide.impacts[0].group == 1)
+			debug.toggle_pause()
+			await _wait(2)
+			Input.action_press("dodge")
+			debug.step_once()
+			await _wait(3)
+			Input.action_release("dodge")
+			debug.toggle_pause()
+			await _wait(delay - 1)
+			_check(title + " au tick annoncé", p.riposte_target == e and p.health.current == p.health.max_health)
+		elif delay < 0:
+			await _wait(12)
+			_check(title + " aucun contact", not e.hitbox.has_contact(p, 0) and p.health.current == p.health.max_health)
+		else:
+			await _wait(delay - 1)
+			var early: bool = e.hitbox.has_contact(p, 0)
+			await _wait(1)
+			_check(title + " contact au tick annoncé", not early and e.hitbox.has_contact(p, 0))
+		Input.action_release("move_right")
+		_director.reset_effects()
+		scene.queue_free()
+		await _wait(2)
+
+
+func _test_multi_guide(panels: Control) -> void:
+	for slow in [false, true]:
+		var scene: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+		root.add_child(scene)
+		var p: Node = scene.get_node("Player")
+		var e: Node = scene.get_node("Grunt")
+		p.position = Vector2(300, 656)
+		e.position = Vector2(336, 656)
+		e.attack_period = 999
+		await _wait(8)
+		# Ordre volontairement mélangé. Groupe 7 répété, groupe 8 simultané,
+		# groupe 9 à F3, groupe 10 après la fin réelle de la phase active.
+		e.attack_data = e.attack_data.duplicate(true)
+		var original: Resource = e.attack_data.hitbox_frames[0]
+		e.attack_data.hitbox_frames.clear()
+		for spec in [[9, 3], [7, 0], [8, 0], [7, 1], [10, 9]]:
+			var segment := original.duplicate()
+			segment.hit_group = spec[0]
+			segment.frame_start = spec[1]
+			segment.frame_end = spec[1]
+			e.attack_data.hitbox_frames.append(segment)
+		if slow:
+			_director.bullet_time(4.0, 0.25)
+		e._set_phase(e.Phase.WINDUP)
+		e._timer = e.windup_time - 0.01
+		# Consommer les groupes sans recul, gel ou changement de trajectoire.
+		p.invulnerability.start(2.0)
+		var id := e.get_instance_id()
+		var title := "Multi-impact " + ("ralenti" if slow else "normal")
+		var gap := 12 if slow else 3
+		await _wait(1)
+		var guide: RefCounted = panels.guides[id]
+		_check(title + " deux impacts simultanés et un différé", guide.cue == panels.Guide.Cue.NOW
+				and guide.simultaneous == 2 and guide.impacts.size() == 3 and guide.impacts[2].group == 9
+				and guide.impacts[2].tick == guide.impact_ticks + gap and not e.hitbox.has_contact(p, 7))
+		await _wait(guide.impact_ticks)
+		guide = panels.guides[id]
+		_check(title + " groupes consommés retirés", e.hitbox.has_contact(p, 7) and e.hitbox.has_contact(p, 8)
+				and guide.impacts.size() == 1 and guide.impacts[0].group == 9 and guide.impact_ticks == gap)
+		await _wait(gap - 1)
+		var early: bool = e.hitbox.has_contact(p, 9)
+		await _wait(1)
+		_check(title + " dernier contact et fin du guide", not early and e.hitbox.has_contact(p, 9)
+				and panels.guides[id].cue == panels.Guide.Cue.NONE)
+		_director.reset_effects()
+		scene.queue_free()
+		await _wait(2)
 
 
 func _test_entity_panels() -> void:
@@ -927,6 +1054,8 @@ func _test_entity_panels() -> void:
 	_check("F2 désactive le calcul des panneaux", not panels.is_physics_processing())
 	debug.toggle_layer(&"labels")
 	await _test_group_guide(debug, panels)
+	await _test_moving_guide(debug, panels)
+	await _test_multi_guide(panels)
 	for factor in [1.0, 0.25]:
 		for ticks in [6, 5, 1]:
 			var arena: Node = load("res://scenes/levels/sandbox.tscn").instantiate()

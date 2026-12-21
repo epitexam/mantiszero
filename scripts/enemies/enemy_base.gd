@@ -54,13 +54,15 @@ func _physics_process(_delta: float) -> void:
 	if TimeDirector.hitstop_active:
 		return
 	var delta := TimeDirector.world_delta()
-	apply_gravity(delta)
-	velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+	velocity = coasting_velocity(velocity, delta)
 	BodyMovement.move_for_tick(self, delta)
 
 
-func apply_gravity(delta: float) -> void:
-	velocity.y += _gravity * delta
+func coasting_velocity(speed: Vector2, delta: float, chasing := false) -> Vector2:
+	if not chasing:
+		speed.x = move_toward(speed.x, 0.0, 1200.0 * delta)
+	speed.y += _gravity * delta
+	return speed
 
 
 func take_hit(result: HitResult) -> void:

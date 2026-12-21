@@ -50,6 +50,8 @@ func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player and _visible_actor(player) and Debug.is_layer_enabled(&"ai"):
 		var canvas := get_global_transform_with_canvas().affine_inverse()
+		var path: Guide.DodgeProjection
+		var dodge: Guide.DodgeProjection
 		for enemy in get_tree().get_nodes_in_group(&"enemy"):
 			if not enemy is GruntScript or not _visible_actor(enemy):
 				continue
@@ -57,8 +59,11 @@ func _physics_process(_delta: float) -> void:
 				continue
 			if not Rect2(Vector2.ZERO, size).has_point(_head(canvas, enemy)):
 				continue
+			if not path:
+				path = Guide.DodgeProjection.new(player)
+				dodge = Guide.DodgeProjection.new(player, true)
 			var guide := Guide.new()
-			guide.read(enemy, player)
+			guide.read(enemy, path, dodge)
 			guides[enemy.get_instance_id()] = guide
 		_prioritize()
 	queue_redraw()
@@ -80,7 +85,7 @@ func _prioritize() -> void:
 			continue
 		if guide.impact_ticks == primary.impact_ticks:
 			guide.cue = Guide.Cue.SAME_TICK
-			primary.simultaneous += 1
+			primary.simultaneous += guide.simultaneous
 		else:
 			guide.cue = Guide.Cue.LATER
 
@@ -175,6 +180,8 @@ func _draw_card(actor: Combatant, box: Rect2) -> void:
 		title = "GRUNT / " + actor.attack_data.display_name.to_upper()
 		if guide and guide.simultaneous > 1:
 			title = "%d IMPACTS" % guide.simultaneous
+		elif guide and guide.impacts.size() > 1:
+			title = "SÉRIE ×%d" % guide.impacts.size()
 	draw_rect(box, BG)
 	draw_rect(box, UiTokens.OUTLINE_VARIANT, false, 1)
 	draw_rect(Rect2(pos, Vector2(3, box.size.y)), accent)
@@ -209,24 +216,26 @@ func _draw_grunt(pos: Vector2, grunt: GruntScript) -> void:
 			_simple(pos, "GARDE" if guard else "ÉTOURDI", "%02d F" % ceili((total - timer) * 60), 1.0 - timer / maxf(0.001, total), CYAN if guard else ACTIVE)
 			return
 	var guide := guides.get(grunt.get_instance_id()) as Guide
-	var wind := grunt.windup_time
-	# La bande verte et le curseur traversent la même fenêtre que le texte.
-	var until := 0.0
-	if guide and guide.impact_ticks > 0:
-		until = _world_seconds(guide.impact_ticks)
-		if grunt.is_winding_up():
-			wind = timer + until - guide.first_frame / 60.0
+	var wind := guide.wind_time if guide else grunt.windup_time
 	var end := wind + grunt.active_time
 	var duration := maxf(0.001, end + grunt.recovery_time)
 	var now := timer
-	if until > 0:
-		now = wind + guide.first_frame / 60.0 - until
-	elif grunt.current_phase == GruntScript.Phase.ACTIVE:
+	if grunt.current_phase == GruntScript.Phase.ACTIVE:
 		now += wind
 	elif grunt.current_phase == GruntScript.Phase.RECOVERY:
 		now += end
 	_track(pos, 0, wind / duration, WINDUP)
-	_track(pos, wind / duration, end / duration, ACTIVE)
+	_track(pos, wind / duration, end / duration, UiTokens.OUTLINE_VARIANT)
+	if grunt.attack_data:
+		for segment in grunt.attack_data.hitbox_frames:
+			if segment and segment.rect.has_area() and segment.frame_end >= segment.frame_start:
+				var start := wind + maxi(0, segment.frame_start) / 60.0
+				var stop := minf(end, wind + (segment.frame_end + 1) / 60.0)
+				_track(pos, start / duration, stop / duration, ACTIVE)
+	if guide:
+		for contact in guide.impacts:
+			var point := (wind + contact.time) / duration
+			_track(pos, point - 0.005, point + 0.005, TEXT, 48, 12)
 	_track(pos, end / duration, 1, REST)
 	_legend(pos, ["PRÉPA", "ACTIF", "RÉCUP"], [WINDUP, ACTIVE, REST])
 	_cursor(pos, now / duration)
@@ -262,6 +271,8 @@ func _draw_guide(pos: Vector2, guide: Guide, wind: float, duration: float) -> vo
 			label = "FRAPPE SUIVANTE"
 		Guide.Cue.OUT_OF_RANGE:
 			label = "HORS PORTÉE"
+		Guide.Cue.APPROACH:
+			label = "EN APPROCHE"
 		Guide.Cue.BLOCKED:
 			label = "DODGE BLOQUÉ"
 		Guide.Cue.FROZEN:
@@ -271,10 +282,11 @@ func _draw_guide(pos: Vector2, guide: Guide, wind: float, duration: float) -> vo
 	var hot := cue == Guide.Cue.NOW
 	draw_rect(Rect2(pos + Vector2(4, 21), Vector2(WIDTH - 5, 22)), tint if hot else UiTokens.SURFACE_HIGH)
 	_text(pos + Vector2(10, 37), label, BG if hot else tint, 151)
-	_text(pos + Vector2(10, 37), "T-%02d" % guide.impact_ticks, BG if hot else TEXT, TRACK, true)
+	if not guide.impacts.is_empty():
+		_text(pos + Vector2(10, 37), "T-%02d" % guide.impact_ticks, BG if hot else TEXT, TRACK, true)
 	if cue not in [Guide.Cue.NOW, Guide.Cue.WAIT]:
 		return
-	var impact := wind + guide.first_frame / 60.0
+	var impact := wind + guide.impact_time
 	var window := _window_seconds(guide)
 	_track(pos, (impact - window) / duration, impact / duration, PERFECT, 45, 3)
 

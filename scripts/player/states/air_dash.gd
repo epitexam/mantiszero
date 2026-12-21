@@ -3,6 +3,10 @@ extends State
 # Dash aérien (déblocable) : gravité suspendue, compteur dédié.
 
 var _direction := 1
+var remaining: float:
+	get:
+		return _timer
+
 var _timer := 0.0
 var _ghost_timer := 0.0
 

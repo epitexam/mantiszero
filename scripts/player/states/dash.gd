@@ -4,6 +4,10 @@ extends State
 # Le combo en cours n'est pas réinitialisé (reprise possible).
 
 var _direction := 1
+var remaining: float:
+	get:
+		return _timer
+
 var _timer := 0.0
 var _ghost_timer := 0.0
 

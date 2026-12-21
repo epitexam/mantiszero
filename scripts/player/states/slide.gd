@@ -3,6 +3,10 @@ extends State
 # Slide : bas + dash au sol. Collision réduite ; à la fin, on se relève si
 # la place le permet, sinon on passe en Crouch.
 
+var remaining: float:
+	get:
+		return _timer
+
 var _timer := 0.0
 
 

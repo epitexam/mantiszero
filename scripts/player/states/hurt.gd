@@ -2,6 +2,10 @@ extends State
 
 # Réaction au hit : hitstun, knockback, i-frames de récupération.
 
+var remaining: float:
+	get:
+		return _timer
+
 var _timer := 0.0
 
 

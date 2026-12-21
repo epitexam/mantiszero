@@ -8,6 +8,13 @@ var perfect: bool:
 	get:
 		return _perfect
 
+var direction: int:
+	get:
+		return _direction
+var braking: bool:
+	get:
+		return _braking
+
 var _direction := 1
 var _elapsed := 0.0
 var _ghost_timer := 0.0
@@ -42,6 +49,15 @@ func _on_perfect(_hit: HitResult) -> void:
 	_perfect = true
 
 
+static func speed_at(tuning: MovementData, time: float, dt: float, brake: bool) -> float:
+	var end := maxf(tuning.dodge_burst + 0.001, tuning.dodge_duration)
+	var speed := tuning.dodge_speed * (1.0 - smoothstep(tuning.dodge_burst, end, time))
+	if brake:
+		var recovery := maxf(tuning.dodge_iframes, tuning.dodge_recovery_cancel)
+		speed *= 1.0 - smoothstep(tuning.dodge_burst, maxf(tuning.dodge_burst + 0.001, recovery), time + dt)
+	return speed
+
+
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	var tuning := player.movement
@@ -51,17 +67,12 @@ func physics_update(delta: float) -> void:
 		_ghost_timer = 0.035
 		player.fx.spawn_afterimage(Color(0.8, 0.6, 1.0, 0.5))
 
-	var brake := smoothstep(tuning.dodge_burst, maxf(tuning.dodge_burst + 0.001, tuning.dodge_duration), _elapsed)
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	var recovery := maxf(tuning.dodge_iframes, tuning.dodge_recovery_cancel)
 	# Une contre-direction freine après l'impulsion. Relâcher ne relance pas le déplacement.
 	if _elapsed >= tuning.dodge_burst and axis * _direction < -0.25:
 		_braking = true
-	var speed := tuning.dodge_speed * (1.0 - brake)
-	if _braking:
-		var stop := smoothstep(tuning.dodge_burst, maxf(tuning.dodge_burst + 0.001, recovery), _elapsed + dt)
-		speed *= 1.0 - stop
-	player.velocity.x = _direction * speed
+	player.velocity.x = _direction * speed_at(tuning, _elapsed, dt, _braking)
 	player.body_movement.apply_gravity(delta)
 	var previous_x := player.global_position.x
 	player.body_movement.move()

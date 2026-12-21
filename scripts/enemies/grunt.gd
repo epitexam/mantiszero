@@ -110,9 +110,7 @@ func _physics_process(_delta: float) -> void:
 			if _timer >= GUARD_DURATION:
 				_set_phase(Phase.IDLE)
 
-	if not chasing:
-		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
-	apply_gravity(delta)
+	velocity = coasting_velocity(velocity, delta, chasing)
 	BodyMovement.move_for_tick(self, delta)
 
 

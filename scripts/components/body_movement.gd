@@ -15,21 +15,26 @@ func real_delta(delta: float) -> float:
 
 
 func accelerate(delta: float, direction: float) -> void:
-	var dt := real_delta(delta)
-	var target := direction * movement.max_speed
+	body.velocity.x = horizontal_speed(body.velocity.x, direction, body.is_on_floor(), real_delta(delta))
+
+
+func horizontal_speed(speed: float, direction: float, grounded: bool, dt: float) -> float:
 	var rate := movement.acceleration if not is_zero_approx(direction) else movement.friction
-	if not body.is_on_floor():
+	if not grounded:
 		rate *= movement.air_control
-	body.velocity.x = move_toward(body.velocity.x, target, rate * dt)
+	return move_toward(speed, direction * movement.max_speed, rate * dt)
 
 
 func apply_gravity(delta: float) -> void:
-	var dt := real_delta(delta)
-	var gravity := movement.gravity_fall if body.velocity.y > 0.0 else movement.gravity_rise
+	body.velocity.y = vertical_speed(body.velocity.y, Input.is_action_pressed(&"move_down"), real_delta(delta))
+
+
+func vertical_speed(speed: float, fast_fall: bool, dt: float) -> float:
+	var gravity := movement.gravity_fall if speed > 0.0 else movement.gravity_rise
 	var terminal := movement.max_fall_speed
-	if Input.is_action_pressed(&"move_down") and body.velocity.y > 0.0:
+	if fast_fall and speed > 0.0:
 		terminal *= movement.fast_fall_multiplier
-	body.velocity.y = minf(body.velocity.y + gravity * dt, terminal)
+	return minf(speed + gravity * dt, terminal)
 
 
 func move() -> void:

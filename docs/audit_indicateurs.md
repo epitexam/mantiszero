@@ -22,17 +22,25 @@ Périmètre de la revue sur la base de `3cabdb9` : alerte en jeu, panneaux de c
 - [Accès à l’espace physique](https://docs.godotengine.org/en/4.8/tutorials/physics/ray-casting.html#accessing-space) — la portée, la ligne de vue et la possibilité de se relever sont évaluées en physique, après le combat. Le dessin ne lance aucune requête dans l’espace physique.
 - Les scripts d’inspection restent sous `scripts/ui/debug/`, hors de l’export de production. Les scripts du jeu ne les préchargent pas.
 
+## Prévision du perfect en mouvement
+
+La vue combat partage deux trajectoires du joueur entre les Grunts visibles. La première prolonge la commande courante. La seconde vérifie un appui immédiat, y compris le déplacement avant certains cancels et le test à la position de départ de l’esquive. Les positions sont calculées à la demande. Les projections utilisent [PhysicsBody2D.test_move](https://github.com/godotengine/godot/blob/6b1d9928d/doc/classes/PhysicsBody2D.xml) pour interroger le décor sans déplacer les corps du jeu.
+
+La préparation suit la position prévue du joueur selon l’ordre de traitement des personnages. Le Grunt conserve ensuite son orientation pendant la frappe. Son freinage et sa gravité suivent le temps du monde. Le joueur garde son pas réel. Le guide relit les segments jusqu’à la fin effective de la phase active, avec les mêmes bornes, le même balayage relatif et le même contrôle des murs que le combat. Il utilise sa propre forme de collision et ne modifie aucun registre de contacts.
+
+Le premier contact atteignable de chaque `hit_group` compte une fois. Le guide écarte les groupes déjà résolus par cette attaque, y compris pendant les i-frames. Les indicateurs orange représentent les segments de la ressource. Les repères blancs représentent les contacts attendus sur la trajectoire courante. Le décompte vert utilise la trajectoire avec esquive, qui peut avancer ou retarder l’impact.
+
 ## Mesures après correction
 
-- Les 350 contrôles passent aux six cadences simulées de 30 à 360 FPS après un import vierge, ainsi qu’à 60 FPS avec le cache de la révision précédente.
+- Les 377 contrôles passent aux six cadences simulées de 30 à 360 FPS après un import vierge, ainsi qu’à 60 FPS avec le cache de la révision précédente.
 - Sur 270 essais supplémentaires à 60 FPS, dont 216 en groupe, chaque appui de T−5 à T−1 signalé par le guide déclenche un seul perfect. Aucun appui à T−6 ni hors de portée à 58,01 px ne le déclenche. Ces essais couvrent les deux côtés, les écarts de 0, 2 et 6 ticks, le ralenti établi et son expiration pendant la préparation.
-- Les 80 enchaînements du banc de référence donnent les mêmes résultats à 30, 60 et 144 FPS que la référence à 60 FPS.
-- Les mesures en temps réel donnent 1,499 à 1,506 seconde de ralenti et quatre ticks de gel pour le test de hitstop à 65 ms, contact inclus.
+- Lors du premier audit, les 80 enchaînements du banc de référence ont donné les mêmes résultats à 30, 60 et 144 FPS que la référence à 60 FPS.
+- Les mesures en temps réel donnent 1,494 à 1,502 seconde de ralenti et quatre ticks de gel pour le test de hitstop à 65 ms, contact inclus.
 - L’export Linux démarre. L’alerte de combat est incluse et les scripts des panneaux de debug sont exclus.
 
 ## Limites
 
-Le guide projette la première activation du fauchage du Grunt aux positions actuelles. Il recalcule la situation à chaque tick joué. Un déplacement, une interruption ou le déclenchement du ralenti peut modifier la prévision. Il ne garantit pas la cible de la riposte et ne simule pas les trajectoires futures. Les attaques à plusieurs vagues indépendantes nécessiteraient une prévision par groupe de contacts.
+La prévision couvre les attaques en préparation ou actives des Grunts visibles, dans la limite de cinq secondes. Elle suppose les commandes maintenues et le décor immobile. Elle approxime le glissement sur les obstacles et ne prédit ni une nouvelle commande, ni les réactions aux contacts futurs (recul, interruption, changement de vitesse du monde). Chaque tick joué recalcule les positions et les groupes restants. La cible de la riposte dépend du premier contact réel.
 
 ## Reproduire les contrôles
 
@@ -47,7 +55,7 @@ tests/check_combat_fps.sh
 tests/check_combat_fps.sh --real
 ```
 
-La suite teste les bornes T−6, T−5 et T−1, les impacts simultanés de part et d’autre du joueur, un ennemi hors de portée, un coup décalé et le pas à pas pendant une pause. Les scénarios de groupe tournent à vitesse normale et à 25 %. Le contrôle de cadence mesure aussi le déplacement du témoin à chaque tick du ralenti et dès le premier tick de reprise.
+La suite teste les bornes T−6, T−5 et T−1, les impacts simultanés de part et d’autre du joueur, un ennemi hors de portée, un coup décalé et le pas à pas pendant une pause. Les scénarios de groupe tournent à vitesse normale et à 25 %. Les tests de mouvement comparent l’annonce au contact réel lors d’un freinage, d’une fuite libre ou bloquée par un mur, d’un saut, d’un croisement et d’une entrée tardive dans la hitbox. Une attaque de test rate sa première vague puis valide un perfect sur la seconde. Une autre mélange des groupes simultanés, répétés, différés et hors durée. Le contrôle de cadence mesure aussi le déplacement du témoin à chaque tick du ralenti et dès le premier tick de reprise.
 
 ## Références officielles Godot 4.8
 

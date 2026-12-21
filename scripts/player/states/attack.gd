@@ -16,6 +16,11 @@ var elapsed: float:
 	get:
 		return _elapsed
 
+# La prévision conserve son propre curseur et laisse le mouvement réel intact.
+var motion_index: int:
+	get:
+		return _motion_index
+
 var _data: AttackData
 var _elapsed := 0.0
 var _riposte_boost := 0.0
@@ -99,27 +104,27 @@ func _start_attack(data: AttackData) -> void:
 	player.attack_hitbox.play(_data, locked_target)
 
 
-func _apply_motion_frames(player: Player) -> void:
+func motion_velocity(speed: Vector2, index: int) -> Vector2:
+	var player := actor as Player
+	var motion := _data.motion_frames[index] as MotionFrame
+	var impulse := motion.velocity
+	if _data == player.riposte_attack and index == 0:
+		impulse.x += _riposte_boost
+	impulse.x *= player.facing.direction
+	return impulse if motion.replace else speed + impulse
+
+
+func motion_due(index: int, elapsed_time: float) -> bool:
 	var frames := _data.motion_frames
-	while _motion_index < frames.size():
-		var motion := frames[_motion_index] as MotionFrame
-		if motion == null or _elapsed * 60.0 < motion.frame:
-			return
-		var impulse := motion.velocity
-		if _data == player.riposte_attack and _motion_index == 0:
-			impulse.x += _riposte_boost
-		impulse.x *= player.facing.direction
-		if motion.replace:
-			player.velocity = impulse
-		else:
-			player.velocity += impulse
-		_motion_index += 1
+	return index < frames.size() and frames[index] != null and elapsed_time * 60.0 >= frames[index].frame
 
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_elapsed += TimeDirector.real_delta(delta)
-	_apply_motion_frames(player)
+	while motion_due(_motion_index, _elapsed):
+		player.velocity = motion_velocity(player.velocity, _motion_index)
+		_motion_index += 1
 	player.body_movement.apply_gravity(delta)
 	player.apply_horizontal(delta)
 	player.body_movement.move()

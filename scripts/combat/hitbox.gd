@@ -30,7 +30,7 @@ var _hits: Dictionary[int, Dictionary] = {}
 var _active: Array[HitboxFrame] = []
 var _previous := Transform2D.IDENTITY
 var _last_index := -1
-var _shape := RectangleShape2D.new()
+var _sweep := Sweep.new()
 var _started := false
 
 
@@ -80,9 +80,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_active.clear()
 	for frame in _data.hitbox_frames:
-		if not frame or frame.frame_start > index or frame.frame_end < first:
-			continue
-		if frame.frame_end < frame.frame_start or not frame.rect.has_area():
+		if not frame or not frame.overlaps_scan(first, index):
 			continue
 		if not _started:
 			_started = true
@@ -96,13 +94,9 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func _frame_pose(frame: HitboxFrame) -> Transform2D:
-	# Le centre suit le miroir du pivot. Le rectangle est symétrique.
-	var pose := global_transform
-	pose.origin = pose * frame.rect.get_center()
-	if pose.determinant() < 0:
-		pose.x = -pose.x
-	return pose
+func has_contact(defender: Combatant, group: int) -> bool:
+	var id := defender.get_instance_id()
+	return _hits.has(id) and _hits[id].has(group)
 
 
 func _eligible(hurtbox: Hurtbox) -> bool:
@@ -112,45 +106,38 @@ func _eligible(hurtbox: Hurtbox) -> bool:
 	return collider != null and not collider.disabled and collider.shape != null and hurtbox.get_world_2d() == get_world_2d()
 
 
-# Prévision à positions constantes, sans enregistrer de contact ni jouer le coup.
-func would_touch(frame: HitboxFrame, hurtbox: Hurtbox) -> bool:
-	if not frame.rect.has_area() or not _eligible(hurtbox):
+# Le guide fournit son propre balayage. Aucune écriture dans la hitbox jouée.
+func would_touch_at(probe: Sweep, hurtbox: Hurtbox, target_position: Vector2, travel: Vector2,
+		dodge_origin := Vector2.INF) -> bool:
+	if not _eligible(hurtbox):
 		return false
-	var collider := hurtbox.collider
-	_shape.size = frame.rect.size
-	return _shape.collide_with_motion(_frame_pose(frame), Vector2.ZERO, collider.shape, collider.global_transform, Vector2.ZERO)
+	var defender := hurtbox.get_defender()
+	if not defender or (_target_id and _playing and defender.get_instance_id() != _target_id):
+		return false
+	var target := hurtbox.collider.global_transform
+	target.origin += target_position - defender.global_position
+	if probe.touches(hurtbox.collider.shape, target, travel):
+		return Combat.clear_path(self, probe.origin, target_position - probe.travel)
+	if dodge_origin.is_finite() and probe.near(hurtbox.collider.shape, target, dodge_origin - target_position):
+		return Combat.clear_path(self, probe.origin, dodge_origin)
+	return false
 
 
 func _scan(frame: HitboxFrame) -> void:
-	var pose := _frame_pose(frame)
-	var center := pose.origin
-	var delta_position := global_position - _previous.origin
-	var sweep := _last_index >= frame.frame_start and delta_position.length_squared() <= sweep_limit * sweep_limit
-	sweep = sweep and global_transform.x.is_equal_approx(_previous.x)
-	_shape.size = frame.rect.size
-	# Un test relatif par hurtbox, y compris si elle est déjà sortie du volume.
+	_sweep.prepare(frame, global_transform, _previous, _last_index, sweep_limit)
 	for node in get_tree().get_nodes_in_group(&"combat_hurtboxes"):
 		var hurtbox := node as Hurtbox
 		if not _eligible(hurtbox):
 			continue
 		var collider := hurtbox.collider
-		var continuous := sweep and hurtbox.displacement.length_squared() <= sweep_limit * sweep_limit
-		var motion := delta_position if continuous else Vector2.ZERO
-		var travel := hurtbox.displacement if continuous else Vector2.ZERO
-		pose.origin = center - motion
-		var target := collider.global_transform
-		target.origin -= travel
-		if _shape.collide_with_motion(pose, motion - travel, collider.shape, target, Vector2.ZERO):
-			_try_hit(hurtbox, frame, global_position - motion, travel)
+		if _sweep.touches(collider.shape, collider.global_transform, hurtbox.displacement):
+			_try_hit(hurtbox, frame, _sweep.origin, _sweep.travel)
 		else:
 			var player := hurtbox.get_defender() as Player
 			if player and player.can_perfect_dodge() and player.state_machine.current_state.name == &"Dodge":
 				var offset := player.dodge_origin - player.global_position
-				target = collider.global_transform
-				target.origin += offset
-				if offset.length_squared() <= sweep_limit * sweep_limit and _shape.collide_with_motion(
-						pose, motion, collider.shape, target, Vector2.ZERO):
-					_try_hit(hurtbox, frame, global_position - motion, -offset, true)
+				if _sweep.near(collider.shape, collider.global_transform, offset):
+					_try_hit(hurtbox, frame, _sweep.origin, -offset, true)
 		if not _playing:
 			return
 
@@ -197,3 +184,44 @@ func debug_window() -> String:
 
 func is_active() -> bool:
 	return not _active.is_empty()
+
+
+# Calcul géométrique commun au combat et aux projections. Un balayage relatif
+# n'est valide que sur deux ticks actifs consécutifs sans miroir ni téléportation.
+class Sweep:
+	var origin: Vector2
+	var travel: Vector2
+	var _shape := RectangleShape2D.new()
+	var _pose: Transform2D
+	var _center: Vector2
+	var _source: Vector2
+	var _delta: Vector2
+	var _motion: Vector2
+	var _limit_sq: float
+	var _continuous: bool
+
+	func prepare(frame: HitboxFrame, current: Transform2D, previous: Transform2D,
+			last: int, limit: float) -> void:
+		_shape.size = frame.rect.size
+		_pose = current
+		_center = current * frame.rect.get_center()
+		if _pose.determinant() < 0:
+			_pose.x = -_pose.x
+		_source = current.origin
+		_delta = _source - previous.origin
+		_limit_sq = limit * limit
+		_continuous = last >= frame.frame_start and _delta.length_squared() <= _limit_sq and current.x.is_equal_approx(previous.x)
+
+	func touches(shape: Shape2D, target: Transform2D, displacement: Vector2) -> bool:
+		var sweep := _continuous and displacement.length_squared() <= _limit_sq
+		_motion = _delta if sweep else Vector2.ZERO
+		travel = displacement if sweep else Vector2.ZERO
+		origin = _source - _motion
+		_pose.origin = _center - _motion
+		target.origin -= travel
+		return _shape.collide_with_motion(_pose, _motion - travel, shape, target, Vector2.ZERO)
+
+	func near(shape: Shape2D, target: Transform2D, offset: Vector2) -> bool:
+		target.origin += offset
+		return offset.length_squared() <= _limit_sq and _shape.collide_with_motion(
+				_pose, _motion, shape, target, Vector2.ZERO)

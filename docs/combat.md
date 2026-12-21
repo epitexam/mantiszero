@@ -33,6 +33,12 @@ Le recul horizontal du dernier impact de J2 vaut 80 px/s et J3 avance à 320 px/
 
 À 60 Hz, l’esquive au neutre dure 15 ticks, dont 9 invulnérables et 5 parfaits au départ. Dès 100 ms, attaque, saut et dash peuvent interrompre le freinage. À 150 ms, une direction maintenue relance la course et la garde maintenue reprend sans nouvelle parade. Une frappe active qui aurait touché la position de départ pendant ces 5 ticks déclenche aussi la récompense parfaite une seule fois (NEAR MISS). La reprise de combo après esquive ou dash exige que le coup précédent ait atteint sa première frame active.
 
+#### Vérifier le timing dans la vue combat
+
+Avec **Maj + F3**, les fenêtres orange décrivent les segments actifs du Grunt. Les repères blancs montrent les contacts prévus sur la trajectoire actuelle. Le trait vert couvre le créneau du perfect. Le bandeau vert vérifie aussi la trajectoire que prendrait une esquive au prochain tick avec la direction maintenue. Une accélération, une chute interrompue ou un changement de côté peuvent donc modifier le délai affiché.
+
+Pour construire une attaque à plusieurs frappes, donner un `hit_group` distinct à chaque vague qui doit pouvoir toucher à nouveau. Réutiliser le même groupe pour plusieurs formes d’un seul coup. Le Grunt coupe la hitbox à la fin de `active_time`, même si la ressource définit des segments au-delà. Les tests de la vue combat construisent ces variantes sur une copie de la ressource de fauchage.
+
 #### Enchaînements après esquive
 
 Le premier perfect ralentit le monde à 25 % pendant 1,5 s hors pause. Une nouvelle réussite conserve ses récompenses sans prolonger le ralenti. Après le retour à vitesse normale, il faut attendre 350 ms avant un autre ralenti. Seule une réussite sur l’esquive en cours autorise une sortie immédiate. Une riposte encore disponible pendant l’esquive suivante respecte le délai normal de 100 ms.

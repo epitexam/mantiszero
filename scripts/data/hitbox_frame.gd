@@ -21,3 +21,7 @@ extends Resource
 
 ## Les segments d'un même groupe ne peuvent toucher une cible qu'une fois.
 @export var hit_group := 0
+
+
+func overlaps_scan(first: int, last: int) -> bool:
+	return frame_start <= last and frame_end >= first and frame_end >= frame_start and rect.has_area()
