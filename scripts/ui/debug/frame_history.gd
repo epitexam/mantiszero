@@ -1,18 +1,20 @@
 extends "res://scripts/autoload/trace_contracts.gd".Frames
 
 # Un instantané par tick de simulation. Ne jamais conserver les nœuds de la salle.
+const Attack := preload("res://scripts/player/states/attack.gd")
 const ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down",
 	&"jump", &"dash", &"dodge", &"attack", &"heavy", &"guard"]
 
 var _head := 0
 var _frames: Array[Dictionary] = []
-var _events := PackedStringArray()
-var _consumed := PackedStringArray()
-var _held := PackedStringArray()
+var _events: Array[String] = []
+var _consumed: Array[String] = []
+var _held: Array[String] = []
 
 
 func _init() -> void:
-	_frames.resize(CAPACITY)
+	if _frames.resize(CAPACITY) != OK:
+		push_error("Allocation impossible pour l’historique des commandes")
 
 
 func clear() -> void:
@@ -45,8 +47,8 @@ func contact(source: Combatant, target: Combatant, frame: HitboxFrame, outcome: 
 
 
 func capture(player: Player) -> void:
-	var held := PackedStringArray()
-	var edges := PackedStringArray()
+	var held: Array[String] = []
+	var edges: Array[String] = []
 	for action: StringName in ACTIONS:
 		var down := Input.is_action_pressed(action)
 		if down:
@@ -62,11 +64,12 @@ func capture(player: Player) -> void:
 	var snapshot := {
 		"tick": Engine.get_physics_frames(), "scale": Engine.time_scale, "hitstop": TimeDirector.hitstop_active,
 		"held": " ".join(held), "edges": " ".join(edges),
-		"used": " ".join(_consumed), "events": _events.duplicate(),
+		"used": " ".join(_consumed), "events": PackedStringArray(_events),
 		"active": false, "cancels": "", "state": "-", "attack": "-", "buffer": "-", "windows": "-", "target": "-",
 	}
 	if player != null and player.is_node_ready():
 		var state := player.state_machine.current_state
+		var attack := state as Attack
 		snapshot.combat = {
 			"style": player.flow.rank(), "tension": player.flow.tension,
 			"guard": player.flow.guard, "air_left": player.flow.air_left,
@@ -77,23 +80,24 @@ func capture(player: Player) -> void:
 		snapshot.buffer = player.input_buffer.debug_text()
 		snapshot.attack = player.attack_hitbox.debug_window()
 		snapshot.active = player.attack_hitbox.is_active()
-		if state and state.has_method("debug_cancels"):
-			snapshot.cancels = state.debug_cancels()
+		if attack:
+			snapshot.cancels = attack.debug_cancels()
 			if snapshot.attack == "-":
-				snapshot.attack = state.debug_move() + " RECOVERY"
+				snapshot.attack = attack.debug_move() + " RECOVERY"
 		snapshot.windows = "%d / %d ms" % [roundi(player.invulnerability.get_remaining() * 1000),
 				roundi(player.invulnerability.perfect_remaining() * 1000)]
 		var nearest: Enemy
 		var distance := INF
-		for enemy in player.get_tree().get_nodes_in_group(&"enemy"):
-			if not enemy is Enemy or not enemy.is_node_ready() or enemy.is_queued_for_deletion():
+		for node in player.get_tree().get_nodes_in_group(&"enemy"):
+			var enemy := node as Enemy
+			if not enemy or not enemy.is_node_ready() or enemy.is_queued_for_deletion():
 				continue
 			var d := player.global_position.distance_squared_to(enemy.global_position)
 			if d < distance:
 				distance = d
 				nearest = enemy
 		if nearest:
-			var phase: String = nearest.debug_phase() if nearest.has_method("debug_phase") else "-"
+			var phase: String = nearest.debug_phase()
 			snapshot.target = "%s  HP %d  %s" % [nearest.name, nearest.health.current, phase]
 	_frames[_head] = snapshot
 	_head = (_head + 1) % CAPACITY

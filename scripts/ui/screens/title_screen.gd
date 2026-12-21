@@ -8,9 +8,9 @@ extends MenuScreen
 func _ready() -> void:
 	screen_id = &"N00"
 	screen_title = "MANTISZERO"
-	InputPromptManager.input_device_changed.connect(_refresh_prompt.unbind(2))
+	Signals.attach(InputPromptManager.input_device_changed, _refresh_prompt.unbind(2))
 	_refresh_prompt()
-	_start.pressed.connect(_on_start)
+	Signals.attach(_start.pressed, _on_start)
 	register_rows([MenuRow.for_button(_start)])
 	_start.grab_focus.call_deferred()
 

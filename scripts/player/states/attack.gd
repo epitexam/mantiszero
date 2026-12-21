@@ -30,11 +30,11 @@ var _motion_index := 0
 func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
 	_riposte_boost = 0.0
-	var data := msg.get("data") as AttackData
+	var data: AttackData = msg.get("data")
 	if player.flow.is_finisher(data) and is_instance_valid(player.flow.finisher_target):
 		player.facing.face_toward(player.flow.finisher_target.global_position.x)
 	elif data == CombatFlow.COUNTER:
-		player.facing.face_nearest(&"enemy", player.auto_face_range)
+		var _target := player.facing.face_nearest(&"enemy", player.auto_face_range)
 	elif not data and player.riposte_left > 0.0 and player.riposte_attack:
 		player.riposte_left = 0.0
 		data = player.riposte_attack
@@ -76,7 +76,7 @@ func _auto_face(player: Player) -> void:
 	if not is_zero_approx(axis):
 		player.facing.set_direction(int(signf(axis)))
 		return
-	player.facing.face_nearest(&"enemy", player.auto_face_range)
+	var _target := player.facing.face_nearest(&"enemy", player.auto_face_range)
 
 
 func exit() -> void:
@@ -185,7 +185,7 @@ func _cancels(player: Player) -> int:
 
 func debug_cancels() -> String:
 	var flags := _cancels(actor as Player)
-	var labels := PackedStringArray()
+	var labels: Array[String] = []
 	for option: String in Cancel:
 		if flags & Cancel[option]:
 			labels.append(option)

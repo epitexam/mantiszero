@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 	if not _suppressed.is_empty():
 		for action: StringName in _suppressed.keys():
 			if not Input.is_action_pressed(action):
-				_suppressed.erase(action)
+				var _removed := _suppressed.erase(action)
 	horizontal = strength(&"move_right") - strength(&"move_left")
 	down = strength(&"move_down") > 0
 	guarding = strength(&"guard") > 0
@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	for action: StringName in _timers.keys():
 		_timers[action] -= dt
 		if _timers[action] <= 0.0:
-			_timers.erase(action)
+			var _removed := _timers.erase(action)
 
 
 func strength(action: StringName) -> float:
@@ -76,8 +76,7 @@ func clear() -> void:
 
 
 func consume(action: StringName) -> bool:
-	if not TimeDirector.hitstop_active and _timers.get(action, 0.0) > 0.0:
-		_timers.erase(action)
+	if not TimeDirector.hitstop_active and is_buffered(action) and _timers.erase(action):
 		if Debug.recording:
 			Debug.history.consumed(action)
 		return true
@@ -91,7 +90,7 @@ func is_buffered(action: StringName) -> bool:
 func debug_text() -> String:
 	if _timers.is_empty():
 		return "-"
-	var parts := PackedStringArray()
+	var parts: Array[String] = []
 	for action: StringName in _timers:
 		parts.append("%s(%.2f)" % [action, _timers[action]])
 	return " ".join(parts)

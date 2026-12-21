@@ -6,6 +6,8 @@ extends HBoxContainer
 
 signal value_changed(value: int)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var max_value := 10
 @export var value := 8
 @export var percent_format := true
@@ -21,10 +23,10 @@ var _segments: Array[Panel] = []
 func _ready() -> void:
 	_minus.focus_mode = Control.FOCUS_NONE
 	_plus.focus_mode = Control.FOCUS_NONE
-	_minus.pressed.connect(_step.bind(-1))
-	_plus.pressed.connect(_step.bind(1))
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	Signals.attach(_minus.pressed, _step.bind(-1))
+	Signals.attach(_plus.pressed, _step.bind(1))
+	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_exited, queue_redraw)
 	_rebuild()
 	_update()
 
@@ -76,7 +78,7 @@ func _rebuild() -> void:
 		segment.custom_minimum_size = Vector2(0, 20)
 		segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		segment.mouse_filter = Control.MOUSE_FILTER_STOP
-		segment.gui_input.connect(_on_segment_input.bind(index + 1))
+		Signals.attach(segment.gui_input, _on_segment_input.bind(index + 1))
 		_bars.add_child(segment)
 		_segments.append(segment)
 

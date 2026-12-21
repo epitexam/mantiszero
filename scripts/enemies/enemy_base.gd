@@ -1,6 +1,8 @@
 class_name Enemy
 extends Combatant
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Base des ennemis : gravité, réception des hits, flash et knockback.
 # Les sous-classes ajoutent leur IA et leur hitbox.
 # Convention : VisualPivot/Visual pour le visuel, Health et Hurtbox en enfants.
@@ -8,20 +10,18 @@ extends Combatant
 # Persistance : si persistence_id est renseigné, la mort de l'ennemi est
 # enregistrée dans GameState et il ne réapparaît plus dans sa salle.
 
-@onready var visual: ColorRect = $VisualPivot/Visual
-@onready var health: Health = $Health
 
 ## Identifiant stable dans la salle (vide = non persistant).
 @export var persistence_id := ""
 
 var _base_color := Color.WHITE
 var _flash_tween: Tween
-var _gravity := float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0))
+var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)
 
 
 func _ready() -> void:
 	_base_color = visual.color
-	health.died.connect(_on_died)
+	Signals.attach(health.died, _on_died)
 	# Déjà tué lors d'une visite précédente : on disparaît proprement.
 	# Convention : les sous-classes vérifient is_queued_for_deletion()
 	# après super() dans leur _ready.
@@ -84,4 +84,4 @@ func flash() -> void:
 		_flash_tween.kill()
 	visual.color = Color.WHITE
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(visual, "color", _base_color, 0.12)
+	var _color_animation := _flash_tween.tween_property(visual, "color", _base_color, 0.12)

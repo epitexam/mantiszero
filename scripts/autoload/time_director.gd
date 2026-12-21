@@ -3,6 +3,8 @@ extends Node
 # Un seul décompte par effet, en secondes de simulation hors pause.
 signal changed(active: bool)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 var bullet_factor := 1.0
 var hitstop_active: bool:
 	get:
@@ -18,7 +20,7 @@ var _recovery_left := 0.0
 func _ready() -> void:
 	# Après les mouvements et les hitbox (100), avant la capture du debug.
 	process_physics_priority = 1000
-	get_tree().scene_changed.connect(reset_effects)
+	Signals.attach(get_tree().scene_changed, reset_effects)
 
 
 func _physics_process(_delta: float) -> void:

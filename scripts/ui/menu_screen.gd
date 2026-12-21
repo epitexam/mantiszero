@@ -7,6 +7,8 @@ extends Control
 
 signal action_requested(action: StringName, payload: Variant)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var screen_id: StringName = &"N01"
 @export var screen_title := "MENU"
 
@@ -57,4 +59,4 @@ func setup_scroll_follow(scroll: ScrollContainer) -> void:
 		var control := node as Control
 		if control == null or control.focus_mode == Control.FOCUS_NONE:
 			continue
-		control.focus_entered.connect(scroll.ensure_control_visible.bind(control))
+		Signals.attach(control.focus_entered, scroll.ensure_control_visible.bind(control))

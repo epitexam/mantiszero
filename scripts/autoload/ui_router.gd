@@ -8,11 +8,14 @@ extends Node
 signal screen_pushed(screen_id: StringName)
 signal screen_popped(screen_id: StringName)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const MENU_LAYER := 20
 const MODAL_LAYER := 30
 
 const TITLE_SCENE := "res://scenes/ui/screens/title_screen.tscn"
 const GAMEPLAY_SCENE := "res://scenes/levels/level.tscn"
+const World := preload("res://scripts/levels/world_manager.gd")
 const CampaignRoutes := preload("res://scripts/levels/campaign_routes.gd")
 const MenuPause := preload("res://scripts/ui/menu_pause.gd")
 const CONFIRM_SCENE := "res://scenes/ui/modals/confirm_modal.tscn"
@@ -68,12 +71,12 @@ func _ready() -> void:
 	_modal_layer.name = "ModalLayer"
 	_modal_layer.layer = MODAL_LAYER
 	add_child(_modal_layer)
-	EventBus.controller_disconnected.connect(_on_controller_disconnected)
-	EventBus.player_died.connect(_on_player_died)
-	EventBus.mission_completed.connect(_on_mission_completed)
+	Signals.attach(EventBus.controller_disconnected, _on_controller_disconnected)
+	Signals.attach(EventBus.player_died, _on_player_died)
+	Signals.attach(EventBus.mission_completed, _on_mission_completed)
 	# La scène de démarrage (N00) n'est pas poussée par le router : on connecte
 	# son action_requested pour que ses boutons puissent naviguer.
-	get_tree().scene_changed.connect(_sync_boot_screen)
+	Signals.attach(get_tree().scene_changed, _sync_boot_screen)
 	_sync_boot_screen.call_deferred()
 
 
@@ -124,7 +127,7 @@ func _sync_boot_screen() -> void:
 		return
 	_boot_screen = current as MenuScreen
 	if not _boot_screen.action_requested.is_connected(_on_screen_action):
-		_boot_screen.action_requested.connect(_on_screen_action)
+		Signals.attach(_boot_screen.action_requested, _on_screen_action)
 
 
 func push_screen(id: StringName,
@@ -144,17 +147,22 @@ func push_screen(id: StringName,
 		return null
 	_focus_memory.push_back(weakref(get_viewport().gui_get_focus_owner()))
 	if not _stack.is_empty():
-		var previous := _stack.back() as MenuScreen
+		var previous := _stack[-1]
 		previous.visible = false
 		previous.process_mode = Node.PROCESS_MODE_DISABLED
 	_menu_layer.add_child(screen)
 	_stack.push_back(screen)
-	screen.action_requested.connect(_on_screen_action)
+	Signals.attach(screen.action_requested, _on_screen_action)
 	screen.on_context(context)
 	_animate_enter(screen)
 	_focus_screen.call_deferred(screen)
 	screen_pushed.emit(id)
 	return screen
+
+
+func _open_screen(id: StringName) -> void:
+	if not push_screen(id):
+		toast(tr("LOAD FAILED"))
 
 
 func _showing_result() -> bool:
@@ -167,14 +175,14 @@ func pop_screen() -> void:
 		return
 	if _stack.is_empty():
 		return
-	var screen := _stack.pop_back() as MenuScreen
+	var screen: MenuScreen = _stack.pop_back()
 	var id := screen.screen_id
 	if _stack.is_empty():
 		_restore_scene()
 	_detach(screen)
 	var memory: WeakRef = _focus_memory.pop_back() if not _focus_memory.is_empty() else null
 	if not _stack.is_empty():
-		var previous := _stack.back() as MenuScreen
+		var previous := _stack[-1]
 		previous.visible = true
 		previous.process_mode = Node.PROCESS_MODE_INHERIT
 		_focus_screen.call_deferred(previous, memory)
@@ -191,7 +199,8 @@ func _focus_screen(screen: MenuScreen, memory: WeakRef = null) -> void:
 		return
 	if not _stack.is_empty() and _stack.back() != screen:
 		return
-	var remembered := memory.get_ref() as Control if memory else null
+	var target: Object = memory.get_ref() if memory else null
+	var remembered := target as Control
 	if remembered and remembered.is_visible_in_tree() and screen.is_ancestor_of(remembered):
 		remembered.grab_focus()
 	else:
@@ -232,9 +241,9 @@ func _cover_scene(screen: MenuScreen) -> void:
 	if _stack.is_empty() or _stack.front() != screen or is_instance_valid(_covered_scene):
 		return
 	var scene := get_tree().current_scene
-	if screen.screen_id == &"N01" and scene is MenuScreen and scene.visible:
+	if screen.screen_id == &"N01" and scene is MenuScreen and (scene as MenuScreen).visible:
 		_covered_scene = scene
-	elif screen.screen_id == &"N02" and scene is Node2D and scene.visible:
+	elif screen.screen_id == &"N02" and scene is Node2D and (scene as Node2D).visible:
 		_covered_scene = scene
 		var hud := scene.get_node_or_null("HUD") as CanvasLayer
 		if hud != null and hud.visible:
@@ -259,11 +268,10 @@ func _animate_enter(screen: MenuScreen) -> void:
 		_cover_scene(screen)
 		return
 	screen.modulate.a = 0.0
-	var tween := screen.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.set_ignore_time_scale(true)
-	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_property(screen, "modulate:a", 1.0, UiTokens.MOTION_ENTER)
-	tween.finished.connect(_cover_scene.bind(screen))
+	var tween := screen.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT) \
+		.set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	var _fade := tween.tween_property(screen, "modulate:a", 1.0, UiTokens.MOTION_ENTER)
+	Signals.attach(tween.finished, _cover_scene.bind(screen))
 
 
 # --- Pause ---
@@ -310,7 +318,7 @@ func new_game() -> void:
 
 
 func _start_new_game() -> void:
-	push_screen(&"N05")
+	_open_screen(&"N05")
 
 
 func deploy(level_id: String, cell: Vector2i, mode := &"new") -> void:
@@ -335,9 +343,12 @@ func return_to_title() -> void:
 
 func restart_game() -> void:
 	var world := get_tree().current_scene
-	if world and world.has_method("can_restore") and not GameState.checkpoint.is_empty():
+	var campaign := world as World
+	if campaign and not GameState.checkpoint.is_empty():
 		var entry := GameState.checkpoint
-		if world.can_restore(entry.level_id, entry.cell):
+		var level_id: String = entry.level_id
+		var cell: Vector2i = entry.cell
+		if campaign.can_restore(level_id, cell):
 			_request_travel(entry.duplicate(true))
 		else:
 			toast(tr("LOAD FAILED"))
@@ -371,8 +382,8 @@ func confirm(title: String, message: String, on_confirm: Callable,
 			return
 		_confirm = scene.instantiate() as ConfirmModal
 		_modal_layer.add_child(_confirm)
-		_confirm.confirmed.connect(_on_confirm_accepted)
-		_confirm.cancelled.connect(_on_confirm_cancelled)
+		Signals.attach(_confirm.confirmed, _on_confirm_accepted)
+		Signals.attach(_confirm.cancelled, _on_confirm_cancelled)
 	_confirm_callback = on_confirm
 	_cancel_callback = on_cancel
 	_set_menu_blocked(true)
@@ -415,8 +426,8 @@ func show_loading(path: String, title := "LOADING") -> void:
 		return
 	_loading = scene.instantiate() as LoadingScreen
 	_modal_layer.add_child(_loading)
-	_loading.load_completed.connect(_on_load_completed)
-	_loading.load_failed.connect(_on_load_failed)
+	Signals.attach(_loading.load_completed, _on_load_completed)
+	Signals.attach(_loading.load_failed, _on_load_failed)
 	_set_menu_blocked(true)
 	_loading.start(path, title, "N05 // SECTOR", _game_scene if path == GAMEPLAY_SCENE else null)
 
@@ -470,19 +481,19 @@ func _on_screen_action(action: StringName, payload: Variant) -> void:
 		MenuActions.BACK:
 			pop_screen()
 		MenuActions.MAIN_MENU:
-			push_screen(&"N01")
+			_open_screen(&"N01")
 		MenuActions.SETTINGS:
-			push_screen(&"N03")
+			_open_screen(&"N03")
 		MenuActions.VIDEO:
-			push_screen(&"N04")
+			_open_screen(&"N04")
 		MenuActions.KEYBINDS:
-			push_screen(&"N06")
+			_open_screen(&"N06")
 		MenuActions.MENU_CONTROLS:
-			push_screen(&"N07")
+			_open_screen(&"N07")
 		MenuActions.CREDITS:
-			push_screen(&"N11")
+			_open_screen(&"N11")
 		MenuActions.LEVEL_SELECT:
-			push_screen(&"N05")
+			_open_screen(&"N05")
 		MenuActions.PAUSE_RESUME:
 			close_pause()
 		MenuActions.GAME_RESTART:
@@ -513,7 +524,7 @@ func _on_screen_action(action: StringName, payload: Variant) -> void:
 func _request_deploy(payload: Variant) -> void:
 	if not payload is Dictionary:
 		return
-	var data := payload as Dictionary
+	var data: Dictionary = payload
 	var level_id := str(data.get("level_id", "level_01"))
 	var catalog := _routes.catalog
 	var level := catalog.get_level(level_id) if catalog != null else null
@@ -526,14 +537,23 @@ func _request_deploy(payload: Variant) -> void:
 func _deploy_from_payload(payload: Variant) -> void:
 	if not payload is Dictionary:
 		return
-	var data := payload as Dictionary
+	var data: Dictionary = payload
 	var level_id: String = str(data.get("level_id", "level_01"))
 	var cell := Vector2i.ZERO
 	var stored: Variant = data.get("cell", Vector2i.ZERO)
 	if stored is Vector2i:
 		cell = stored
-	elif stored is Array and (stored as Array).size() == 2:
-		cell = Vector2i(int(stored[0]), int(stored[1]))
+	elif stored is Array:
+		var pair: Array = stored
+		if pair.size() != 2 or not (pair[0] is int or pair[0] is float) or not (pair[1] is int or pair[1] is float):
+			toast(tr("LOAD FAILED"))
+			return
+		var x: float = pair[0]
+		var y: float = pair[1]
+		cell = Vector2i(int(x), int(y))
+	else:
+		toast(tr("LOAD FAILED"))
+		return
 	deploy(level_id, cell)
 
 
@@ -568,11 +588,11 @@ func _show_result(id: StringName) -> void:
 		_set_menu_blocked(false)
 	clear_stack(true)
 	_ending = false
-	push_screen(id)
+	_open_screen(id)
 
 
 func inspect_ui() -> Dictionary:
-	var stack := PackedStringArray()
+	var stack: Array[String] = []
 	for screen: MenuScreen in _stack:
 		stack.append(screen.screen_id)
 	var focus := get_viewport().gui_get_focus_owner()
@@ -590,7 +610,7 @@ func inspect_ui() -> Dictionary:
 			owner_name = "EXTERNAL"
 	return {
 		"scene": String(scene.name) if scene else "-",
-		"stack": stack, "modal": modal, "pause": owner_name,
+		"stack": PackedStringArray(stack), "modal": modal, "pause": owner_name,
 		"focus": str(focus.get_path()) if focus else "",
 		"hover": str(hovered.get_path()) if hovered else "",
 		"device": String(InputPromptManager.current_device),

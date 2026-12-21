@@ -46,7 +46,7 @@ func move() -> void:
 static func move_for_tick(actor: CharacterBody2D, step: float) -> void:
 	var engine_step := actor.get_physics_process_delta_time()
 	if engine_step <= 0.0 or is_equal_approx(engine_step, step):
-		actor.move_and_slide()
+		var _collided := actor.move_and_slide()
 		return
 	var ratio := step / engine_step
 	var original := actor.velocity

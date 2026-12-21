@@ -26,16 +26,16 @@ const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25]
 func _ready() -> void:
 	screen_id = &"N04"
 	screen_title = "VIDEO"
-	_header.back_pressed.connect(_on_back)
+	Signals.attach(_header.back_pressed, _on_back)
 	_resolution.options = _resolution_labels()
-	_resolution.option_changed.connect(_on_resolution_changed)
-	_display_mode.option_selected.connect(SettingsManager.set_window_mode)
-	_fps_limit.option_selected.connect(_on_fps_changed)
-	_ui_scale.option_selected.connect(_on_ui_scale_changed)
-	_vsync.toggled.connect(SettingsManager.set_vsync)
-	_action_bar.secondary_pressed.connect(_on_reset)
-	_action_bar.primary_pressed.connect(_on_apply)
-	SettingsManager.settings_changed.connect(_on_settings_changed)
+	Signals.attach(_resolution.option_changed, _on_resolution_changed)
+	Signals.attach(_display_mode.option_selected, SettingsManager.set_window_mode)
+	Signals.attach(_fps_limit.option_selected, _on_fps_changed)
+	Signals.attach(_ui_scale.option_selected, _on_ui_scale_changed)
+	Signals.attach(_vsync.toggled, SettingsManager.set_vsync)
+	Signals.attach(_action_bar.secondary_pressed, _on_reset)
+	Signals.attach(_action_bar.primary_pressed, _on_apply)
+	Signals.attach(SettingsManager.settings_changed, _on_settings_changed)
 	register_rows([
 		MenuRow.for_composite(_resolution),
 		MenuRow.for_composite(_display_mode),
@@ -50,10 +50,10 @@ func _ready() -> void:
 
 
 func _resolution_labels() -> PackedStringArray:
-	var labels := PackedStringArray()
+	var labels: Array[String] = []
 	for size in RESOLUTIONS:
 		labels.append("%d × %d" % [size.x, size.y])
-	return labels
+	return PackedStringArray(labels)
 
 
 func _refresh() -> void:

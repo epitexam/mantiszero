@@ -9,6 +9,8 @@ enum Direction { NONE = -1, LEFT, RIGHT, TOP, BOTTOM }
 
 signal exit_requested(exit: RoomExit)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var direction: Direction = Direction.RIGHT
 
 @export_group("Changement de niveau")
@@ -20,7 +22,7 @@ signal exit_requested(exit: RoomExit)
 
 
 func _ready() -> void:
-	body_entered.connect(_on_body_entered)
+	Signals.attach(body_entered, _on_body_entered)
 
 
 func _on_body_entered(body: Node2D) -> void:

@@ -6,6 +6,12 @@
 
 Un défaut de parcours peut exister avec des scripts valides. Les mentions **reproduit** décrivent un essai exécuté, **lecture** un constat dans le dépôt, **risque** une conséquence possible et **proposition** un choix d’architecture. Les priorités expriment l’impact pour ce projet. Godot n’impose ni un nombre maximal d’autoloads, ni une architecture de sauvegarde particulière.
 
+## Suivi du typage strict après les sept phases
+
+Godot 4.8 compile les **142 scripts**, tests et outils compris, sans diagnostic sur les sept catégories du tableau de l’audit initial, ni sur `inference_on_variant` et `unsafe_void_return`. Les neuf catégories sont configurées au niveau erreur dans [project.godot](../project.godot). L’inférence statique avec `:=` reste autorisée [9].
+
+Après un import, `godot --headless --script tests/check_types.gd` reproduit le contrôle. [Le script Linux](../tests/check_project.sh) l’exécute aussi sur une copie sans cache. La suite principale compte désormais 393 vérifications. Les chiffres ci-dessous décrivent les étapes antérieures à cette migration.
+
 ## Résultats après les sept phases
 
 Les constats numérotés qui suivent décrivent la révision initiale. Les mesures ci-dessous portent sur les changements locaux de `feat/combat-dodge`, sous Godot 4.8 stable à 60 Hz physiques.
@@ -22,7 +28,7 @@ Les constats numérotés qui suivent décrivent la révision initiale. Les mesur
 
 **Contrôles automatisés.** [Le script Linux](../tests/check_project.sh) part d’une copie sans cache et isole les données utilisateur. Les 377 contrôles de la suite principale passent à chacune des six cadences simulées. Le banc temporel mesure 90 ticks de ralenti et 4 ticks de hitstop pour 65 ms, de 30 à 360 FPS. Une sonde complémentaire de 270 cas de portée, de ralenti et d’attaques simultanées ou décalées ne relève aucun écart entre indication et récompense. Les 131 scripts, 48 scènes, 33 ressources et le shader ont été chargés sans erreur avec les réglages du projet.
 
-**Typage.** En reproduisant les passes strictes une catégorie à la fois, le code hors tests passe de 28 à 0 déclarations sans type, de 118 à 27 accès à des méthodes potentiellement non sûrs et de 70 à 41 accès à des propriétés potentiellement non sûrs. Les réglages du projet sont inchangés. Les scripts de test accèdent dynamiquement aux autoloads et aux scènes. Leurs relevés respectifs passent de 21 à 26, de 355 à 436 et de 426 à 497, avec les nouveaux bancs inclus.
+**Typage avant la migration stricte.** En reproduisant les passes strictes une catégorie à la fois, le code hors tests passe de 28 à 0 déclarations sans type, de 118 à 27 accès à des méthodes potentiellement non sûrs et de 70 à 41 accès à des propriétés potentiellement non sûrs. Les réglages du projet sont inchangés. Les scripts de test accèdent dynamiquement aux autoloads et aux scènes. Leurs relevés respectifs passent de 21 à 26, de 355 à 436 et de 426 à 497, avec les nouveaux bancs inclus.
 
 ### Coût du guide avant et après la phase 7
 
@@ -149,7 +155,7 @@ Conserver le point de résolution `Combat.resolve`, la consommation par groupe, 
 
 ### Renforcer progressivement le typage
 
-Les 121 scripts se chargent avec les réglages actuels. Dans des copies indépendantes, une catégorie habituellement désactivée a été promue en erreur à la fois [9]. Le tableau compte les couples fichier–ligne distincts signalés directement pour cette catégorie. La compilation des dépendances peut s’arrêter en cascade. Ces nombres sont des relevés de migration, ne s’additionnent pas et ne constituent pas un décompte de bugs.
+Les 121 scripts de la révision initiale se chargeaient avec les réglages de cette révision. Dans des copies indépendantes, une catégorie habituellement désactivée a été promue en erreur à la fois [9]. Le tableau compte les couples fichier–ligne distincts signalés directement pour cette catégorie. La compilation des dépendances peut s’arrêter en cascade. Ces nombres sont des relevés de migration, ne s’additionnent pas et ne constituent pas un décompte de bugs.
 
 | Avertissement | Hors tests | Tests |
 |---|---:|---:|

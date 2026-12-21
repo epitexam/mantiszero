@@ -8,6 +8,8 @@ extends Combatant
 
 signal attack_dodged(hit: HitResult)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const Dodgeable := preload("res://scripts/player/dodgeable_state.gd")
 
 @export var riposte_attack: AttackData = preload("res://data/attacks/riposte.tres")
@@ -19,13 +21,11 @@ const Dodgeable := preload("res://scripts/player/dodgeable_state.gd")
 
 @onready var state_machine: StateMachine = $StateMachine
 @onready var input_buffer: InputBuffer = $InputBuffer
-@onready var visual: ColorRect = $VisualPivot/Visual
 @onready var facing: Facing = $Facing
 @onready var visual_pivot: Node2D = $VisualPivot
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var attack_hitbox: Hitbox = $HitboxPivot/AttackHitbox
 @onready var hurtbox: Hurtbox = $Hurtbox
-@onready var health: Health = $Health
 @onready var invulnerability: Invulnerability = $Invulnerability
 @onready var combo: ComboTracker = $ComboTracker
 @onready var fx: PlayerFx = $PlayerFx
@@ -71,11 +71,11 @@ func _ready() -> void:
 	fx.effects_root = get_parent()
 	air_dodges_left = movement.max_air_dodges
 	visual.pivot_offset = visual.size * 0.5
-	facing.direction_changed.connect(_on_facing_direction_changed)
+	Signals.attach(facing.direction_changed, _on_facing_direction_changed)
 	_on_facing_direction_changed(facing.direction)
 	attack_hitbox.attacker = self
-	attack_hitbox.became_active.connect(func() -> void: combo.reached_active = true)
-	health.died.connect(_on_died)
+	Signals.attach(attack_hitbox.became_active, func() -> void: combo.reached_active = true)
+	Signals.attach(health.died, _on_died)
 	if abilities:
 		air_jumps_left = abilities.max_air_jumps
 		air_dashes_left = abilities.max_air_dashes
@@ -145,7 +145,7 @@ func can_jump() -> bool:
 func jump() -> void:
 	velocity.y = movement.jump_velocity
 	coyote_timer = 0.0
-	input_buffer.consume("jump")
+	var _consumed := input_buffer.consume("jump")
 
 
 func can_air_jump() -> bool:

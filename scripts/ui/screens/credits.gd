@@ -9,9 +9,9 @@ extends MenuScreen
 func _ready() -> void:
 	screen_id = &"N11"
 	screen_title = "CREDITS"
-	_header.back_pressed.connect(_on_back)
-	_action_bar.secondary_pressed.connect(_on_back)
-	_action_bar.primary_pressed.connect(_on_back)
+	Signals.attach(_header.back_pressed, _on_back)
+	Signals.attach(_action_bar.secondary_pressed, _on_back)
+	Signals.attach(_action_bar.primary_pressed, _on_back)
 	register_rows([
 		MenuRow.for_button(_action_bar.secondary_button()),
 		MenuRow.for_button(_action_bar.primary_button()),

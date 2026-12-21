@@ -8,6 +8,8 @@ extends MarginContainer
 signal secondary_pressed
 signal primary_pressed
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var secondary_text := "RESET":
 	set(value):
 		secondary_text = value
@@ -34,10 +36,10 @@ func _ready() -> void:
 	_secondary.text = secondary_text
 	_primary.text = primary_text
 	_primary.disabled = primary_disabled
-	_secondary.focus_entered.connect(_secondary_focus.bind(true))
-	_secondary.focus_exited.connect(_secondary_focus.bind(false))
-	_secondary.pressed.connect(func() -> void: secondary_pressed.emit())
-	_primary.pressed.connect(func() -> void: primary_pressed.emit())
+	Signals.attach(_secondary.focus_entered, _secondary_focus.bind(true))
+	Signals.attach(_secondary.focus_exited, _secondary_focus.bind(false))
+	Signals.attach(_secondary.pressed, func() -> void: secondary_pressed.emit())
+	Signals.attach(_primary.pressed, func() -> void: primary_pressed.emit())
 
 
 func secondary_button() -> Button:

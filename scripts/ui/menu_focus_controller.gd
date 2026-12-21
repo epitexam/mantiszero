@@ -9,6 +9,8 @@ extends Node
 
 signal row_changed(index: int)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 var _rows: Array[MenuRow] = []
 var _index := 0
 var _connected: Dictionary[Control, bool] = {}
@@ -23,7 +25,7 @@ func register_rows(rows: Array) -> void:
 		row.control.focus_mode = Control.FOCUS_ALL
 		if _connected.has(row.control):
 			continue
-		row.control.focus_entered.connect(_on_focus_entered.bind(row))
+		Signals.attach(row.control.focus_entered, _on_focus_entered.bind(row))
 		_connected[row.control] = true
 	_install_neighbors()
 	if _rows.is_empty():

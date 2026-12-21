@@ -6,6 +6,10 @@ extends CharacterBody2D
 # surchargent (le joueur gère les i-frames, les ennemis les réactions).
 
 
+@onready var visual: ColorRect = $VisualPivot/Visual
+@onready var health: Health = $Health
+
+
 func is_invulnerable() -> bool:
 	return false
 

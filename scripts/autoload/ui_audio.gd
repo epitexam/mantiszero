@@ -60,7 +60,8 @@ func _load_stream(file_name: String, frequency: float) -> AudioStream:
 	click.format = AudioStreamWAV.FORMAT_16_BITS
 	var samples := PackedByteArray()
 	var count := roundi(click.mix_rate * (0.08 if frequency < 500 else 0.04))
-	samples.resize(count * 2)
+	if samples.resize(count * 2) != OK:
+		return null
 	for i in count:
 		var t := float(i) / click.mix_rate
 		var envelope := minf(t * 500, 1.0) * pow(1.0 - float(i) / count, 3.0)

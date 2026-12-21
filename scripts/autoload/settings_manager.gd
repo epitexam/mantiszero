@@ -40,8 +40,9 @@ func _ready() -> void:
 	apply_input_overrides()
 	_apply_all()
 	if _needs_save:
-		save_settings()
-		_needs_save = false
+		_needs_save = save_settings() != OK
+		if _needs_save:
+			push_warning("Impossible d’enregistrer la migration des paramètres")
 
 
 # --- Chargement / sauvegarde ---
@@ -90,8 +91,9 @@ func load_settings(path := SETTINGS_PATH) -> void:
 
 func _number(section: String, key: String, fallback: float) -> float:
 	var value: Variant = _config.get_value(section, key, fallback)
-	if value is int or (value is float and is_finite(value)):
-		return float(value)
+	if value is int or value is float:
+		var number: float = value
+		return number if is_finite(number) else fallback
 	return fallback
 
 
@@ -265,7 +267,7 @@ func apply_input_overrides() -> void:
 		if not _config.has_section_key("input", action):
 			continue
 		var stored: Variant = _config.get_value("input", action)
-		if not stored is Array or stored.is_empty():
+		if not stored is Array:
 			continue
 		var events: Array[InputEvent] = []
 		for event: Variant in stored:
@@ -284,7 +286,8 @@ func _valid_event(event: Variant) -> bool:
 	if event is InputEventJoypadButton:
 		return event.button_index >= 0 and event.button_index < JOY_BUTTON_MAX
 	if event is InputEventJoypadMotion:
-		return event.axis >= 0 and event.axis < JOY_AXIS_MAX and absf(event.axis_value) > 0.0
+		var motion: InputEventJoypadMotion = event
+		return motion.axis >= 0 and motion.axis < JOY_AXIS_MAX and absf(motion.axis_value) > 0.0
 	return event is InputEventMouseButton and event.button_index > 0
 
 

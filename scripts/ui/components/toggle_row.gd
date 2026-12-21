@@ -3,6 +3,8 @@ extends HBoxContainer
 
 signal toggled(on: bool)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var label_text := "Option":
 	set(value):
 		label_text = value
@@ -32,10 +34,10 @@ func _ready() -> void:
 	_on.focus_mode = Control.FOCUS_NONE
 	_label.text = label_text
 	_apply_description()
-	_off.pressed.connect(set_on.bind(false))
-	_on.pressed.connect(set_on.bind(true))
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	Signals.attach(_off.pressed, set_on.bind(false))
+	Signals.attach(_on.pressed, set_on.bind(true))
+	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_exited, queue_redraw)
 	_refresh()
 
 

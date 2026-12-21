@@ -56,10 +56,12 @@ func clear_path(source: Node2D, start: Vector2, end: Vector2) -> bool:
 		var hit := space.intersect_ray(ray)
 		if hit.is_empty():
 			return true
-		var body := hit.collider as CollisionObject2D
+		var collider: Object = hit.collider
+		var body := collider as CollisionObject2D
 		if not body:
 			return false
-		var shape := body.shape_owner_get_owner(body.shape_find_owner(hit.shape)) as CollisionShape2D
+		var index: int = hit.shape
+		var shape := body.shape_owner_get_owner(body.shape_find_owner(index)) as CollisionShape2D
 		if not shape or not shape.one_way_collision:
 			return false
 		ignored.append(hit.rid)

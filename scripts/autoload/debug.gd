@@ -21,6 +21,8 @@ const QUICK_PATH := "user://debug_quick.json"
 
 signal trace_changed
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 var performance_history: Trace.PerformanceLog
 var _postmortem := false
 var history: Trace.Frames
@@ -55,10 +57,10 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	performance_history = load(PERFORMANCE_PATH).new()
-	history = load(HISTORY_PATH).new()
-	get_tree().scene_changed.connect(_reset_trace)
-	get_tree().physics_frame.connect(_begin_tick)
+	performance_history = (load(PERFORMANCE_PATH) as GDScript).new()
+	history = (load(HISTORY_PATH) as GDScript).new()
+	Signals.attach(get_tree().scene_changed, _reset_trace)
+	Signals.attach(get_tree().physics_frame, _begin_tick)
 	_status = Label.new()
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.theme_type_variation = &"MonoTelemetry"
@@ -71,10 +73,10 @@ func _ready() -> void:
 	_status_timer = Timer.new()
 	_status_timer.one_shot = true
 	_status_timer.ignore_time_scale = true
-	_status_timer.timeout.connect(_refresh_status)
+	Signals.attach(_status_timer.timeout, _refresh_status)
 	add_child(_status_timer)
-	EventBus.hit_resolved.connect(_on_hit_resolved)
-	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)
+	Signals.attach(EventBus.hit_resolved, _on_hit_resolved)
+	Signals.attach(EventBus.perfect_dodge_performed, _on_perfect_dodge)
 
 
 func is_available() -> bool:
@@ -161,7 +163,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if key.pressed and not key.echo and key.ctrl_pressed and key.physical_keycode == KEY_F12:
-		export_report()
+		request_report()
 		get_viewport().set_input_as_handled()
 		return
 	if UIRouter.is_blocking():
@@ -213,7 +215,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F5:
 			quick_save()
 		KEY_F9:
-			quick_load()
+			get_viewport().set_input_as_handled()
+			await quick_load()
+			return
 		_:
 			var digit := key.physical_keycode - KEY_1
 			if digit >= 0 and digit <= 6 and _overlay != null and _overlay.has_method("apply_camera_profile"):
@@ -326,7 +330,9 @@ func quick_load() -> void:
 		_refresh_status("F9 // MISSING OR INVALID DEBUG SAVE")
 		return
 	_reset_trace()
-	var loaded: bool = await world.travel_to(saved.level_id, saved.cell, RoomExit.Direction.NONE, saved)
+	var level_id: String = saved.level_id
+	var cell: Vector2i = saved.cell
+	var loaded := await world.travel_to(level_id, cell, RoomExit.Direction.NONE, saved)
 	_refresh_status("F9 // DEBUG LOADED" if loaded else "F9 // MISSING OR INVALID DEBUG SAVE")
 
 
@@ -360,6 +366,11 @@ func finish_run() -> void:
 func leave_result() -> void:
 	if _postmortem:
 		_reset_trace()
+
+
+func request_report() -> void:
+	if export_report().is_empty():
+		_refresh_status("EXPORT FAILED")
 
 
 func export_report() -> String:

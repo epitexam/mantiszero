@@ -14,12 +14,12 @@ func _ready() -> void:
 	screen_id = &"N01"
 	screen_title = "MAIN MENU"
 	_continue.disabled = not GameState.has_save()
-	_header.back_pressed.connect(_on_back)
-	_continue.pressed.connect(_on_continue)
-	_new_game.pressed.connect(_on_new_game)
-	_settings.pressed.connect(_on_settings)
-	_credits.pressed.connect(_on_credits)
-	_quit.pressed.connect(_on_quit)
+	Signals.attach(_header.back_pressed, _on_back)
+	Signals.attach(_continue.pressed, _on_continue)
+	Signals.attach(_new_game.pressed, _on_new_game)
+	Signals.attach(_settings.pressed, _on_settings)
+	Signals.attach(_credits.pressed, _on_credits)
+	Signals.attach(_quit.pressed, _on_quit)
 	var rows: Array = []
 	if not _continue.disabled:
 		rows.append(MenuRow.for_button(_continue))

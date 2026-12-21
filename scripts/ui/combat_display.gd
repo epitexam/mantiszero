@@ -1,5 +1,7 @@
 extends Control
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const MONO := preload("res://assets/fonts/SpaceMono-Bold.ttf")
 const TITLE := preload("res://assets/fonts/unbounded_extra_bold.tres")
 const INK := UiTokens.ON_SURFACE
@@ -43,12 +45,12 @@ var _room_id := 0
 
 
 func _ready() -> void:
-	EventBus.hit_resolved.connect(_on_hit)
+	Signals.attach(EventBus.hit_resolved, _on_hit)
 	set_process(false)
-	InputPromptManager.input_device_changed.connect(_refresh_prompts.unbind(2))
-	visibility_changed.connect(_refresh_prompts)
-	EventBus.controller_disconnected.connect(_refresh_prompts)
-	SettingsManager.settings_changed.connect(_settings_changed)
+	Signals.attach(InputPromptManager.input_device_changed, _refresh_prompts.unbind(2))
+	Signals.attach(visibility_changed, _refresh_prompts)
+	Signals.attach(EventBus.controller_disconnected, _refresh_prompts)
+	Signals.attach(SettingsManager.settings_changed, _settings_changed)
 	_refresh_prompts()
 
 
@@ -62,7 +64,7 @@ func bind_world(source: Node2D, hero: Player) -> void:
 
 
 func _refresh_prompts() -> void:
-	var items := PackedStringArray()
+	var items: Array[String] = []
 	var left := InputPromptManager.action_key(&"move_left")
 	var right := InputPromptManager.action_key(&"move_right")
 	if left and right:
@@ -91,8 +93,9 @@ func _scan() -> void:
 		_numbers.clear()
 		queue_redraw()
 	_enemies.clear()
-	for target in get_tree().get_nodes_in_group(&"duel_target"):
-		if world.is_ancestor_of(target) and target.is_visible_in_tree() and not target.is_queued_for_deletion():
+	for node in get_tree().get_nodes_in_group(&"duel_target"):
+		var target := node as Enemy
+		if target and world.is_ancestor_of(target) and target.is_visible_in_tree() and not target.is_queued_for_deletion():
 			_enemies.append(target)
 	rival = _enemies.front() if _enemies.size() == 1 else null
 
@@ -143,7 +146,8 @@ func _tick_feedback(delta: float) -> void:
 			queue_redraw()
 		count += 1
 	if count != _arrows.size():
-		_arrows.resize(count)
+		if _arrows.resize(count) != OK:
+			_arrows.clear()
 		queue_redraw()
 
 

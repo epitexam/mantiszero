@@ -51,7 +51,7 @@ var probe := Hitbox.Sweep.new()
 var player: Player
 var dodge_origin := Vector2.INF
 var _body: Body
-var _positions := PackedVector2Array()
+var _positions: Array[Vector2] = []
 var _axis: float
 var _down: bool
 var _step := 1.0 / Engine.physics_ticks_per_second
@@ -77,7 +77,7 @@ func _init(actor: Player, start_dodge := false) -> void:
 	var state := player.state_machine.current_state
 	_mode = state.name if state else &""
 	if state is Dodgeable:
-		_timing = state.dodge_timing()
+		_timing = (state as Dodgeable).dodge_timing()
 	if state is Dash:
 		_remaining = (state as Dash).remaining
 	elif state is Slide:

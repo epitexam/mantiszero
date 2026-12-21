@@ -6,6 +6,8 @@ extends Node
 
 signal input_device_changed(device: StringName, joy_name: String)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const DEADZONE := 0.25
 
 var current_device: StringName = &"keyboard"
@@ -14,7 +16,7 @@ var joy_brand: StringName = &"xbox"
 
 
 func _ready() -> void:
-	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	Signals.attach(Input.joy_connection_changed, _on_joy_connection_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -63,7 +65,7 @@ func action_key(action: StringName) -> String:
 		if not pad and (event is InputEventKey or event is InputEventMouseButton):
 			return InputBindingRegistry.event_label(event).to_upper()
 		if pad and event is InputEventJoypadMotion:
-			if event.axis == JOY_AXIS_LEFT_X:
+			if (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:
 				return "LS"
 			return InputBindingRegistry.event_label(event)
 		if pad and event is InputEventJoypadButton:
@@ -73,8 +75,9 @@ func action_key(action: StringName) -> String:
 					names = ["CROSS", "CIRCLE", "SQUARE", "TRIANGLE", "SHARE", "PS", "OPTIONS", "L3", "R3", "L1", "R1"]
 				&"nintendo":
 					names = ["B", "A", "Y", "X", "-", "HOME", "+", "LS", "RS", "L", "R"]
-			if event.button_index >= 0 and event.button_index < names.size():
-				return names[event.button_index]
+			var button := (event as InputEventJoypadButton).button_index
+			if button >= 0 and button < names.size():
+				return names[button]
 			return InputBindingRegistry.event_label(event)
 	return ""
 

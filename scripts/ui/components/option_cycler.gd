@@ -5,6 +5,8 @@ extends HBoxContainer
 
 signal option_changed(index: int)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var options: PackedStringArray = PackedStringArray(
 	["1280 × 720", "1280 × 1024", "1920 × 1080"])
 @export var selected := 0
@@ -17,10 +19,10 @@ signal option_changed(index: int)
 func _ready() -> void:
 	_prev.focus_mode = Control.FOCUS_NONE
 	_next.focus_mode = Control.FOCUS_NONE
-	_prev.pressed.connect(_step.bind(-1))
-	_next.pressed.connect(_step.bind(1))
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	Signals.attach(_prev.pressed, _step.bind(-1))
+	Signals.attach(_next.pressed, _step.bind(1))
+	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_exited, queue_redraw)
 	_refresh()
 
 

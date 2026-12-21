@@ -15,11 +15,11 @@ extends MenuScreen
 func _ready() -> void:
 	screen_id = &"N02"
 	screen_title = "PAUSE"
-	_header.back_pressed.connect(_on_resume)
-	_resume.pressed.connect(_on_resume)
-	_restart.pressed.connect(_on_restart)
-	_settings.pressed.connect(_on_settings)
-	_main_menu.pressed.connect(_on_main_menu)
+	Signals.attach(_header.back_pressed, _on_resume)
+	Signals.attach(_resume.pressed, _on_resume)
+	Signals.attach(_restart.pressed, _on_restart)
+	Signals.attach(_settings.pressed, _on_settings)
+	Signals.attach(_main_menu.pressed, _on_main_menu)
 	_sector.text = tr("SECTOR %s") % GameState.level_id.trim_prefix("level_").to_upper()
 	_room.text = tr("ROOM %d,%d") % [GameState.room_cell.x, GameState.room_cell.y]
 	register_rows([

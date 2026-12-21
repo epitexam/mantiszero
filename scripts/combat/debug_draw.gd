@@ -1,6 +1,8 @@
 class_name DebugDraw
 extends RefCounted
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Helpers de dessin de debug partagés (hitbox, hurtbox...).
 # À appeler depuis le _draw() d'un CanvasItem.
 # Double garde : rien n'est dessiné en release, même si l'autoload Debug existe.
@@ -8,8 +10,8 @@ extends RefCounted
 
 static func watch(item: CanvasItem) -> void:
 	if Debug.is_available():
-		Debug.overlay_toggled.connect(item.queue_redraw.unbind(1))
-		Debug.layer_changed.connect(item.queue_redraw.unbind(2))
+		Signals.attach(Debug.overlay_toggled, item.queue_redraw.unbind(1))
+		Signals.attach(Debug.layer_changed, item.queue_redraw.unbind(2))
 
 
 static func rect(item: CanvasItem, local_rect: Rect2, color: Color,

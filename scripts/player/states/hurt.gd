@@ -11,7 +11,7 @@ var _timer := 0.0
 
 func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
-	var result := msg.get("result") as HitResult
+	var result: HitResult = msg.get("result")
 	var frame := result.hit_frame if result else null
 	_timer = frame.hitstun if frame else 0.25
 	var direction: int = result.direction if result else 1

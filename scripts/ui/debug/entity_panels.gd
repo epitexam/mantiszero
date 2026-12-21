@@ -1,5 +1,7 @@
 extends Control
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const GruntScript := preload("res://scripts/enemies/grunt.gd")
 
 # Dessin dans le repère du calque N08. Les textes gardent leur taille quand
@@ -24,9 +26,9 @@ var guides: Dictionary[int, Guide] = {}
 
 func _ready() -> void:
 	process_physics_priority = 1100
-	Debug.layer_changed.connect(_layer_changed)
-	Debug.overlay_toggled.connect(_refresh.unbind(1))
-	visibility_changed.connect(_refresh)
+	Signals.attach(Debug.layer_changed, _layer_changed)
+	Signals.attach(Debug.overlay_toggled, _refresh.unbind(1))
+	Signals.attach(visibility_changed, _refresh)
 	_refresh()
 
 
@@ -57,8 +59,9 @@ func _physics_process(_delta: float) -> void:
 		var canvas := get_global_transform_with_canvas().affine_inverse()
 		var path: Guide.DodgeProjection
 		var dodge: Guide.DodgeProjection
-		for enemy in get_tree().get_nodes_in_group(&"enemy"):
-			if not enemy is GruntScript or not _visible_actor(enemy):
+		for node in get_tree().get_nodes_in_group(&"enemy"):
+			var enemy := node as GruntScript
+			if not enemy or not _visible_actor(enemy):
 				continue
 			if not enemy.is_attacking():
 				continue
@@ -118,12 +121,23 @@ func _draw_velocity(canvas: Transform2D, actor: Combatant) -> void:
 		draw_line(tip, tip - wing.rotated(angle), color, 2.0, true)
 
 
+class PanelEntry:
+	var actor: Combatant
+	var head: Vector2
+	var card: Rect2
+
+	func _init(target: Combatant, point: Vector2) -> void:
+		actor = target
+		head = point.round()
+
+
 func _draw() -> void:
 	if not is_physics_processing() or not Debug.recording or UIRouter.is_blocking():
 		return
-	var entries: Array[Dictionary] = []
+	var entries: Array[PanelEntry] = []
 	var canvas := get_global_transform_with_canvas().affine_inverse()
-	for actor in get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"player"):
+	for node in get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"player"):
+		var actor := node as Combatant
 		if not (actor is Player or actor is Enemy) or not _visible_actor(actor):
 			continue
 		var point := _head(canvas, actor)
@@ -133,11 +147,11 @@ func _draw() -> void:
 			_draw_velocity(canvas, actor)
 		if not Debug.is_layer_enabled(&"labels"):
 			continue
-		entries.append({"actor": actor, "head": point.round()})
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.head.x < b.head.x)
+		entries.append(PanelEntry.new(actor, point))
+	entries.sort_custom(func(a: PanelEntry, b: PanelEntry) -> bool: return a.head.x < b.head.x)
 	_layout(entries)
 	for entry in entries:
-		if not entry.has("card"):
+		if not entry.card.has_area():
 			continue
 		var card: Rect2 = entry.card
 		var head: Vector2 = entry.head - Vector2(0, 6)
@@ -146,13 +160,13 @@ func _draw() -> void:
 		draw_line(pin, head, color, 1.5, true)
 		draw_circle(head, 3, color)
 	for entry in entries:
-		if entry.has("card"):
+		if entry.card.has_area():
 			_draw_card(entry.actor, entry.card)
 
 
 # Les entrées sont triées de gauche à droite. Centrer chaque groupe
 # en bloc évite de perdre les derniers panneaux contre le bord droit.
-func _layout(entries: Array[Dictionary]) -> void:
+func _layout(entries: Array[PanelEntry]) -> void:
 	var occupied: Array[Rect2] = []
 	# Réserver la place des combattants, y compris sur une autre plateforme.
 	for entry in entries:
@@ -199,9 +213,10 @@ func _draw_card(actor: Combatant, box: Rect2) -> void:
 	var pos := box.position
 	var accent := CYAN if actor is Player else ACTIVE
 	var title := "PLAYER" if actor is Player else String(actor.name).to_upper()
-	if actor is GruntScript and actor.attack_data and actor.is_attacking():
-		var guide := guides.get(actor.get_instance_id()) as Guide
-		title = "GRUNT / " + actor.attack_data.display_name.to_upper()
+	var grunt := actor as GruntScript
+	if grunt and grunt.attack_data and grunt.is_attacking():
+		var guide: Guide = guides.get(actor.get_instance_id())
+		title = "GRUNT / " + grunt.attack_data.display_name.to_upper()
 		if guide and guide.simultaneous > 1:
 			title = "%d IMPACTS" % guide.simultaneous
 		elif guide and guide.impacts.size() > 1:
@@ -211,12 +226,12 @@ func _draw_card(actor: Combatant, box: Rect2) -> void:
 	draw_rect(Rect2(pos, Vector2(3, box.size.y)), accent)
 	_text(pos + Vector2(10, 17), title, accent, 120, false, 12)
 	_text(pos + Vector2(10, 17), "%d / %d HP" % [actor.health.current, actor.health.max_health], MUTED, TRACK, true, 12)
-	if actor is GruntScript:
-		_draw_grunt(pos, actor)
+	if grunt:
+		_draw_grunt(pos, grunt)
 	elif actor is Player:
-		_draw_player(pos, actor)
+		_draw_player(pos, actor as Player)
 	else:
-		_simple(pos, actor.debug_phase(), "HP", float(actor.health.current) / maxi(1, actor.health.max_health), accent)
+		_simple(pos, (actor as Enemy).debug_phase(), "HP", float(actor.health.current) / maxi(1, actor.health.max_health), accent)
 
 
 func _simple(pos: Vector2, label: String, value: String, ratio: float, color: Color) -> void:
@@ -239,7 +254,7 @@ func _draw_grunt(pos: Vector2, grunt: GruntScript) -> void:
 			var total := GruntScript.GUARD_DURATION if guard else grunt.stagger_duration
 			_simple(pos, "GARDE" if guard else "ÉTOURDI", "%02d F" % ceili((total - timer) * 60), 1.0 - timer / maxf(0.001, total), CYAN if guard else ACTIVE)
 			return
-	var guide := guides.get(grunt.get_instance_id()) as Guide
+	var guide: Guide = guides.get(grunt.get_instance_id())
 	var wind := guide.wind_time if guide else grunt.windup_time
 	var end := wind + grunt.active_time
 	var duration := maxf(0.001, end + grunt.recovery_time)
@@ -386,7 +401,7 @@ func _cursor(pos: Vector2, progress: float) -> void:
 	draw_rect(Rect2(at, Vector2(2, 13)), Color.WHITE)
 
 
-func _legend(pos: Vector2, names: Array, colors: Array) -> void:
+func _legend(pos: Vector2, names: Array[String], colors: Array[Color]) -> void:
 	for i in 3:
 		var at := pos + Vector2(10 + 74 * i, 73)
 		draw_rect(Rect2(at - Vector2(0, 7), Vector2(6, 6)), colors[i])

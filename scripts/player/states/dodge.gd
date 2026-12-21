@@ -1,5 +1,7 @@
 extends State
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Impulsion horizontale, freinage puis récupération. Le regard est conservé.
 var elapsed: float:
 	get:
@@ -32,7 +34,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	_ghost_timer = 0.0
 	_braking = false
 	_perfect = false
-	player.attack_dodged.connect(_on_perfect)
+	Signals.attach(player.attack_dodged, _on_perfect)
 	player.begin_dodge()
 	player.invulnerability.start(tuning.dodge_iframes)
 	player.dodge_origin = player.global_position
@@ -121,4 +123,4 @@ func _track_crossing(player: Player, previous_x: float) -> void:
 		player.crossing_left = 0.25
 		closest = absf(dx)
 	if closest < INF:
-		player.face_crossed_enemy()
+		var _faced := player.face_crossed_enemy()

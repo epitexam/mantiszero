@@ -10,6 +10,8 @@ extends Node2D
 
 signal exit_requested(exit: RoomExit)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var camera_bounds := Rect2(0, 0, 1280, 720)
 @export var camera_profile: CameraProfile
 
@@ -20,7 +22,7 @@ var cell := Vector2i.ZERO
 
 func _ready() -> void:
 	for exit in get_exits():
-		exit.exit_requested.connect(_on_exit_requested)
+		Signals.attach(exit.exit_requested, _on_exit_requested)
 
 
 func get_exits() -> Array[RoomExit]:

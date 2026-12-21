@@ -13,10 +13,11 @@ var states: Dictionary[StringName, State] = {}
 
 func _ready() -> void:
 	for child in get_children():
-		if child is State:
-			states[_key(child.name)] = child
-			child.actor = owner as Node2D
-			child.state_machine = self
+		var state := child as State
+		if state:
+			states[_key(state.name)] = state
+			state.actor = owner as Node2D
+			state.state_machine = self
 	current_state = states.get(_key(initial_state_name))
 	if current_state == null and not states.is_empty():
 		current_state = states.values()[0]

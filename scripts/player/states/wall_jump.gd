@@ -14,7 +14,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	player.wall_lock_timer = player.movement.wall_jump_lock_time
 	player.wall_min_jump_timer = player.movement.wall_min_jump_time
 	player.wall_coyote_timer = 0.0
-	player.input_buffer.consume("jump")
+	var _consumed := player.input_buffer.consume("jump")
 
 
 func allows_dodge_after(step: float) -> bool:

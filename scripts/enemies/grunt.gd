@@ -56,9 +56,9 @@ func _ready() -> void:
 	if is_queued_for_deletion():
 		return
 	hitbox.attacker = self
-	facing.direction_changed.connect(_on_facing_direction_changed)
+	Signals.attach(facing.direction_changed, _on_facing_direction_changed)
 	_on_facing_direction_changed(facing.direction)
-	TimeDirector.changed.connect(_on_time_director_changed)
+	Signals.attach(TimeDirector.changed, _on_time_director_changed)
 	_on_time_director_changed(TimeDirector.bullet_factor < 1.0)
 
 

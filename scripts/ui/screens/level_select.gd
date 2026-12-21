@@ -26,9 +26,9 @@ var _active_card: SectorCard
 func _ready() -> void:
 	screen_id = &"N05"
 	screen_title = "SECTOR SELECT"
-	_header.back_pressed.connect(_on_back)
-	_action_bar.secondary_pressed.connect(_on_main_menu)
-	_action_bar.primary_pressed.connect(_on_deploy)
+	Signals.attach(_header.back_pressed, _on_back)
+	Signals.attach(_action_bar.secondary_pressed, _on_main_menu)
+	Signals.attach(_action_bar.primary_pressed, _on_deploy)
 	_clear_details()
 	_build_list()
 
@@ -58,11 +58,11 @@ func _build_list() -> void:
 		card.index_text = "%02d" % (index + 1)
 		card.title_text = data.display_name
 		card.meta_text = tr("%s // %d ROOMS") % [data.sector_code, data.rooms.size()]
-		card.pressed.connect(_select.bind(level_id, data, card))
+		Signals.attach(card.pressed, _select.bind(level_id, data, card))
 	var rows: Array = []
 	for child in _list.get_children():
 		if child is BaseButton:
-			rows.append(MenuRow.for_button(child))
+			rows.append(MenuRow.for_button(child as BaseButton))
 	rows.append(MenuRow.for_button(_action_bar.secondary_button()))
 	rows.append(MenuRow.for_button(_action_bar.primary_button()))
 	register_rows(rows)

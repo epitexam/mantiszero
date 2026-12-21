@@ -9,6 +9,8 @@ extends VBoxContainer
 signal dirty_changed(dirty: bool)
 signal status_changed(text: String)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const GAMEPLAY_GROUPS := {
 	"MOVEMENT": [&"move_left", &"move_right", &"move_up", &"move_down"],
 	"ACTION": [&"jump", &"attack", &"heavy", &"guard", &"dodge", &"dash"],
@@ -82,7 +84,7 @@ func reset_bindings() -> void:
 func refresh() -> void:
 	for button in _binding_buttons:
 		var action: StringName = button.get_meta(&"action")
-		var slot: int = int(button.get_meta(&"slot"))
+		var slot: int = button.get_meta(&"slot")
 		var events := InputMap.action_get_events(action)
 		button.text = (
 			InputBindingRegistry.event_label(events[slot])
@@ -126,7 +128,7 @@ func _make_binding_button(action: StringName, slot: int) -> Button:
 	button.theme_type_variation = &"MenuButtonSecondary"
 	button.set_meta(&"action", action)
 	button.set_meta(&"slot", slot)
-	button.pressed.connect(_on_binding_pressed.bind(button))
+	Signals.attach(button.pressed, _on_binding_pressed.bind(button))
 	_binding_buttons.append(button)
 	return button
 
@@ -135,7 +137,7 @@ func _on_binding_pressed(button: Button) -> void:
 	_capturing = true
 	_capture_button = button
 	_capture_action = button.get_meta(&"action")
-	_capture_slot = int(button.get_meta(&"slot"))
+	_capture_slot = button.get_meta(&"slot")
 	button.text = "LISTENING…"
 	status_changed.emit(tr("PRESS A KEY OR BUTTON (ESC TO CANCEL)"))
 	set_process_input(true)
@@ -169,7 +171,7 @@ func _apply_capture(event: InputEvent) -> void:
 		UIAudio.play_error_buzz()
 		return
 	var result := InputBindingRegistry.rebind_with_swap(_capture_action, _capture_slot, event)
-	if not bool(result[&"ok"]):
+	if result[&"ok"] != true:
 		var blocked: StringName = result[&"swapped"]
 		_stop_capture(tr("CONFLICT: %s") % InputBindingRegistry.action_label(blocked))
 		UIAudio.play_error_buzz()

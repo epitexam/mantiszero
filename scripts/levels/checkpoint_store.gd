@@ -8,7 +8,8 @@ const MAX_INT := 2147483647
 static func write(path: String, snapshot: Dictionary) -> bool:
 	var data := snapshot.duplicate(true)
 	var cell: Vector2i = data.cell
-	data.erase("cell")
+	if not data.erase("cell"):
+		return false
 	data.room_cell = [cell.x, cell.y]
 	data.version = VERSION
 	var temp := path + ".tmp"
@@ -20,18 +21,23 @@ static func write(path: String, snapshot: Dictionary) -> bool:
 	ok = ok and file.get_error() == OK
 	file.close()
 	if not ok or read(temp).is_empty():
-		DirAccess.remove_absolute(temp)
+		_discard(temp)
 		return false
 	# Ne remplacer la dernière copie saine qu'avec un fichier lisible.
 	if not read(path).is_empty():
 		var backup := path + ".bak"
 		if DirAccess.copy_absolute(path, backup + ".tmp") != OK or DirAccess.rename_absolute(backup + ".tmp", backup) != OK:
-			DirAccess.remove_absolute(temp)
+			_discard(temp)
 			return false
 	if DirAccess.rename_absolute(temp, path) != OK:
-		DirAccess.remove_absolute(temp)
+		_discard(temp)
 		return false
 	return true
+
+
+static func _discard(path: String) -> void:
+	if DirAccess.remove_absolute(path) != OK:
+		push_warning("Fichier temporaire non supprimé %s" % path)
 
 
 static func read(path: String, validate := Callable()) -> Dictionary:
@@ -45,21 +51,24 @@ static func read(path: String, validate := Callable()) -> Dictionary:
 	if not data.get("version") is float or data.version not in [1.0, float(VERSION)]:
 		return {}
 	var level: Variant = data.get("level_id")
-	var cell: Variant = data.get("room_cell")
+	var raw_cell: Variant = data.get("room_cell")
 	if not level is String or not data.get("flags") is Dictionary:
 		return {}
-	if not cell is Array or cell.size() != 2:
+	if not raw_cell is Array:
+		return {}
+	var cell: Array = raw_cell
+	if cell.size() != 2:
 		return {}
 	for coordinate: Variant in cell:
 		if not _integer(coordinate, -2147483648, MAX_INT):
 			return {}
-	var destination := Vector2i(int(cell[0]), int(cell[1]))
+	var destination := Vector2i(_as_int(cell[0]), _as_int(cell[1]))
 	if validate.is_valid() and not validate.call(level, destination):
 		return {}
 	var flags: Dictionary[String, Variant] = {}
 	for key: String in data.flags:
 		var value: Variant = data.flags[key]
-		flags[key] = int(value) if _integer(value, -2147483648, MAX_INT) else value
+		flags[key] = _as_int(value) if _integer(value, -2147483648, MAX_INT) else value
 	var stats: Dictionary[StringName, int] = {}
 	var hp: Variant = data.get("hp", MAX_INT)
 	var elapsed: Variant = data.get("elapsed_ms", 0)
@@ -72,10 +81,20 @@ static func read(path: String, validate := Callable()) -> Dictionary:
 	for key: String in raw_stats:
 		if not _integer(raw_stats[key], 0, MAX_INT):
 			return {}
-		stats[StringName(key)] = int(raw_stats[key])
+		stats[StringName(key)] = _as_int(raw_stats[key])
 	return {"level_id": level, "cell": destination, "flags": flags, "stats": stats,
-			"hp": int(hp), "elapsed_ms": int(elapsed), "side": int(side)}
+			"hp": _as_int(hp), "elapsed_ms": _as_int(elapsed), "side": _as_int(side)}
+
+
+# Les nombres décodés du JSON sont des flottants, les valeurs par défaut
+# sont des entiers. La conversion intervient après vérification du type.
+static func _as_int(value: Variant) -> int:
+	var number: float = value
+	return int(number)
 
 
 static func _integer(value: Variant, low: int, high: int) -> bool:
-	return (value is float or value is int) and value >= low and value <= high and value == floorf(value)
+	if not (value is float or value is int):
+		return false
+	var number: float = value
+	return number >= low and number <= high and number == floorf(number)

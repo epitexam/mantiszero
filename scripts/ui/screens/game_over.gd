@@ -23,8 +23,8 @@ func _ready() -> void:
 	_time.text = GameState.format_run_time()
 	_kills.text = str(GameState.get_stat(&"kills"))
 	_damage.text = str(GameState.get_stat(&"damage_taken"))
-	_retry.pressed.connect(_on_retry)
-	_main_menu.pressed.connect(_on_main_menu)
+	Signals.attach(_retry.pressed, _on_retry)
+	Signals.attach(_main_menu.pressed, _on_main_menu)
 	_unlock_at = Time.get_ticks_msec() + LOCK_MS
 	register_rows([MenuRow.for_button(_retry), MenuRow.for_button(_main_menu)])
 	focus_first.call_deferred()

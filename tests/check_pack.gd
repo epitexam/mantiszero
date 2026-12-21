@@ -8,20 +8,34 @@ func _initialize() -> void:
 func check() -> void:
 	var tools := OS.get_cmdline_user_args().has("tools")
 	var debug := root.get_node("Debug")
-	if debug.is_available() != tools or ResourceLoader.exists(debug.OVERLAY_PATH) != tools:
-		push_error("Profil de debug incohérent")
-		quit(1)
-		return
-	for path in ["res://tests/run_tests.gd", "res://theme/build_theme.gd"]:
+	for path: String in [
+		"res://scenes/ui/debug/debug_overlay.tscn",
+		"res://scripts/ui/debug/frame_history.gd",
+		"res://scripts/ui/debug/performance_history.gd",
+	]:
+		if ResourceLoader.exists(path) != tools:
+			push_error("Profil de debug incohérent pour " + path)
+			quit(1)
+			return
+	for path: String in [
+		"res://tests/run_tests.gd", "res://tests/suites/run_tests.gd", "res://theme/build_theme.gd",
+	]:
 		if ResourceLoader.exists(path):
 			push_error("Ressource de développement embarquée " + path)
 			quit(1)
 			return
-	change_scene_to_file("res://scenes/levels/sandbox.tscn")
+	if change_scene_to_file("res://scenes/levels/sandbox.tscn") != OK:
+		quit(1)
+		return
 	await scene_changed
-	debug.toggle()
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F3
+	key.pressed = true
+	Input.parse_input_event(key)
 	await process_frame
-	if debug.is_open() != tools:
+	await process_frame
+	var overlay := debug.get_node_or_null("DebugOverlay") as Control
+	if (overlay != null and overlay.visible) != tools:
 		push_error("Disponibilité de F3 incorrecte")
 		quit(1)
 		return

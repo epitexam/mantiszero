@@ -3,7 +3,8 @@ extends "res://scripts/player/dodgeable_state.gd"
 
 func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
-	player.flow.start_guard(msg.get("allow_parry", true))
+	var allow_parry: bool = msg.get("allow_parry", true)
+	player.flow.start_guard(allow_parry)
 	player.velocity.x = 0
 
 

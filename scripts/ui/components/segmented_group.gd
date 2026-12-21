@@ -6,6 +6,8 @@ extends HBoxContainer
 
 signal option_selected(index: int)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var options: PackedStringArray = PackedStringArray(
 	["WINDOWED", "BORDERLESS", "FULLSCREEN"])
 @export var selected := 0
@@ -15,8 +17,8 @@ var _buttons: Array[Button] = []
 
 func _ready() -> void:
 	add_theme_constant_override(&"separation", 0)
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_exited, queue_redraw)
 	_rebuild()
 
 
@@ -65,7 +67,7 @@ func _rebuild() -> void:
 		button.text = options[index]
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(0, UiTokens.MIN_TARGET_HEIGHT)
-		button.pressed.connect(select.bind(index))
+		Signals.attach(button.pressed, select.bind(index))
 		add_child(button)
 		_buttons.append(button)
 	_refresh()

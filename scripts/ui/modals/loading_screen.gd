@@ -6,6 +6,8 @@ extends Control
 signal load_completed(scene: PackedScene)
 signal load_failed(message: String)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const SEGMENTS := 10
 
 @onready var _code: Label = %Code
@@ -35,9 +37,12 @@ func start(path: String, title: String, code := "N05 // SECTOR", cached: PackedS
 	_code.text = code
 	visible = true
 	_set_progress(0.0)
+	Signals.attach(get_tree().process_frame, _load_scene.bind(cached), CONNECT_ONE_SHOT)
+
+
+func _load_scene(cached: PackedScene) -> void:
 	# Godot 4.8 peut échouer au premier chargement threadé des scripts de scène.
 	# Laisser afficher la modale avant le chargement sur le thread principal.
-	await get_tree().process_frame
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return

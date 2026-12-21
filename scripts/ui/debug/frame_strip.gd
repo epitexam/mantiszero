@@ -8,8 +8,9 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var age: int = Debug.history.CAPACITY - 1 - floori(event.position.x * Debug.history.CAPACITY / size.x)
+	var click := event as InputEventMouseButton
+	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		var age: int = Debug.history.CAPACITY - 1 - floori(click.position.x * Debug.history.CAPACITY / size.x)
 		if age >= 0 and age < Debug.history.count:
 			Debug.browse(age)
 		accept_event()
@@ -32,9 +33,10 @@ func _draw() -> void:
 			draw_rect(Rect2(x, 9, width, 6), UiTokens.PRIMARY)
 		if frame.cancels:
 			draw_rect(Rect2(x, 21, width, 6), UiTokens.DEBUG_PERCEPTION)
-		if not frame.events.is_empty():
+		var events: PackedStringArray = frame.events
+		if not events.is_empty():
 			var height := 4
-			for event: String in frame.events:
+			for event: String in events:
 				if not event.ends_with("DUPLICATE"):
 					height = 12
 					break

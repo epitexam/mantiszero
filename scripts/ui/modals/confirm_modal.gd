@@ -8,6 +8,8 @@ extends Control
 signal confirmed
 signal cancelled
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @onready var _eyebrow: Label = %Eyebrow
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
@@ -21,9 +23,9 @@ var _previous_focus: Control
 
 func _ready() -> void:
 	visible = false
-	_cancel.pressed.connect(_on_cancel)
-	_confirm.pressed.connect(_on_confirm)
-	_close.pressed.connect(_on_cancel)
+	Signals.attach(_cancel.pressed, _on_cancel)
+	Signals.attach(_confirm.pressed, _on_confirm)
+	Signals.attach(_close.pressed, _on_cancel)
 	_trap_focus()
 
 

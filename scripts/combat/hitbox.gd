@@ -182,7 +182,7 @@ func _draw() -> void:
 func debug_window() -> String:
 	if not _playing:
 		return "-"
-	var groups := PackedStringArray()
+	var groups: Array[String] = []
 	for frame in _active:
 		groups.append("G%d" % frame.hit_group)
 	return "%s F%d  %s" % [_data.display_name, maxi(_last_index, 0),

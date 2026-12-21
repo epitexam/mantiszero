@@ -1,5 +1,7 @@
 extends Node2D
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Les deux traits se rejoignent au centre à la fin de la préparation.
 const DARK := Color("#121115")
 const AMBER := Color("#FFD165")
@@ -11,8 +13,8 @@ var _urgent := false
 
 func _ready() -> void:
 	if Debug.is_available():
-		Debug.overlay_toggled.connect(queue_redraw.unbind(1))
-		Debug.layer_changed.connect(queue_redraw.unbind(2))
+		Signals.attach(Debug.overlay_toggled, queue_redraw.unbind(1))
+		Signals.attach(Debug.layer_changed, queue_redraw.unbind(2))
 
 
 func set_windup(elapsed: float, duration: float, hint_time: float) -> void:

@@ -1,5 +1,7 @@
 extends Node2D
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # WorldManager : orchestre plusieurs niveaux (LevelData) et charge une salle
 # à la fois depuis leur grille Dictionary[Vector2i, String].
 # Le joueur est persistant, les salles jetables, l'état vit dans GameState.
@@ -43,7 +45,8 @@ func _ready() -> void:
 	if _campaign:
 		level_id = request.level_id
 		cell = request.cell
-	await travel_to(level_id, cell, request.get("side", RoomExit.Direction.NONE), request)
+	var side: RoomExit.Direction = request.get("side", RoomExit.Direction.NONE)
+	var _loaded := await travel_to(level_id, cell, side, request)
 
 
 func _catalog_level(level_id: String) -> LevelData:
@@ -89,20 +92,22 @@ func _on_exit_requested(exit: RoomExit) -> void:
 	if exit.finishes_sector and _campaign:
 		EventBus.mission_completed.emit(GameState.run_stats)
 		return
-	if exit.target_level != "":
-		travel_to(exit.target_level, exit.target_cell, _opposite(exit.direction))
-		return
-	var target := current_cell + _offset_for(exit.direction)
-	if current_level and current_level.rooms.has(target):
-		travel_to(GameState.level_id, target, _opposite(exit.direction))
+	var level_id := exit.target_level
+	var target := exit.target_cell
+	if level_id.is_empty():
+		level_id = GameState.level_id
+		target = current_cell + _offset_for(exit.direction)
+		if not current_level or not current_level.rooms.has(target):
+			return
+	var _loaded := await travel_to(level_id, target, _opposite(exit.direction))
 
 
-# Change de niveau et/ou de salle avec fondu. arrival_side = côté d'arrivée
-# dans la salle cible (NONE = point de départ de la salle).
 func can_restore(level_id: String, cell: Vector2i) -> bool:
 	return not _transitioning and catalog != null and catalog.can_restore(level_id, cell)
 
 
+# Gère aussi le retour à l’écran précédent en cas d’échec.
+# Les appelants qui enchaînent une action peuvent vérifier le résultat.
 func travel_to(level_id: String, cell: Vector2i,
 		arrival_side: RoomExit.Direction = RoomExit.Direction.NONE, request: Dictionary = {}) -> bool:
 	if _transitioning:
@@ -161,13 +166,14 @@ func _switch_level(level_id: String, cell: Vector2i, request: Dictionary) -> boo
 	_unload_room()
 	if request.has("flags"):
 		GameState.restore(request)
-		player.health.current = mini(player.health.max_health, request.hp)
+		var hp: int = request.hp
+		player.health.current = mini(player.health.max_health, hp)
 	elif request.get("mode") == &"new":
 		GameState.reset()
 	elif request.get("mode") == &"replay":
 		for key: String in GameState.flags.keys():
 			if key.begins_with(level_id + "/"):
-				GameState.flags.erase(key)
+				var _removed := GameState.flags.erase(key)
 		GameState.reset_attempt()
 	elif level_id != GameState.level_id or request.get("mode") == &"next":
 		GameState.reset_attempt()
@@ -179,7 +185,7 @@ func _switch_level(level_id: String, cell: Vector2i, request: Dictionary) -> boo
 	room.cell = cell
 	room_container.add_child(room)
 	current_room = room
-	room.exit_requested.connect(_on_exit_requested)
+	Signals.attach(room.exit_requested, _on_exit_requested)
 	return true
 
 
@@ -203,7 +209,7 @@ func _cache_put(path: String, scene: PackedScene) -> void:
 	_touch_cache(path)
 	while _cache_order.size() > MAX_CACHED_ROOMS:
 		var evicted: String = _cache_order.pop_front()
-		_room_cache.erase(evicted)
+		var _removed := _room_cache.erase(evicted)
 
 
 func _touch_cache(path: String) -> void:
@@ -232,7 +238,9 @@ func _prefetch_neighbors() -> void:
 
 func _process(_delta: float) -> void:
 	if not _prefetch.is_empty():
-		_scene_for(_prefetch.pop_front())
+		var path: String = _prefetch.pop_front()
+		if not _scene_for(path):
+			push_warning("Préchargement impossible %s" % path)
 	if _prefetch.is_empty():
 		set_process(false)
 
@@ -261,7 +269,7 @@ func _fade(target_alpha: float) -> void:
 	if target_alpha > 0.0:
 		fade_rect.visible = true
 	var tween := create_tween().set_ignore_time_scale(true)
-	tween.tween_property(fade_rect, "modulate:a", target_alpha, fade_duration)
+	var _fade_rect := tween.tween_property(fade_rect, "modulate:a", target_alpha, fade_duration)
 	await tween.finished
 	if not is_inside_tree():
 		return

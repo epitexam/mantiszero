@@ -172,7 +172,7 @@ func _forecast(grunt: GruntScript, path: DodgeProjection, horizon: int, perfect_
 			probe.prepare(segment, pose, previous, last, box.sweep_limit)
 			if box.would_touch_at(probe, path.player.hurtbox, position, travel, origin):
 				contacts.append(Impact.new(tick, segment.hit_group, timer))
-				groups.erase(segment.hit_group)
+				var _removed := groups.erase(segment.hit_group)
 		last = index
 		frame += (1.0 / hz if box.real_time else dt) * 60.0
 		if groups.is_empty():

@@ -27,11 +27,11 @@ func has_save(path := campaign_path) -> bool:
 
 
 func record_stat(key: StringName, amount: int = 1) -> void:
-	run_stats[key] = int(run_stats.get(key, 0)) + amount
+	run_stats[key] = get_stat(key) + amount
 
 
 func get_stat(key: StringName) -> int:
-	return int(run_stats.get(key, 0))
+	return run_stats[key] if run_stats.has(key) else 0
 
 
 func get_run_seconds() -> int:
@@ -49,7 +49,7 @@ func format_run_time() -> String:
 
 func set_flag(key: String, value: Variant = true) -> void:
 	if value == null:
-		flags.erase(key)
+		var _removed := flags.erase(key)
 	else:
 		flags[key] = value
 
@@ -94,8 +94,10 @@ func load_from(path := campaign_path, validate_destination := Callable()) -> boo
 func restore(saved: Dictionary) -> void:
 	level_id = saved.level_id
 	room_cell = saved.cell
-	flags.assign(saved.flags)
-	run_stats.assign(saved.stats)
+	var saved_flags: Dictionary = saved.flags
+	var saved_stats: Dictionary = saved.stats
+	flags.assign(saved_flags)
+	run_stats.assign(saved_stats)
 	active_seconds = saved.elapsed_ms / 1000.0
 
 

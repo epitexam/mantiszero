@@ -34,17 +34,19 @@ Le premier déploiement réussi et chaque entrée dans une nouvelle salle enregi
 
 ## Tests
 
-Suite de tests headless (aucune fenêtre requise) :
+Depuis un clone vierge, importer le projet puis vérifier les types et exécuter la suite principale sans ouvrir de fenêtre.
 
-```
+```sh
+godot --headless --import
+godot --headless --script tests/check_types.gd
 godot --headless --script tests/run_tests.gd
 ```
 
-Elle couvre le gameplay, les services UI (settings, router, pause), le thème
-(variations + contraste WCAG), le panneau de debug, les écrans N00–N11 et leur
-focus initial.
+[Le contrôle de typage](tests/check_types.gd) vérifie que les neuf catégories définies dans `project.godot` restent au niveau erreur. Il compile tous les scripts GDScript du projet, y compris les outils et les tests. L’inférence statique avec `:=` reste autorisée quand le type est déterminé à la compilation.
 
-Pour contrôler une copie sans cache sous Linux, lancer `tests/check_project.sh` depuis un dépôt Git. Le script utilise un profil temporaire, vérifie le démarrage, la reprise de chaque salle dans un nouveau processus, les menus, les commandes, les six cadences de combat et les deux paquets Linux. Il échoue en cas d’erreur moteur, de délai dépassé ou de marqueur de succès manquant. La variable `GODOT` permet de choisir le binaire 4.8.
+La suite principale couvre le gameplay, les paramètres, la navigation, la pause, le contraste WCAG, les panneaux de debug et le focus des écrans N00 à N11. Pour ajouter des cas, modifier les suites dans `tests/suites/`. Les lanceurs dans `tests/` attendent que Godot ait enregistré les autoloads avant de charger ces suites.
+
+Pour contrôler une copie sans cache sous Linux, lancer `tests/check_project.sh` depuis un dépôt Git. Le script utilise un profil temporaire, vérifie le typage, le démarrage, la reprise de chaque salle dans un nouveau processus, les menus, les commandes, les six cadences de combat et les deux paquets Linux. Il échoue en cas d’erreur moteur, de délai dépassé ou de marqueur de succès manquant. La variable `GODOT` permet de choisir le binaire 4.8.
 
 Le profil **Linux** cible la production. Choisir **Linux Debug** et activer l’export avec débogage pour embarquer les panneaux. Les deux profils excluent les tests et les outils d’édition.
 

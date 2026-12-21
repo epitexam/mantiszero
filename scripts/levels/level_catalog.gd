@@ -17,7 +17,7 @@ func get_ordered_ids() -> Array[String]:
 
 
 func get_level(level_id: String) -> LevelData:
-	return levels.get(level_id) as LevelData
+	return levels[level_id] if levels.has(level_id) else null
 
 
 func _compare_order(a: String, b: String) -> bool:
