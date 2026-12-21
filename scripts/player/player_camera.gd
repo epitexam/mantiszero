@@ -27,6 +27,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	if player == null or _cinematic:
 		return
 	var target := player.facing.direction * look_ahead
@@ -116,6 +118,8 @@ func _on_window_size_changed() -> void:
 
 
 func _reapply_zoom_floor() -> void:
+	if not is_inside_tree():
+		return
 	var target := _effective_zoom()
 	if not zoom.is_equal_approx(target):
 		_tween_zoom(target, 0.2)

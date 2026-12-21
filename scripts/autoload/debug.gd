@@ -1,0 +1,376 @@
+extends CanvasLayer
+
+# Autoload "Debug" : panneau N08 (télémétrie, calques de dessin, actions de
+# debug, profils caméra). Isolé de l'UI de jeu et actif uniquement en build de
+# debug : OS.is_debug_build() est faux dans un export release.
+# Ne jamais libérer cet autoload au runtime (doc Godot 4.8 : crash moteur).
+
+signal overlay_toggled(is_visible: bool)
+signal mode_changed(compact: bool)
+signal layer_changed(layer: StringName, enabled: bool)
+
+const OVERLAY_PATH := "res://scenes/ui/debug/debug_overlay.tscn"
+
+enum Mode { FULL, COMPACT }
+
+const QUICK_PATH := "user://debug_quick.json"
+
+signal trace_changed
+
+var performance_history: RefCounted
+var _postmortem := false
+var history: RefCounted
+var recording := false
+var _step_pending := false
+var _stepping := false
+var _owns_pause := false
+var _status: Label
+var _status_timer: Timer
+var _available := false
+var _overlay: Control
+var _mode := Mode.FULL
+var _layers: Dictionary[StringName, bool] = {
+	&"boxes": true,
+	&"labels": true,
+	&"velocities": false,
+	&"ai": true,
+}
+var _hit_count := 0
+var _perfect_dodge_count := 0
+
+
+func _ready() -> void:
+	layer = 100
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_physics_process(false)
+	process_physics_priority = 10000
+	_available = OS.is_debug_build()
+	if not _available:
+		visible = false
+		set_process(false)
+		set_process_unhandled_input(false)
+		return
+	performance_history = load("res://scripts/ui/debug/performance_history.gd").new()
+	history = load("res://scripts/ui/debug/frame_history.gd").new()
+	get_tree().scene_changed.connect(_reset_trace)
+	get_tree().physics_frame.connect(_begin_tick)
+	_status = Label.new()
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status.theme_type_variation = &"MonoTelemetry"
+	_status.add_theme_constant_override("outline_size", 6)
+	_status.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_status.offset_left = 16
+	_status.offset_top = -24
+	_status.z_index = 100
+	add_child(_status)
+	_status_timer = Timer.new()
+	_status_timer.one_shot = true
+	_status_timer.ignore_time_scale = true
+	_status_timer.timeout.connect(_refresh_status)
+	add_child(_status_timer)
+	EventBus.hit_resolved.connect(_on_hit_resolved)
+	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)
+
+
+func is_available() -> bool:
+	return _available
+
+
+func is_open() -> bool:
+	return _overlay != null and is_instance_valid(_overlay) and _overlay.visible
+
+
+func toggle() -> void:
+	if not _available:
+		return
+	var overlay := _ensure_overlay()
+	if overlay == null:
+		return
+	overlay.visible = not overlay.visible
+	recording = overlay.visible and not _postmortem
+	set_physics_process(recording)
+	if not _postmortem:
+		history.clear()
+		performance_history.clear()
+	trace_changed.emit()
+	if not overlay.visible:
+		release_pause()
+		_status.text = ""
+	overlay_toggled.emit(overlay.visible)
+
+
+func set_mode(mode: Mode) -> void:
+	if not _available:
+		return
+	_mode = mode
+	var overlay := _ensure_overlay()
+	if overlay != null and overlay.has_method("set_compact"):
+		overlay.call("set_compact", _mode == Mode.COMPACT)
+	mode_changed.emit(_mode == Mode.COMPACT)
+
+
+func toggle_mode() -> void:
+	set_mode(Mode.FULL if _mode == Mode.COMPACT else Mode.COMPACT)
+
+
+func cycle_section() -> void:
+	if not _available or _overlay == null or not is_instance_valid(_overlay):
+		return
+	if _overlay.has_method("cycle_section"):
+		_overlay.call("cycle_section")
+
+
+func toggle_layer(layer: StringName) -> void:
+	if not _available:
+		return
+	_layers[layer] = not _layers.get(layer, false)
+	layer_changed.emit(layer, _layers[layer])
+	if _overlay != null and is_instance_valid(_overlay) and _overlay.has_method("refresh_layers"):
+		_overlay.call("refresh_layers")
+
+
+func is_layer_enabled(layer: StringName) -> bool:
+	return _available and _layers.get(layer, false)
+
+
+func get_counters() -> Dictionary[StringName, int]:
+	return {&"hits": _hit_count, &"perfect_dodges": _perfect_dodge_count}
+
+
+func _ensure_overlay() -> Control:
+	if _overlay != null and is_instance_valid(_overlay):
+		return _overlay
+	var scene := load(OVERLAY_PATH) as PackedScene
+	if scene == null:
+		return null
+	_overlay = scene.instantiate() as Control
+	add_child(_overlay)
+	_overlay.visible = false
+	return _overlay
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _available or not (event is InputEventKey):
+		return
+	var key := event as InputEventKey
+	if key.pressed and not key.echo and key.ctrl_pressed and key.physical_keycode == KEY_F12:
+		export_report()
+		get_viewport().set_input_as_handled()
+		return
+	if UIRouter.is_blocking():
+		return
+	if not key.pressed or key.echo:
+		return
+	if get_viewport().is_input_handled():
+		return
+	if event.is_action_pressed(&"debug_toggle"):
+		toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if not is_open():
+		return
+	match key.physical_keycode:
+		KEY_F11:
+			toggle_mode()
+		KEY_F10:
+			cycle_section()
+		KEY_F1:
+			toggle_layer(&"boxes")
+		KEY_F2:
+			toggle_layer(&"labels")
+		KEY_F4:
+			toggle_layer(&"velocities")
+		KEY_F12:
+			toggle_layer(&"ai")
+		KEY_F6:
+			toggle_pause()
+		KEY_INSERT:
+			step_once()
+		KEY_PAGEUP:
+			browse(1)
+		KEY_PAGEDOWN:
+			browse(-1)
+		KEY_END:
+			browse(-history.count)
+		KEY_F7:
+			if _overlay != null and _overlay.has_method("focus_filter"):
+				_overlay.call("focus_filter")
+		KEY_F8:
+			if _overlay != null and _overlay.has_method("reopen_all"):
+				_overlay.call("reopen_all")
+		KEY_F5:
+			quick_save()
+		KEY_F9:
+			quick_load()
+		_:
+			var digit := key.physical_keycode - KEY_1
+			if digit >= 0 and digit <= 6 and _overlay != null and _overlay.has_method("apply_camera_profile"):
+				_overlay.call("apply_camera_profile", digit)
+			else:
+				return
+	get_viewport().set_input_as_handled()
+
+
+func _refresh_status(message := "") -> void:
+	_status.text = ("F6 // PAUSED   " if _owns_pause else "") + message
+	if message:
+		_status_timer.start(2.4)
+
+
+func toggle_pause() -> void:
+	if not is_open() or UIRouter.is_blocking():
+		return
+	if _owns_pause:
+		release_pause()
+	elif not get_tree().paused:
+		_owns_pause = true
+		get_tree().paused = true
+		_refresh_status()
+		trace_changed.emit()
+
+
+func _reset_trace() -> void:
+	release_pause()
+	if _postmortem and is_open():
+		toggle()
+	_postmortem = false
+	recording = is_open()
+	set_physics_process(recording)
+	performance_history.clear()
+	history.clear()
+	trace_changed.emit()
+
+
+func browse(amount: int) -> void:
+	if not is_open() or not history.count or _stepping or UIRouter.is_blocking():
+		return
+	if not _owns_pause and not _postmortem:
+		toggle_pause()
+	if _owns_pause or _postmortem:
+		history.offset = clampi(history.offset + amount, 0, history.count - 1)
+		trace_changed.emit()
+
+
+func pressed_during_pause(action: StringName) -> bool:
+	return _stepping and history.newly_held(action)
+
+
+func step_once() -> void:
+	if recording and _owns_pause and not _stepping and not UIRouter.is_blocking():
+		_step_pending = true
+
+
+# physics_frame précède les callbacks physiques et le traitement des timers.
+# On libère un seul tick, même si plusieurs ticks partagent le même rendu.
+func _begin_tick() -> void:
+	if not _owns_pause:
+		return
+	if _stepping:
+		get_tree().paused = true
+		_stepping = false
+		trace_changed.emit()
+	elif _step_pending:
+		_step_pending = false
+		if not UIRouter.is_blocking():
+			_stepping = true
+			get_tree().paused = false
+
+
+func _physics_process(_delta: float) -> void:
+	if recording and not get_tree().paused:
+		history.capture(get_tree().get_first_node_in_group(&"player"))
+
+
+func release_pause() -> void:
+	if _owns_pause:
+		_step_pending = false
+		_stepping = false
+		history.offset = 0
+		_owns_pause = false
+		get_tree().paused = false
+		_refresh_status()
+		trace_changed.emit()
+
+
+func quick_save() -> void:
+	if not _available:
+		return
+	var world := get_tree().current_scene
+	if world == null or not world.has_method("can_restore") or not world.can_restore(GameState.level_id, GameState.room_cell):
+		_refresh_status("F5 // NO ACTIVE ROOM")
+		return
+	_refresh_status("F5 // DEBUG SAVED" if GameState.save_to(QUICK_PATH) else "F5 // SAVE FAILED")
+
+
+func quick_load() -> void:
+	if not _available:
+		return
+	var world := get_tree().current_scene
+	if world == null or not world.has_method("can_restore") or UIRouter.is_blocking() or (get_tree().paused and not _owns_pause):
+		_refresh_status("F9 // NO ACTIVE ROOM")
+		return
+	if not GameState.load_from(QUICK_PATH, world.can_restore):
+		_refresh_status("F9 // MISSING OR INVALID DEBUG SAVE")
+		return
+	_reset_trace()
+	_refresh_status("F9 // DEBUG LOADED")
+	world.travel_to(GameState.level_id, GameState.room_cell)
+
+
+func _on_hit_resolved(_result: HitResult) -> void:
+	_hit_count += 1
+
+
+func _on_perfect_dodge(_result: HitResult) -> void:
+	_perfect_dodge_count += 1
+
+
+func owns_pause() -> bool:
+	return _owns_pause
+
+
+func _process(_delta: float) -> void:
+	if recording:
+		performance_history.sample(Time.get_ticks_usec())
+
+
+func finish_run() -> void:
+	if not _available:
+		return
+	if recording:
+		history.capture(get_tree().get_first_node_in_group(&"player"))
+	_postmortem = true
+	if is_open():
+		toggle()
+
+
+func leave_result() -> void:
+	if _postmortem:
+		_reset_trace()
+
+
+func export_report() -> String:
+	if not _available:
+		return ""
+	var frames: Array = []
+	for age in range(history.count - 1, -1, -1):
+		frames.append(history.at(age))
+	var report := {
+		"version": 1, "utc": Time.get_datetime_string_from_system(true),
+		"godot": Engine.get_version_info().string, "level": GameState.level_id,
+		"room": [GameState.room_cell.x, GameState.room_cell.y],
+		"ui": UIRouter.inspect_ui(), "combat": get_counters(),
+		"performance": performance_history.snapshot(), "physics_frames": frames,
+		"selected_age": history.offset, "postmortem": _postmortem,
+		"fps": Engine.get_frames_per_second(),
+		"physics_ms": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+	}
+	var path := "user://diagnostic_%d_%d.json" % [Time.get_unix_time_from_system(), Time.get_ticks_usec()]
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null or not file.store_string(JSON.stringify(report, "  ")):
+		_refresh_status("EXPORT FAILED")
+		return ""
+	file.close()
+	_refresh_status("SAVED  " + path)
+	return path

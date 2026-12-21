@@ -1,0 +1,231 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/screens/settings_menu.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/images/ui/bg_settings_hd.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_frame.tscn" id="3_frame"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_header.tscn" id="4_header"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/section_header.tscn" id="5_section"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/brutal_meter.tscn" id="6_meter"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/toggle_row.tscn" id="7_toggle"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_button.tscn" id="8_button"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="9_footer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/option_cycler.tscn" id="10_cycler"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_action_bar.tscn" id="11_action_bar"]
+
+[node name="SettingsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Frame" parent="." instance=ExtResource("3_frame")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+backdrop = ExtResource("2_bg")
+panel_min_size = Vector2(688, 650)
+
+[node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+layout_mode = 2
+title = "SETTINGS"
+screen_id = "N03"
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="BodyMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AudioHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
+layout_mode = 2
+title = "AUDIO"
+index = "01"
+
+[node name="AudioRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MasterRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "Master"
+
+[node name="MasterMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/MasterRow" instance=ExtResource("6_meter")]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+
+[node name="MusicRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/MusicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "Music"
+
+[node name="MusicMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/MusicRow" instance=ExtResource("6_meter")]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "SFX"
+
+[node name="SfxMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/SfxRow" instance=ExtResource("6_meter")]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+
+[node name="AudioRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Rule"
+
+[node name="DisplayHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
+layout_mode = 2
+title = "DISPLAY"
+index = "02"
+
+[node name="DisplayRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Fullscreen" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+layout_mode = 2
+label_text = "Fullscreen"
+
+[node name="VSync" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+layout_mode = 2
+label_text = "V-Sync"
+
+[node name="ShowFps" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+layout_mode = 2
+label_text = "Show FPS"
+description = "Minimal counter in the top-right corner."
+
+[node name="DisplayRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Rule"
+
+[node name="GameHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
+layout_mode = 2
+title = "GAME"
+index = "03"
+
+[node name="GameRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CameraRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/CameraRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "Camera impact"
+
+[node name="CameraMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/CameraRow" instance=ExtResource("6_meter")]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 4
+value = 3
+percent_format = false
+focus_mode = 2
+
+[node name="LanguageRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "Language"
+
+[node name="Language" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow" instance=ExtResource("10_cycler")]
+layout_mode = 2
+
+[node name="ShowDamage" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+layout_mode = 2
+label_text = "Damage numbers"
+description = "Show damage dealt above enemies."
+
+[node name="GameRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Rule"
+
+[node name="NavRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="VideoButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
+layout_mode = 2
+index_text = "→"
+label_text = "VIDEO"
+shortcut_text = "[V]"
+
+[node name="ControlsButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
+layout_mode = 2
+index_text = "→"
+label_text = "CONTROLS"
+shortcut_text = "[C]"
+
+[node name="MenuControlsButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
+layout_mode = 2
+index_text = "→"
+label_text = "MENU CONTROLS"
+shortcut_text = "[M]"
+
+[node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("11_action_bar")]
+layout_mode = 2
+
+[node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="Footer" parent="Frame/SafeMargin/Center/Panel/Content/FooterMargin" instance=ExtResource("9_footer")]
+layout_mode = 2
+left_hint = "[↑↓] NAVIGATE · [←→] ADJUST"
+right_hint = "[ENTER] VALIDATE · [ESC] BACK"

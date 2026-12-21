@@ -8,13 +8,20 @@ Hack'n'slash 2D en développement, sous **Godot 4.8** (GDScript), vue de côté.
 
 ## Lancer le jeu
 
-Ouvrir le projet dans Godot 4.8 et lancer la scène principale (`scenes/levels/level.tscn`), ou :
+Ouvrir le projet dans Godot 4.8 et lancer la scène principale (écran titre `N00`), ou :
+
+```
+godot
+```
+
+Pour tester directement le gameplay sans passer par le menu :
 
 ```
 godot res://scenes/levels/level.tscn
 ```
 
 `scenes/levels/sandbox.tscn` est la scène de test (parcours de mouvement, dummy, grunt) : à lancer avec F6.
+`scenes/ui/ui_lab.tscn` prévisualise les composants d'interface.
 
 ## Tests
 
@@ -23,6 +30,10 @@ Suite de tests headless (aucune fenêtre requise) :
 ```
 godot --headless --script tests/run_tests.gd
 ```
+
+Elle couvre le gameplay, les services UI (settings, router, pause), le thème
+(variations + contraste WCAG), le panneau de debug, les écrans N00–N11 et leur
+focus initial.
 
 ## Contrôles
 
@@ -34,20 +45,67 @@ godot --headless --script tests/run_tests.gd
 | Dash / air dash | L ou Shift | RB |
 | Esquive | Ctrl | B / Rond |
 | S'accroupir / ramper | Bas | Stick bas |
-| Plan caméra / debug | F3 + touches 1-7 | - |
+| Pause | Échap | Start |
+| Panneau debug | F3 | - |
+
+### Panneau de debug (N08, build debug uniquement)
+
+| Touche | Effet |
+|---|---|
+| F3 | Afficher / masquer |
+| F11 / F10 | Mode complet / compact · section suivante |
+| F1 / F2 / F4 / F12 | Calques boîtes / étiquettes / vitesses / IA |
+| F5 / F9 | Sauvegarde et chargement de salle dans `user://debug_quick.json` |
+| 1–7 | Profils caméra |
+| F6 / F8 | Gel du jeu / rouvrir et replacer tous les panneaux |
+| Glisser le titre / × | Déplacer un panneau / le fermer |
+| Ctrl + F12 | Exporter un rapport JSON local |
+| Insert | En pause F6, simuler un tick physique puis revenir en pause |
+| Page précédente / suivante | Suspendre puis consulter un tick plus ancien / plus récent |
+| Fin | Revenir au dernier tick sans reprendre le jeu |
+
+**Inspecter un coup.** Ouvrir N08 avant le duel. La section 09 conserve les 120 derniers ticks physiques joués (2 s à 60 Hz). Cliquer sur la frise pour suspendre et lire un instantané. Le haut cyan indique les entrées et consommations, le bas jaune les contacts. Une barre courte indique uniquement des doublons.
+
+- `INPUT +/-` montre les pressions et relâchements, `HELD` les commandes maintenues, `BUFFER` les entrées en attente et `CONSUMED` celles utilisées par les états.
+- `ATTACK` indique la frame de l’attaque et ses groupes actifs. `NEAREST` décrit l’ennemi le plus proche. `CONTACT` identifie les deux combattants, le groupe, les dégâts effectifs ou le motif du rejet (`PERFECT`, `I-FRAMES`, `DUPLICATE`).
+- La consultation ne rembobine pas le monde. Insert repart de l’état réel. Maintenir une commande jusqu’au pas pour la tester. Pendant un arrêt sur impact, plusieurs pas peuvent être nécessaires avant que le personnage bouge.
+- F6 reprend le jeu. F3 ferme le panneau et efface la trace. Les numéros # sont ceux de Godot et peuvent sauter pendant la pause.
+
+**Gel à l’impact.** La section 09 indique `HITSTOP` pendant le gel. Le joueur, les ennemis et leurs attaques restent figés. Les commandes de saut, attaque, dash et esquive restent en mémoire sans perdre de temps de validité. Elles sont disponibles à la reprise selon les règles de l’état courant. Dans le rapport JSON, `hitstop` indique le gel indépendamment de `scale`, qui conserve la vitesse du moteur pendant le ralenti.
+
+**Après la mort ou la victoire**, le HUD et N08 disparaissent. Si N08 enregistrait, F3 permet de relire la trace jusqu’au retour au menu ou au redémarrage, sans reprendre la partie.
+
+**Diagnostiquer l’interface et les performances.** La section 10 indique la scène, la pile des menus, la fenêtre modale, la source de la pause, le focus, le contrôle survolé, le périphérique, la langue et la dernière action. La section 01 affiche les intervalles réels entre images sur dix secondes, leur 95ᵉ percentile et le pic. La ligne de référence correspond à 60 images/s.
+
+**Exporter.** Ouvrir F3 avant de reproduire le problème pour enregistrer les historiques. Ctrl + F12 ou le bouton EXPORT JSON écrit les données disponibles dans `user://diagnostic_*.json`. Dans Godot, ouvrir le dossier des données utilisateur depuis le menu Projet. Le rapport reste local.
 
 ## Structure
 
 ```
+assets/     polices, icônes, fonds d'interface
+audio/      bus audio (Master / Music / SFX / UI)
+data/       Resources (attaques, mouvement, caméra, salles, catalogue de niveaux)
+docs/       plan de jeu et plan UI/debug
 scenes/     scènes Godot (player, enemies, levels, ui)
-scripts/    GDScript (player, combat, enemies, state_machine, components, data...)
-data/       Resources (attaques, mouvement, caméra, salles)
-docs/       plan de jeu (docs/plan.md)
+scripts/    GDScript (player, combat, enemies, state_machine, components, ui, autoload...)
 tests/      tests headless
+theme/      Theme global et générateur
 ```
+
+## Interface
+
+- Menus N00–N11 gérés par l'autoload `UIRouter` (pile de navigation, pause,
+  modales, toasts, écran de chargement).
+- Panneau de debug N08 isolé dans l'autoload `Debug`, inerte hors build de
+  debug (`OS.is_debug_build()`).
+- Chaînes d'interface en anglais, enveloppées de `tr()` : une traduction
+  française pourra être ajoutée via `TranslationServer` sans retoucher les scènes.
+- Style centralisé dans `theme/mantiszero_theme.tres` (néo-brutalisme
+  monochrome, angles droits, filets 1 px, inversion encre/craie au focus).
 
 ## Conventions
 
 - GDScript typé quand c'est raisonnable, tabs, `snake_case` pour les fichiers/fonctions, `PascalCase` pour les `class_name`.
 - Logique découplée de la présentation : les corps physiques ne sont jamais mirrorés, seuls les pivots visuel/hitbox le sont.
-- Le plan détaillé du jeu vit dans [`docs/plan.md`](docs/plan.md).
+- Signal Up, Call Down : les écrans émettent des actions, l'UIRouter décide de la navigation.
+- Le plan détaillé du jeu vit dans [`docs/plan.md`](docs/plan.md), le plan UI/debug dans [`docs/ui_menus_debug_plan.md`](docs/ui_menus_debug_plan.md).

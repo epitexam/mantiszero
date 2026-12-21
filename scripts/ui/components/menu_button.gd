@@ -1,0 +1,81 @@
+class_name MenuRowButton
+extends Button
+
+# Bouton de menu à trois cellules : index, libellé, raccourci.
+# Nommé MenuRowButton car MenuButton est une classe native Godot (bouton popup).
+# La variation de Theme gère les états (normal / hover / focus / pressed /
+# disabled) ; les libellés enfants basculent en variantes inversées quand le
+# fond devient clair, sinon on obtient du blanc sur blanc.
+
+@export var index_text := "01":
+	set(value):
+		index_text = value
+		if is_node_ready():
+			_index.text = value
+
+@export var label_text := "CONTINUE":
+	set(value):
+		label_text = value
+		if is_node_ready():
+			_label.text = value
+
+@export var shortcut_text := "[ENTER]":
+	set(value):
+		shortcut_text = value
+		if is_node_ready():
+			_refresh_tone()
+
+@export var primary := false:
+	set(value):
+		primary = value
+		if is_node_ready():
+			_apply_variation()
+			_refresh_tone()
+
+@onready var _prompts := get_node("/root/InputPromptManager")
+@onready var _index: Label = %Index
+@onready var _label: Label = %Label
+@onready var _shortcut: Label = %Shortcut
+
+var _hovered := false
+
+
+func _ready() -> void:
+	_index.text = index_text
+	_label.text = label_text
+	_prompts.input_device_changed.connect(_refresh_tone.unbind(2))
+	_apply_variation()
+	focus_entered.connect(_refresh_tone)
+	focus_exited.connect(_refresh_tone)
+	mouse_entered.connect(_on_mouse_entered)
+	mouse_exited.connect(_on_mouse_exited)
+	button_down.connect(_refresh_tone)
+	button_up.connect(_refresh_tone)
+	_refresh_tone()
+
+
+func _apply_variation() -> void:
+	theme_type_variation = &"MenuButtonPrimary" if primary else &"MenuButtonSecondary"
+
+
+func _on_mouse_entered() -> void:
+	_hovered = true
+	_refresh_tone()
+
+
+func _on_mouse_exited() -> void:
+	_hovered = false
+	_refresh_tone()
+
+
+func _refresh_tone() -> void:
+	if not is_node_ready():
+		return
+	_shortcut.text = _prompts.menu_hint("[ENTER]") if has_focus() else ""
+	$Row/ShortcutRule.visible = has_focus()
+	$Row/ShortcutMargin.visible = has_focus()
+	_label.modulate.a = 0.62 if disabled else 1.0
+	var active := not disabled and (primary or has_focus() or _hovered or button_pressed)
+	_index.theme_type_variation = &"MonoTelemetryInverted" if active else &"MonoTelemetry"
+	_label.theme_type_variation = &"LabelLGInverted" if active else &"LabelLG"
+	_shortcut.theme_type_variation = &"MonoTelemetryInverted" if active else &"MonoTelemetry"

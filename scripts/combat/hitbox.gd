@@ -78,6 +78,8 @@ func stop() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	if not _playing or _data == null:
 		return
 	_elapsed_frames += (TimeDirector.real_delta(delta) if real_time else delta) * 60.0
@@ -138,11 +140,14 @@ func _try_hit(hurtbox: Hurtbox, frame: HitboxFrame) -> void:
 	var target_id := hurtbox.get_instance_id()
 	var groups: Dictionary = _hits.get(target_id, {})
 	if groups.has(frame.hit_group):
+		if Debug.recording:
+			Debug.history.contact(attacker, defender, frame, "DUPLICATE")
 		return
 	groups[frame.hit_group] = true
 	_hits[target_id] = groups
 
 	var result := HitResult.new(defender)
+	result.attacker = attacker
 	result.hit_frame = frame
 	var dx: float = hurtbox.global_position.x - global_position.x
 	result.direction = int(signf(dx)) if not is_zero_approx(dx) else 1
@@ -154,3 +159,14 @@ func _draw() -> void:
 	for slot in _slots:
 		if slot.frame != null:
 			DebugDraw.rect(self, slot.frame.rect, Color(1, 0.2, 0.2, 0.9))
+
+
+func debug_window() -> String:
+	if not _playing:
+		return "-"
+	var groups := PackedStringArray()
+	for slot in _slots:
+		if slot.frame != null:
+			groups.append("G%d" % slot.frame.hit_group)
+	return "%s F%d  %s" % [_data.display_name, int(_elapsed_frames),
+			" ".join(groups) if not groups.is_empty() else "INACTIVE"]

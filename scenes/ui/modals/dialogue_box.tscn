@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/modals/dialogue_box.gd" id="1_dialogue"]
+
+[node name="DialogueBox" type="Control"]
+layout_mode = 3
+anchor_right = 1.0
+anchor_bottom = 1.0
+visible = false
+process_mode = 3
+script = ExtResource("1_dialogue")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -384.0
+offset_top = -216.0
+offset_right = 384.0
+offset_bottom = -24.0
+grow_vertical = 0
+theme_type_variation = &"MenuPanel"
+
+[node name="Row" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Portrait" type="TextureRect" parent="Panel/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 0)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Margin" type="MarginContainer" parent="Panel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Column" type="VBoxContainer" parent="Panel/Row/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Speaker" type="Label" parent="Panel/Row/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadlineMD"
+autowrap_mode = 3
+
+[node name="Rule" type="Panel" parent="Panel/Row/Margin/Column"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+theme_type_variation = &"Rule"
+
+[node name="Line" type="Label" parent="Panel/Row/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"BodyMD"
+autowrap_mode = 3
+
+[node name="Continue" type="Button" parent="Panel/Row/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(220, 44)
+size_flags_horizontal = 8
+theme_type_variation = &"MenuButtonPrimary"

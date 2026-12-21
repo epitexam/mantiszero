@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/screens/title_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/images/ui/bg_title_hd.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_frame.tscn" id="3_frame"]
+
+[node name="TitleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Frame" parent="." instance=ExtResource("3_frame")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+backdrop = ExtResource("2_bg")
+panel_min_size = Vector2(672, 0)
+
+[node name="TopMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="TopStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TopMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Badge" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TopMargin/TopStrip"]
+layout_mode = 2
+theme_type_variation = &"BadgeNumeric"
+text = "N00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Version" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TopMargin/TopStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MonoTelemetry"
+text = "V0.1.0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="TitleBlock" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="Title" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TitleBlock"]
+layout_mode = 2
+theme_type_variation = &"DisplayXL"
+text = "MANTISZERO"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Start" type="Button" parent="Frame/SafeMargin/Center/Panel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_type_variation = &"MenuButtonPrimary"
+text = "PRESS START  [ENTER]"

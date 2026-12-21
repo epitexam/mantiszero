@@ -36,6 +36,7 @@ func _despawn() -> void:
 
 
 func _on_died() -> void:
+	GameState.record_stat(&"kills")
 	Persistent.set_value(persistence_id, "dead", find_room())
 	_despawn()
 
@@ -50,6 +51,8 @@ func find_room() -> Room:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	apply_gravity(delta)
 	velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 	move_and_slide()
@@ -61,7 +64,9 @@ func apply_gravity(delta: float) -> void:
 
 func take_hit(result: HitResult) -> void:
 	var frame := result.hit_frame
+	var before := health.current
 	health.damage(frame.damage if frame else 1)
+	result.damage_dealt = before - health.current
 	if frame:
 		velocity = Vector2(result.direction * frame.knockback.x, frame.knockback.y)
 	flash()

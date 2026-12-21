@@ -22,12 +22,34 @@ func _run() -> void:
 	await process_frame
 	print("=== TESTS MANTISZERO ===")
 	var sandbox := await _setup_sandbox()
+	await _test_pause_render(sandbox)
+	await _test_hitstop()
 	await _test_facing()
+	var debug := root.get_node("Debug")
+	debug.toggle()
 	await _test_hitbox()
+	await _test_trace(debug)
 	await _test_time_and_perfect_dodge()
+	debug.toggle()
 	sandbox.queue_free()
 	await _wait(2)
 	await _test_level()
+	await _test_ui_services()
+	await _test_debug()
+	await _test_endgame_screens()
+	await _test_menu_screens()
+	await _test_dialogue()
+	await _test_boot_screen_routing()
+	await _test_menu_input()
+	await _test_binding_swap()
+	await _test_localization()
+	await _test_button_states()
+	await _test_scroll_follow()
+	await _test_level_select()
+	await _test_action_bar_norm()
+	await _test_focus_rows()
+	await _test_controller_navigation()
+	await _test_focus_skips_invalid()
 	_print_summary()
 
 
@@ -51,6 +73,24 @@ func _wait(frames: int) -> void:
 		await physics_frame
 
 
+## Attend qu'un prédicat devienne vrai (garde de max_frames). Rend le succès.
+func _wait_until(predicate: Callable, max_frames := 600) -> bool:
+	for i in max_frames:
+		if bool(predicate.call()):
+			return true
+		await physics_frame
+	return false
+
+
+## Téléporte le joueur vers une sortie et attend la fin réelle de la transition
+## (les fondus et le chargement de salle durent un nombre de frames variable).
+func _travel(level: Node, player: Node2D, target: Vector2) -> void:
+	await _wait_until(func() -> bool: return not level._transitioning)
+	player.global_position = target
+	await _wait_until(func() -> bool: return level._transitioning)
+	await _wait_until(func() -> bool: return not level._transitioning)
+
+
 func _tap(action: String, hold := 2, wait := 0) -> void:
 	Input.action_press(action)
 	await _wait(hold)
@@ -65,13 +105,78 @@ func _setup_sandbox() -> Node:
 	_camera = _player.get_node("Camera2D")
 	_combat = root.get_node("Combat")
 	_director = root.get_node("TimeDirector")
+	var settings := root.get_node("SettingsManager")
+	var previous: bool = settings.show_fps
+	var hud := sandbox.get_node("HUD")
+	settings.set_show_fps(false)
+	_check("HUD : compteur inactif", not hud.is_processing())
+	settings.set_show_fps(true)
+	_check("HUD : compteur réactivé", hud.is_processing())
+	settings.set_show_fps(previous)
 	var grunt: Node = sandbox.get_node("Grunt")
+	var display: Node = sandbox.get_node("HUD/CombatDisplay")
+	display._scan()
+	_check("HUD : adversaire unique", display.rival == grunt)
+	var second := load("res://scenes/enemies/grunt.tscn").instantiate() as Node
+	sandbox.add_child(second)
+	display._scan()
+	_check("HUD : panneau masqué en groupe", display.rival == null)
+	second.queue_free()
 	grunt.queue_free()
+	display._scan()
+	_check("HUD : panneau retiré en exploration", display.rival == null)
+	var prompts: Node = root.get_node("InputPromptManager")
+	prompts._set_device(&"gamepad", "Test", &"playstation")
+	_check("HUD : aide manette", "[CROSS]" in display._bindings)
+	prompts._set_device(&"keyboard", "", &"keyboard")
+	_check("HUD : retour clavier", "[CROSS]" not in display._bindings)
 	_dummy = load("res://scenes/enemies/dummy.tscn").instantiate()
 	sandbox.add_child(_dummy)
 	_dummy.global_position = Vector2(360, 656)
 	await _wait(10)
 	return sandbox
+
+
+func _test_pause_render(sandbox: Node) -> void:
+	var router := root.get_node("UIRouter")
+	var hud := sandbox.get_node("HUD") as CanvasLayer
+	current_scene = sandbox
+	router.open_pause()
+	await _wait_until(func() -> bool: return not sandbox.visible, 60)
+	_check("Pause : monde et HUD masqués", not sandbox.visible and not hud.visible)
+	router.push_screen(&"N03")
+	router.pop_screen()
+	_check("Pause : retour des options sans redessiner le monde", not sandbox.visible)
+	router.close_pause()
+	_check("Pause : monde et HUD restaurés", sandbox.visible and hud.visible and not paused)
+	hud.hide()
+	router.open_pause()
+	router.close_pause()
+	await _wait(15)
+	_check("Pause : fermeture rapide et HUD déjà caché", sandbox.visible and not hud.visible)
+	hud.show()
+	current_scene = null
+
+
+func _test_hitstop() -> void:
+	await _wait_until(func() -> bool: return _player.state_machine.current_state.name == &"Idle")
+	var start: Vector2 = _player.global_position
+	_director.bullet_time(0.5, 0.25)
+	_director.freeze(0.1)
+	Input.action_press("attack")
+	await _wait(3)
+	Input.action_release("attack")
+	_check("Hitstop : mouvement et état figés", _director.hitstop_active and Engine.time_scale == 0.25
+		and _player.global_position == start and _player.state_machine.current_state.name == &"Idle")
+	_check("Hitstop : attaque conservée", _player.input_buffer.is_buffered("attack")
+		and not _player.input_buffer.consume("attack"))
+	await _wait_until(func() -> bool: return not _director.hitstop_active, 12)
+	await _wait(2)
+	_check("Hitstop : attaque consommée à la reprise", _player.state_machine.current_state.name == &"Attack"
+		and not _player.input_buffer.is_buffered("attack") and Engine.time_scale == 0.25)
+	_director.reset_effects()
+	await _wait(60)
+	_check("Hitstop : aucun second déclenchement", _player.state_machine.current_state.name == &"Idle")
 
 
 func _attack_damage(dummy: Node) -> int:
@@ -148,7 +253,72 @@ func _test_hitbox() -> void:
 	f2.hit_group = 0
 	data.hitbox_frames = [f1, f2]
 	_player.first_attack = data
+	var display: Node = _player.get_node("../HUD/CombatDisplay")
+	var before: int = display._hits
 	_check("même groupe = un seul hit (5)", await _attack_damage(_dummy) == 5)
+	_check("HUD : groupe compté une seule fois", display._hits == before + 1 and before > 0)
+	display._tick_feedback(2.0)
+	_check("HUD : expiration du combo", display._hits == 0 and display._numbers.is_empty())
+	var settings := root.get_node("SettingsManager")
+	var previous: bool = settings.show_damage
+	settings.set_show_damage(true)
+	var hit := HitResult.new(_dummy)
+	hit.attacker = _player
+	hit.hit_frame = f1
+	_combat.resolve(hit)
+	_check("HUD : dégâts réels", not display._numbers.is_empty() and display._numbers.back().amount == 5)
+	settings.set_show_damage(false)
+	_combat.resolve(hit)
+	_check("HUD : chiffres désactivés, combo actif", display._numbers.is_empty() and display._hits == 2)
+	settings.set_show_damage(previous)
+	var counter := HitResult.new(_player)
+	counter.damage_dealt = 1
+	display._on_hit(counter)
+	_check("HUD : impact reçu interrompt le combo", display._hits == 0 and display._impact_left > 0)
+	await _wait_until(func() -> bool: return not _director.hitstop_active and is_equal_approx(Engine.time_scale, 1.0), 30)
+
+
+func _test_trace(debug: Node) -> void:
+	var trace: RefCounted = debug.history
+	var events := ""
+	var edges := ""
+	var consumed := ""
+	for age in trace.count:
+		var frame: Dictionary = trace.at(age)
+		events += " ".join(frame.events)
+		edges += frame.edges
+		consumed += frame.used
+	_check("Trace : pression et relâchement", "+attack" in edges and "-attack" in edges)
+	_check("Trace : une transition par appui", edges.count("+attack") == 2 and edges.count("-attack") == 2)
+	_check("Trace : consommation du buffer", "attack" in consumed)
+	_check("Trace : impact et doublon distingués", "HIT 5" in events and "DUPLICATE" in events)
+	await _wait(125)
+	_check("Trace : 120 ticks conservés", trace.count == 120 and trace.at(120).is_empty())
+	var last: int = trace.at(0).tick
+	debug.browse(1)
+	await _wait(3)
+	_check("Trace : consultation figée", paused and trace.offset == 1 and trace.at(0).tick == last)
+	debug.browse(500)
+	_check("Trace : borne du curseur", trace.offset == 119)
+	Input.action_press("jump")
+	await _wait(3)
+	_director.bullet_time(0.1, 0.25)
+	_director.freeze(0.035)
+	await _wait(10)
+	_check("Trace : arrêt sur impact suspendu", _director.hitstop_active and Engine.time_scale == 0.25)
+	debug.step_once()
+	await _wait(4)
+	_check("Trace : un seul tick depuis le présent", paused and trace.offset == 0 and trace.at(1).tick == last)
+	_check("Trace : saut maintenu en pause", "+jump" in trace.at(0).edges
+			and ("jump" in trace.at(0).buffer or "jump" in trace.at(0).used))
+	Input.action_release("jump")
+	for i in 3:
+		debug.step_once()
+		await _wait(3)
+	_check("Trace : reprise au ralenti après impact", paused and not _director.hitstop_active and Engine.time_scale == 0.25)
+	debug.toggle_pause()
+	await _wait(12)
+	_check("Trace : reprise normale", not paused and Engine.time_scale == 1.0)
 
 
 func _test_time_and_perfect_dodge() -> void:
@@ -170,6 +340,12 @@ func _test_time_and_perfect_dodge() -> void:
 	var before: int = dodged[0]
 	_combat.resolve(HitResult.new(_player))
 	_check("i-frames seules : pas de perfect", dodged[0] == before)
+	await _wait(2)
+	var trace: RefCounted = root.get_node("Debug").history
+	var contacts := ""
+	for age in 44:
+		contacts += " ".join(trace.at(age).events)
+	_check("Inspecteur : perfect et invulnérabilité", "PERFECT" in contacts and "I-FRAMES" in contacts)
 
 	# Near-miss : fenêtre perfect encore active après la fin des i-frames
 	await _wait(70)
@@ -187,20 +363,18 @@ func _test_time_and_perfect_dodge() -> void:
 func _test_level() -> void:
 	var level: Node = load("res://scenes/levels/level.tscn").instantiate()
 	root.add_child(level)
-	await _wait(60)
+	await _wait_until(func() -> bool:
+		return not level._transitioning and is_instance_valid(level.current_room))
 	var level_player: Node = level.get_node("Player")
 	_check("Level démarre en (0,0)", level.current_cell == Vector2i(0, 0))
 
-	level_player.global_position = Vector2(640, 730)
-	await _wait(60)
+	await _travel(level, level_player, Vector2(640, 730))
 	_check("Descente verticale -> (0,1)", level.current_cell == Vector2i(0, 1))
 
-	level_player.global_position = Vector2(640, 40)
-	await _wait(60)
+	await _travel(level, level_player, Vector2(640, 40))
 	_check("Remontée verticale -> (0,0)", level.current_cell == Vector2i(0, 0))
 
-	level_player.global_position = Vector2(2548, 656)
-	await _wait(60)
+	await _travel(level, level_player, Vector2(2548, 656))
 	_check("Transition horizontale -> (1,0)", level.current_cell == Vector2i(1, 0))
 
 	# Persistance des ennemis
@@ -208,32 +382,635 @@ func _test_level() -> void:
 	game_state.reset()
 	var room_grunt: Node = level.current_room.get_node_or_null("Grunt")
 	_check("grunt présent dans (1,0)", room_grunt != null)
+	var saved_key := "level_01/(1,0)/grunt_1/dead"
 	if room_grunt:
 		room_grunt.get_node("Health").damage(999)
-	await _wait(5)
+	await _wait_until(func() -> bool: return game_state.has_flag(saved_key))
 	level.travel_to("level_01", Vector2i(0, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	level.travel_to("level_01", Vector2i(1, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	_check("grunt tué ne réapparaît pas", level.current_room.get_node_or_null("Grunt") == null)
 
 	# Sauvegarde / chargement
-	var saved_key := "level_01/(1,0)/grunt_1/dead"
 	game_state.save_to("user://test_save.json")
 	var had_flag: bool = game_state.has_flag(saved_key)
 	game_state.flags.clear()
 	var loaded: bool = game_state.load_from("user://test_save.json")
 	_check("save/load conserve les flags", loaded and had_flag and game_state.has_flag(saved_key))
+	var debug_node := root.get_node("Debug")
+	_check("F5 : fichier distinct", debug_node.QUICK_PATH != game_state.SAVE_PATH)
+	var bad_save := FileAccess.open("user://test_save.json", FileAccess.WRITE)
+	bad_save.store_string(JSON.stringify({"version": game_state.SAVE_VERSION,
+		"level_id": "level_01", "room_cell": [999, 999], "flags": {}}))
+	bad_save.close()
+	_check("F9 : salle invalide sans mutation",
+		not game_state.load_from("user://test_save.json", level.can_restore) and game_state.has_flag(saved_key))
 	DirAccess.remove_absolute("user://test_save.json")
 
 	# Changement de niveau
 	level.travel_to("level_02", Vector2i(0, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	_check("Changement de niveau -> level_02", game_state.level_id == "level_02")
 	level.travel_to("level_01", Vector2i(0, 0))
-	await _wait(60)
+	await _wait_until(func() -> bool: return not level._transitioning)
 	_check("Retour -> level_01", game_state.level_id == "level_01")
 
 	# Cache de salles borné
 	_check("salles mises en cache", not level._room_cache.is_empty())
 	_check("cache de salles borné", level._room_cache.size() <= 5)
+
+
+func _test_ui_services() -> void:
+	# SettingsManager : aller-retour sur un fichier temporaire.
+	var settings: Node = root.get_node("SettingsManager")
+	var previous_master: float = settings.master_volume
+	settings.master_volume = 0.5
+	var save_error: Error = settings.save_settings("user://test_settings.cfg")
+	settings.master_volume = 1.0
+	settings.load_settings("user://test_settings.cfg")
+	_check("SettingsManager round-trip",
+		save_error == OK and is_equal_approx(settings.master_volume, 0.5))
+	DirAccess.remove_absolute("user://test_settings.cfg")
+	settings.master_volume = previous_master
+	settings.load_settings()
+
+	# Migration de l'ancien schéma [display].
+	var legacy := ConfigFile.new()
+	legacy.set_value("display", "fullscreen", true)
+	legacy.set_value("display", "vsync", false)
+	legacy.save("user://test_legacy.cfg")
+	settings.load_settings("user://test_legacy.cfg")
+	_check("migration [display] fullscreen -> window_mode",
+		settings.window_mode == settings.WINDOW_MODE_FULLSCREEN)
+	_check("migration [display] vsync", settings.vsync == false)
+	DirAccess.remove_absolute("user://test_legacy.cfg")
+	settings.load_settings()
+
+	# UIRouter : ouverture / fermeture de la pause.
+	var router: Node = root.get_node("UIRouter")
+	router.open_pause()
+	await _wait(2)
+	_check("UIRouter ouvre N02 et met le jeu en pause",
+		paused and router._stack.size() == 1)
+	router.close_pause()
+	await _wait(2)
+	_check("UIRouter reprend le jeu", not paused and router._stack.is_empty())
+
+	# Modale : bloque la couche menu tant qu'elle est ouverte.
+	router.confirm("TEST", "TEST", Callable())
+	await _wait(2)
+	_check("modale bloque la couche menu",
+		router.is_blocking()
+		and router._menu_layer.process_mode == Node.PROCESS_MODE_DISABLED)
+	router._confirm.cancel_button().pressed.emit()
+	await _wait(2)
+	_check("fermeture modale débloque la couche menu",
+		not router.is_blocking()
+		and router._menu_layer.process_mode == Node.PROCESS_MODE_ALWAYS)
+
+	# N05 : DEPLOY demande confirmation avant de lancer le niveau.
+	router._on_screen_action(MenuActions.GAME_DEPLOY,
+		{"level_id": "level_01", "cell": Vector2i.ZERO})
+	await _wait(2)
+	_check("déploiement : confirmation demandée", router._confirm.visible)
+	router._confirm.cancel_button().pressed.emit()
+	await _wait(2)
+	_check("déploiement annulé : aucun chargement", not router.is_blocking())
+
+	# Theme : variations canoniques présentes.
+	var theme := load("res://theme/mantiszero_theme.tres") as Theme
+	_check("Theme chargé", theme != null)
+	if theme != null:
+		var types := theme.get_type_list()
+		_check("variation MenuButtonPrimary", &"MenuButtonPrimary" in types)
+		_check("variation BadgeNumeric", &"BadgeNumeric" in types)
+		_check("variation DebugPanel", &"DebugPanel" in types)
+		_check("variation DebugValueWarn", &"DebugValueWarn" in types)
+
+	# Contraste WCAG 2.2 AA des paires principales.
+	_check("contraste on-surface/surface >= 4.5",
+		_contrast(UiTokens.ON_SURFACE, UiTokens.SURFACE) >= 4.5)
+	_check("contraste on-primary/primary >= 4.5",
+		_contrast(UiTokens.ON_PRIMARY, UiTokens.PRIMARY) >= 4.5)
+	_check("contraste outline/surface >= 3.0",
+		_contrast(UiTokens.OUTLINE, UiTokens.SURFACE) >= 3.0)
+
+
+func _test_debug() -> void:
+	var debug_node: Node = root.get_node("Debug")
+	_check("Debug disponible en build debug", debug_node.is_available() == OS.is_debug_build())
+	debug_node.toggle()
+	await _wait(2)
+	_check("Debug ouvre le panneau N08", debug_node.is_open())
+	debug_node.toggle_pause()
+	_check("F6 suspend la simulation", paused)
+	debug_node.toggle()
+	_check("F3 libère la pause debug", not paused)
+	debug_node.toggle()
+	debug_node.toggle_pause()
+	var router := root.get_node("UIRouter")
+	router.open_pause()
+	debug_node.toggle()
+	_check("La pause du menu survit à F3", paused)
+	router.close_pause()
+	debug_node.toggle()
+	debug_node.toggle()
+	await _wait(2)
+	_check("Debug ferme le panneau N08", not debug_node.is_open())
+	var boxes_before: bool = debug_node.is_layer_enabled(&"boxes")
+	debug_node.toggle_layer(&"boxes")
+	_check("Debug bascule un calque", debug_node.is_layer_enabled(&"boxes") != boxes_before)
+	debug_node.toggle_layer(&"boxes")
+	_check("N08 : navigation en rangées",
+		debug_node._overlay._focus_controller != null
+		and debug_node._overlay._focus_controller.row_count() > 0)
+	var overlay: Control = debug_node._overlay
+	overlay.set_compact(true)
+	var title: String = overlay._compact_title.text
+	overlay.cycle_section()
+	_check("N08 : changement de section compacte", overlay._compact_title.text != title)
+	debug_node.performance_history.clear()
+	debug_node.performance_history.sample(1)
+	debug_node.performance_history.sample(10001)
+	overlay._graph.samples = PackedFloat32Array()
+	overlay._refresh()
+	_check("N08 : graphique ignoré en compact", overlay._graph.samples.is_empty())
+	overlay.set_compact(false)
+	_check("N08 : graphique restauré", overlay._graph.samples == PackedFloat32Array([10.0]))
+	debug_node.performance_history.clear()
+	_check("N08 : une zone de scroll par colonne",
+		overlay.get_node_or_null("FullView/Columns/LeftScroll") is ScrollContainer
+		and overlay.get_node_or_null("FullView/Columns/CenterScroll") is ScrollContainer
+		and overlay.get_node_or_null("FullView/Columns/RightScroll") is ScrollContainer)
+	_check("N08 : barre de filtre présente",
+		overlay.get_node_or_null("TopBar/TopMargin/TopRow/Filter") is LineEdit)
+	var section: DebugSection = overlay._sections[0]
+	_check("N08 : en-tête fin", section.get_node("VBox/Header").get_combined_minimum_size().y <= 24)
+	section.set_collapsed(true)
+	_check("N08 : section pliable",
+		section.is_collapsed() and not section.get_node("%Body").visible)
+	section.set_collapsed(false)
+	_check("N08 : section dépliable",
+		not section.is_collapsed() and section.get_node("%Body").visible)
+	var section_scene := load("res://scenes/ui/debug/debug_section.tscn") as PackedScene
+	var probe := section_scene.instantiate() as DebugSection
+	root.add_child(probe)
+	await _wait(1)
+	probe.setup("PROBE", "99")
+	probe.update_rows([DebugRow.make("T", "V", DebugRow.Tone.WARN)])
+	_check("N08 : ton WARN appliqué",
+		(probe.get_node("%Rows").get_child(0).get_child(1) as Label).theme_type_variation
+		== &"DebugValueWarn")
+	probe.update_rows([
+		DebugRow.make("ALPHA", "1"),
+		DebugRow.make("BETA", "2"),
+	])
+	_check("N08 : filtre garde la correspondance", probe.apply_filter("alp") == 1)
+	_check("N08 : filtre masque les autres rangées",
+		(probe.get_node("%Rows").get_child(0) as Control).visible
+		and not (probe.get_node("%Rows").get_child(1) as Control).visible)
+	probe.apply_filter("zzz")
+	_check("N08 : filtre sans résultat replie la section", probe.is_collapsed())
+	probe.apply_filter("")
+	_check("N08 : filtre vidé restaure",
+		not probe.is_collapsed()
+		and (probe.get_node("%Rows").get_child(1) as Control).visible)
+	probe.queue_free()
+	await _wait(1)
+	var inspector: DebugSection = overlay._provider_sections[&"ui"]
+	var column := inspector.get_parent()
+	overlay._float_section(inspector, Vector2(30, 40))
+	overlay._close_section(inspector)
+	_check("N08 : fermeture inspecteur flottant", not inspector.get_parent().visible and inspector.get_parent() != column)
+	overlay.reopen_all()
+	_check("N08 : restauration inspecteur", inspector.visible and inspector.get_parent() == column)
+	var perf: RefCounted = load("res://scripts/ui/debug/performance_history.gd").new()
+	perf.sample(1)
+	for i in range(1, 21):
+		perf.sample(i * 10000 + 1)
+	perf.sample(250001)
+	_check("N08 : P95 et pic", perf.snapshot().p95_ms == 10 and perf.snapshot().peak_ms == 50)
+	perf.sample(10250001)
+	_check("N08 : fenêtre de dix secondes", perf.count == 1)
+	var was_available: bool = debug_node._available
+	debug_node._available = false
+	_check("Debug inerte quand indisponible", not debug_node.is_layer_enabled(&"boxes"))
+	_check("Export désactivé hors debug", debug_node.export_report() == "")
+	debug_node._available = was_available
+
+
+func _test_endgame_screens() -> void:
+	var router: Node = root.get_node("UIRouter")
+	var event_bus: Node = root.get_node("EventBus")
+	var game_state: Node = root.get_node("GameState")
+	var sandbox: Node = load("res://scenes/levels/sandbox.tscn").instantiate()
+	root.add_child(sandbox)
+	var debug_node := root.get_node("Debug")
+	debug_node.toggle()
+	await _wait(4)
+	var damage: int = game_state.get_stat(&"damage_taken")
+	var hit := HitResult.new(sandbox.get_node("Player"))
+	hit.hit_frame = HitboxFrame.new()
+	hit.hit_frame.damage = 100
+	hit.hit_frame.hitstop = 0.07
+	root.get_node("Combat").resolve(hit)
+	event_bus.player_died.emit()
+	await _wait(2)
+	_check("mort -> N09 unique", paused and router._has_screen(&"N09") and router._stack.size() == 1)
+	_check("mort : HUD et debug masqués", not sandbox.get_node("HUD").visible and not debug_node.is_open())
+	_check("mort : hitstop terminé et dégâts inclus", not _director.hitstop_active and Engine.time_scale == 1.0 and router._stack.back()._damage.text == str(damage + 100))
+	debug_node.toggle()
+	var path: String = debug_node.export_report()
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check("rapport : pause et coup fatal", paused and report.ui.pause == "N09" and report.postmortem
+		and not report.physics_frames.is_empty() and "HIT 100" in str(report.physics_frames[-1].events))
+	DirAccess.remove_absolute(path)
+	sandbox.queue_free()
+	router.clear_stack()
+	await _wait(2)
+	_check("fin de partie nettoyée", not paused)
+	event_bus.mission_completed.emit(game_state.run_stats)
+	await _wait(2)
+	_check("mission -> N10 affiché", paused and router._has_screen(&"N10"))
+	router.clear_stack()
+	await _wait(2)
+
+
+func _test_menu_screens() -> void:
+	var paths := [
+		"res://scenes/ui/screens/title_screen.tscn",
+		"res://scenes/ui/screens/main_menu.tscn",
+		"res://scenes/ui/screens/pause_menu.tscn",
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/level_select.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+		"res://scenes/ui/screens/menu_controls.tscn",
+		"res://scenes/ui/screens/game_over.tscn",
+		"res://scenes/ui/screens/mission_clear.tscn",
+		"res://scenes/ui/screens/credits.tscn",
+	]
+	for path in paths:
+		var scene := load(path) as PackedScene
+		var screen := scene.instantiate() as MenuScreen
+		root.add_child(screen)
+		await _wait(2)
+		var backdrop := screen.get_node("Frame/Backdrop") as TextureRect
+		_check("Fond illustré %s" % path.get_file(), backdrop.texture != null
+			and backdrop.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+		screen.focus_first()
+		await _wait(1)
+		var focused := screen.get_viewport().gui_get_focus_owner()
+		_check("focus initial %s" % path.get_file(),
+			focused != null and screen.is_ancestor_of(focused))
+		screen.queue_free()
+		await _wait(2)
+
+
+func _test_boot_screen_routing() -> void:
+	var router: Node = root.get_node("UIRouter")
+	var scene := load("res://scenes/ui/screens/title_screen.tscn") as PackedScene
+	var title := scene.instantiate() as MenuScreen
+	root.add_child(title)
+	current_scene = title
+	router._sync_boot_screen()
+	await _wait(2)
+	var frame := title.get_node("Frame") as MenuFrame
+	var start := frame.content().get_node("Start") as Button
+	start.pressed.emit()
+	await _wait(2)
+	_check("PRESS START route vers N01", router._has_screen(&"N01"))
+	await _wait_until(func() -> bool: return not title.visible, 60)
+	_check("N01 : titre masqué après le fondu", not title.visible)
+	var n01 := router._stack.back() as MenuScreen
+	var n01_frame := n01.get_node("Frame") as MenuFrame
+	var new_game := n01_frame.content().get_node("Items/NewGame") as Control
+	new_game.grab_focus()
+	await _wait(1)
+	router.push_screen(&"N03")
+	await _wait(2)
+	_check("écran précédent masqué et inactif",
+		not n01.visible and n01.process_mode == Node.PROCESS_MODE_DISABLED)
+	router.pop_screen()
+	await _wait(2)
+	_check("focus restauré au retour", root.gui_get_focus_owner() == new_game)
+	_check("écran précédent réactivé",
+		n01.visible and n01.process_mode == Node.PROCESS_MODE_INHERIT)
+	router.pop_screen()
+	await _wait(2)
+	_check("N00 : titre et focus restaurés", title.visible and root.gui_get_focus_owner() == start)
+	title.queue_free()
+	current_scene = null
+	await _wait(2)
+
+
+func _test_menu_input() -> void:
+	MenuInput.ensure_defaults()
+	var accept_has_joy := false
+	for event in InputMap.action_get_events(&"ui_accept"):
+		if event is InputEventJoypadButton:
+			accept_has_joy = true
+	_check("ui_accept a un binding manette", accept_has_joy)
+	var cancel_has_joy := false
+	for event in InputMap.action_get_events(&"ui_cancel"):
+		if event is InputEventJoypadButton:
+			cancel_has_joy = true
+	_check("ui_cancel a un binding manette", cancel_has_joy)
+	var joy_a := InputEventJoypadButton.new()
+	joy_a.button_index = JOY_BUTTON_A
+	_check("conflit gameplay/UI ignoré",
+		InputBindingRegistry.find_conflict(joy_a, &"jump") == &"")
+
+
+func _test_button_states() -> void:
+	var scene := load("res://scenes/ui/components/menu_button.tscn") as PackedScene
+	var button := scene.instantiate() as MenuRowButton
+	root.add_child(button)
+	await _wait(1)
+	var label := button.get_node("%Label") as Label
+	button.primary = true
+	_check("bouton primaire -> libellé inversé",
+		label.theme_type_variation == &"LabelLGInverted")
+	button.primary = false
+	_check("bouton secondaire -> libellé clair",
+		label.theme_type_variation == &"LabelLG")
+	button.queue_free()
+	await _wait(2)
+
+
+func _content(screen: MenuScreen) -> Node:
+	return (screen.get_node("Frame") as MenuFrame).content()
+
+
+func _test_scroll_follow() -> void:
+	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	var scroll := _content(screen).get_node("Scroll") as ScrollContainer
+	_check("ScrollContainer suit le focus", scroll.follow_focus)
+	var target := _content(screen).get_node("Scroll/BodyMargin/Body/NavRows/MenuControlsButton") as Button
+	target.grab_focus()
+	await _wait(2)
+	_check("le panneau défile vers le bas", scroll.scroll_vertical > 0)
+	screen.queue_free()
+	await _wait(2)
+
+
+func _test_level_select() -> void:
+	var scene := load("res://scenes/ui/screens/level_select.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	var content := _content(screen)
+	var list := content.get_node("BodyScroll/BodyMargin/BodyGrid/ListScroll/SectorList") as VBoxContainer
+	_check("N05 : deux secteurs réels", list.get_child_count() == 2)
+	if list.get_child_count() < 2:
+		screen.queue_free()
+		await _wait(2)
+		return
+	var first := list.get_child(0) as SectorCard
+	var second := list.get_child(1) as SectorCard
+	var action_bar := content.get_node("ActionBar") as MenuActionBar
+	var deploy := action_bar.primary_button()
+	var name_label := content.get_node("BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/DossierName") as Label
+	_check("N05 : aucune carte active au départ",
+		not first.is_active() and not second.is_active())
+	_check("N05 : DEPLOY désactivé sans sélection", deploy.disabled)
+	second.grab_focus()
+	await _wait(2)
+	_check("N05 : le focus ne sélectionne pas",
+		not second.is_active() and name_label.text == "SELECT A SECTOR")
+	second.pressed.emit()
+	await _wait(2)
+	_check("N05 : ENTER sélectionne le secteur",
+		second.is_active() and not first.is_active())
+	_check("N05 : détail synchronisé sur la sélection",
+		name_label.text == "LOWER TURBINE")
+	_check("N05 : DEPLOY activé après sélection", not deploy.disabled)
+	_check("N05 : DEPLOY intégré au parcours manette",
+		action_bar.secondary_button().focus_neighbor_bottom
+		== action_bar.secondary_button().get_path_to(deploy))
+	_check("N05 : flèche visible seulement sur l'active",
+		not (first.get_node("%Arrow") as TextureRect).visible
+		and (second.get_node("%Arrow") as TextureRect).visible)
+	_check("N05 : ligne START supprimée",
+		content.get_node_or_null(
+			"BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/StartRow") == null)
+	screen.queue_free()
+	await _wait(2)
+
+
+func _test_action_bar_norm() -> void:
+	var paths := [
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/level_select.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+		"res://scenes/ui/screens/menu_controls.tscn",
+		"res://scenes/ui/screens/credits.tscn",
+	]
+	for path in paths:
+		var scene := load(path) as PackedScene
+		var screen := scene.instantiate() as MenuScreen
+		root.add_child(screen)
+		await _wait(1)
+		var file: String = (path as String).get_file()
+		var bar := _content(screen).get_node_or_null("ActionBar") as MenuActionBar
+		_check("%s : barre d'actions normalisée" % file, bar != null)
+		if bar != null:
+			var row := bar.get_node("Row") as HBoxContainer
+			_check("%s : marges 16/8" % file,
+				bar.get_theme_constant(&"margin_left") == 16
+				and bar.get_theme_constant(&"margin_bottom") == 8)
+			_check("%s : séparation 16" % file,
+				row.get_theme_constant(&"separation") == 16)
+			_check("%s : cibles >= 44 px" % file,
+				bar.secondary_button().custom_minimum_size.y >= 44
+				and bar.primary_button().custom_minimum_size.y >= 44)
+		screen.queue_free()
+		await _wait(1)
+
+	# Modale de confirmation : même norme que les écrans.
+	var modal_scene := load("res://scenes/ui/modals/confirm_modal.tscn") as PackedScene
+	var modal := modal_scene.instantiate() as ConfirmModal
+	root.add_child(modal)
+	await _wait(1)
+	var modal_bar := modal.get_node("Center/Panel/VBox/ActionBar") as MenuActionBar
+	_check("confirm_modal.tscn : barre d'actions normalisée", modal_bar != null)
+	if modal_bar != null:
+		var modal_row := modal_bar.get_node("Row") as HBoxContainer
+		_check("confirm_modal.tscn : marges 16/8",
+			modal_bar.get_theme_constant(&"margin_left") == 16
+			and modal_bar.get_theme_constant(&"margin_bottom") == 8)
+		_check("confirm_modal.tscn : séparation 16",
+			modal_row.get_theme_constant(&"separation") == 16)
+		_check("confirm_modal.tscn : cibles >= 44 px",
+			modal_bar.secondary_button().custom_minimum_size.y >= 44
+			and modal_bar.primary_button().custom_minimum_size.y >= 44)
+	modal.queue_free()
+	await _wait(1)
+
+
+func _test_focus_rows() -> void:
+	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	var controller: MenuFocusController = screen._focus_controller
+	_check("N03 : 14 rangées focusables", controller.row_count() == 14)
+	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
+	_check("N03 : boutons internes non focusables",
+		(meter.get_node("%Minus") as Button).focus_mode == Control.FOCUS_NONE)
+	var initial: float = root.get_node("SettingsManager").master_volume
+	meter.set_value(5, false)
+	var before: int = meter.value
+	meter.row_adjust(1)
+	_check("N03 : ←→ ajuste la valeur", meter.value == before + 1)
+	meter.set_value(10, false)
+	meter.row_adjust(1)
+	_check("N03 : volume plafonné", meter.value == 10)
+	root.get_node("SettingsManager").set_audio_volume(&"Master", initial)
+	controller.focus_row(1)
+	await _wait(1)
+	_check("N03 : rangée 2 focusée",
+		root.gui_get_focus_owner() == _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MusicRow/MusicMeter"))
+	var language := _content(screen).get_node("Scroll/BodyMargin/Body/GameRows/LanguageRow/Language") as OptionCycler
+	controller.focus_row(7)
+	await _wait(1)
+	_check("N03 : la manette atteint le sélecteur de langue",
+		root.gui_get_focus_owner() == language)
+	screen.queue_free()
+	await _wait(2)
+
+
+func _test_binding_swap() -> void:
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
+	var attack_events := InputMap.action_get_events(&"attack")
+	var jump_events := InputMap.action_get_events(&"jump")
+	_check("bindings jump/attack présents",
+		not attack_events.is_empty() and not jump_events.is_empty())
+	if attack_events.is_empty() or jump_events.is_empty():
+		return
+	var old_attack: InputEvent = attack_events[0]
+	var jump_event: InputEvent = jump_events[0]
+	var result := InputBindingRegistry.rebind_with_swap(&"attack", 0, jump_event)
+	var swapped: StringName = result[&"swapped"]
+	_check("conflit de binding échangé", bool(result[&"ok"]) and swapped == &"jump")
+	var jump_has_old_attack := false
+	for event in InputMap.action_get_events(&"jump"):
+		if event.is_match(old_attack):
+			jump_has_old_attack = true
+	_check("ancienne touche transférée à jump", jump_has_old_attack)
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
+
+
+func _test_localization() -> void:
+	var previous := TranslationServer.get_locale()
+	TranslationServer.set_locale("fr")
+	_check("traduction FR disponible", tr("CONTINUE") == "CONTINUER")
+	TranslationServer.set_locale("en")
+	_check("traduction EN disponible", tr("CONTINUE") == "CONTINUE")
+	TranslationServer.set_locale(previous)
+
+
+func _test_controller_navigation() -> void:
+	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	root.add_child(screen)
+	await _wait(2)
+	screen.focus_first()
+	await _wait(1)
+	var first := root.gui_get_focus_owner()
+	var down := InputEventAction.new()
+	down.action = &"ui_down"
+	down.pressed = true
+	Input.parse_input_event(down)
+	await _wait(2)
+	var second := root.gui_get_focus_owner()
+	_check("manette ui_down change de rangée", second != null and second != first)
+	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
+	var initial: float = root.get_node("SettingsManager").master_volume
+	meter.set_value(5, false)
+	meter.grab_focus()
+	await _wait(1)
+	var value_before := meter.value
+	var right := InputEventAction.new()
+	right.action = &"ui_right"
+	right.pressed = true
+	Input.parse_input_event(right)
+	await _wait(2)
+	_check("manette ui_right ajuste la rangée",
+		meter.value == value_before + 1 and root.gui_get_focus_owner() == meter)
+	root.get_node("SettingsManager").set_audio_volume(&"Master", initial)
+	screen.queue_free()
+	await _wait(2)
+
+
+func _test_focus_skips_invalid() -> void:
+	var controller := MenuFocusController.new()
+	root.add_child(controller)
+	var first := Button.new()
+	var blocked := Button.new()
+	blocked.disabled = true
+	var last := Button.new()
+	root.add_child(first)
+	root.add_child(blocked)
+	root.add_child(last)
+	await _wait(1)
+	controller.register_rows([
+		MenuRow.for_button(first),
+		MenuRow.for_button(blocked),
+		MenuRow.for_button(last),
+	])
+	_check("rangée désactivée ignorée dans la chaîne",
+		first.focus_neighbor_bottom == first.get_path_to(last))
+	controller.focus_row(1)
+	await _wait(1)
+	_check("focus_row saute la rangée désactivée",
+		root.gui_get_focus_owner() == last)
+	controller.queue_free()
+	first.queue_free()
+	blocked.queue_free()
+	last.queue_free()
+	await _wait(2)
+
+
+func _contrast(a: Color, b: Color) -> float:
+	var la := _luminance(a)
+	var lb := _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _luminance(color: Color) -> float:
+	return (0.2126 * _channel(color.r)
+		+ 0.7152 * _channel(color.g)
+		+ 0.0722 * _channel(color.b))
+
+
+func _channel(value: float) -> float:
+	if value <= 0.03928:
+		return value / 12.92
+	return pow((value + 0.055) / 1.055, 2.4)
+
+func _test_dialogue() -> void:
+	var box := load("res://scenes/ui/modals/dialogue_box.tscn").instantiate() as Control
+	root.add_child(box)
+	var prompts := root.get_node("InputPromptManager")
+	var button := box.get_node("%Continue") as Button
+	var completed := [0]
+	box.finished.connect(func() -> void: completed[0] += 1)
+	box.open("MANTISZERO", PackedStringArray(["A", "B"]))
+	_check("Dialogue : première ligne", box.visible and box.get_node("%Line").text == "A" and button.has_focus())
+	prompts._set_device(&"gamepad", "Test", &"playstation")
+	_check("Dialogue : aide PlayStation", "[CROSS]" in button.text)
+	prompts._set_device(&"keyboard", "", &"keyboard")
+	button.pressed.emit()
+	_check("Dialogue : deuxième ligne", box.get_node("%Line").text == "B" and box.visible)
+	button.pressed.emit()
+	_check("Dialogue : une seule fin", completed[0] == 1 and not box.visible)
+	box.queue_free()
+	await _wait(1)

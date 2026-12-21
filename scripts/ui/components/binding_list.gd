@@ -1,0 +1,182 @@
+class_name BindingList
+extends VBoxContainer
+
+# Liste de bindings remappables (N06/N07).
+# Capture la prochaine touche via _input (avant la GUI), refuse les touches
+# réservées, remplace un conflit existant, et signale les modifications non
+# sauvegardées. La persistance reste à la charge de l'écran hôte.
+
+signal dirty_changed(dirty: bool)
+signal status_changed(text: String)
+
+const GAMEPLAY_GROUPS := {
+	"MOVEMENT": [&"move_left", &"move_right", &"move_up", &"move_down"],
+	"ACTION": [&"jump", &"attack", &"heavy", &"dodge", &"dash"],
+	"SYSTEM": [&"pause"],
+}
+
+const MENU_GROUPS := {
+	"NAVIGATION": [&"ui_up", &"ui_down", &"ui_left", &"ui_right"],
+	"VALIDATION": [&"ui_accept", &"ui_cancel"],
+}
+
+@onready var _rows: VBoxContainer = %Rows
+
+var _actions: Array[StringName] = []
+var _binding_buttons: Array[Button] = []
+var _capturing := false
+var _capture_button: Button
+var _capture_action: StringName
+var _capture_slot := 0
+var _dirty := false
+
+
+func setup(actions: Array, groups: Dictionary) -> void:
+	_actions.assign(actions)
+	for child in _rows.get_children():
+		child.queue_free()
+	_binding_buttons.clear()
+	for group_title in groups:
+		_add_group_header(str(group_title))
+		for action in groups[group_title]:
+			if action in _actions:
+				_add_binding_row(action)
+	refresh()
+
+
+func is_dirty() -> bool:
+	return _dirty
+
+
+func mark_clean() -> void:
+	_dirty = false
+	dirty_changed.emit(false)
+
+
+func reset_bindings() -> void:
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
+	_dirty = false
+	dirty_changed.emit(false)
+	refresh()
+	status_changed.emit(tr("DEFAULTS RESTORED"))
+
+
+func refresh() -> void:
+	for button in _binding_buttons:
+		var action: StringName = button.get_meta(&"action")
+		var slot: int = int(button.get_meta(&"slot"))
+		var events := InputMap.action_get_events(action)
+		button.text = (
+			InputBindingRegistry.event_label(events[slot])
+			if slot < events.size() else "—")
+
+
+func get_row_controls() -> Array[Control]:
+	var controls: Array[Control] = []
+	for button in _binding_buttons:
+		controls.append(button)
+	return controls
+
+
+func _add_group_header(title: String) -> void:
+	var label := Label.new()
+	label.text = title
+	label.theme_type_variation = &"SectionTitle"
+	label.custom_minimum_size = Vector2(0, 28)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_rows.add_child(label)
+
+
+func _add_binding_row(action: StringName) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+
+	var label := Label.new()
+	label.text = InputBindingRegistry.action_label(action)
+	label.theme_type_variation = &"BodyMD"
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	row.add_child(_make_binding_button(action, 0))
+	row.add_child(_make_binding_button(action, 1))
+	_rows.add_child(row)
+
+
+func _make_binding_button(action: StringName, slot: int) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(96, 44)
+	button.theme_type_variation = &"MenuButtonSecondary"
+	button.set_meta(&"action", action)
+	button.set_meta(&"slot", slot)
+	button.pressed.connect(_on_binding_pressed.bind(button))
+	_binding_buttons.append(button)
+	return button
+
+
+func _on_binding_pressed(button: Button) -> void:
+	_capturing = true
+	_capture_button = button
+	_capture_action = button.get_meta(&"action")
+	_capture_slot = int(button.get_meta(&"slot"))
+	button.text = "LISTENING…"
+	status_changed.emit(tr("PRESS A KEY OR BUTTON (ESC TO CANCEL)"))
+	set_process_input(true)
+
+
+func _input(event: InputEvent) -> void:
+	if not _capturing:
+		return
+	if not is_visible_in_tree():
+		_stop_capture("CANCELLED")
+		return
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if not key.pressed or key.echo:
+			return
+	elif event is InputEventJoypadButton:
+		if not (event as InputEventJoypadButton).pressed:
+			return
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_action_pressed(&"ui_cancel"):
+		_stop_capture(tr("CANCELLED"))
+		return
+	_apply_capture(event)
+
+
+func _apply_capture(event: InputEvent) -> void:
+	if InputBindingRegistry.is_reserved(event):
+		_stop_capture(tr("RESERVED KEY"))
+		UIAudio.play_error_buzz()
+		return
+	var result := InputBindingRegistry.rebind_with_swap(_capture_action, _capture_slot, event)
+	if not bool(result[&"ok"]):
+		var blocked: StringName = result[&"swapped"]
+		_stop_capture(tr("CONFLICT: %s") % InputBindingRegistry.action_label(blocked))
+		UIAudio.play_error_buzz()
+		return
+	var swapped: StringName = result[&"swapped"]
+	MenuInput.ensure_defaults()
+	_dirty = true
+	dirty_changed.emit(true)
+	var status := tr("BINDING UPDATED")
+	if swapped != &"":
+		status = tr("SWAPPED WITH %s") % InputBindingRegistry.action_label(swapped)
+	_stop_capture(status)
+	UIAudio.play_confirm_clack()
+
+
+func _stop_capture(status: String) -> void:
+	_capturing = false
+	if is_instance_valid(_capture_button) and _capture_button.is_visible_in_tree():
+		_capture_button.grab_focus()
+	_capture_button = null
+	set_process_input(false)
+	refresh()
+	status_changed.emit(status)
+
+
+func _exit_tree() -> void:
+	set_process_input(false)

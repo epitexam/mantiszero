@@ -1,7 +1,6 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
-[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="16_debug_overlay"]
 [ext_resource type="Resource" path="res://data/camera/camera_default.tres" id="4_camera_default"]
 [ext_resource type="Script" path="res://scripts/levels/sandbox.gd" id="9_level_manager"]
 [ext_resource type="Script" path="res://scripts/levels/room.gd" id="10_room"]
@@ -162,5 +161,3 @@ color = Color(0.55, 0.35, 0.9, 1)
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(200, 656)
-
-[node name="DebugOverlay" parent="." instance=ExtResource("16_debug_overlay")]

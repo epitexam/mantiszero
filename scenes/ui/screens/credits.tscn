@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/screens/credits.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/images/ui/bg_settings_hd.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_frame.tscn" id="3_frame"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_header.tscn" id="4_header"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/menu_action_bar.tscn" id="5_action_bar"]
+
+[node name="Credits" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Frame" parent="." instance=ExtResource("3_frame")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+backdrop = ExtResource("2_bg")
+panel_min_size = Vector2(720, 504)
+
+[node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+layout_mode = 2
+title = "CREDITS"
+screen_id = "N11"
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="BodyMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Row1" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row1"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "DIRECTION & GAME DESIGN"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+autowrap_mode = 2
+theme_type_variation = &"BodyMD"
+text = "MANTISZERO STUDIO"
+
+[node name="Row2" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row2"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "ENGINE & TOOLING"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+autowrap_mode = 2
+theme_type_variation = &"BodyMD"
+text = "Godot Engine 4.8 // GDScript"
+
+[node name="Row3" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row3"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "ART DIRECTION"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row3"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+autowrap_mode = 2
+theme_type_variation = &"BodyMD"
+text = "Monochrome Brutalism // Notan Method"
+
+[node name="Row4" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row4"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "UI/UX DESIGN"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row4"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+autowrap_mode = 2
+theme_type_variation = &"BodyMD"
+text = "Tactical System N00-N11 // WCAG 2.2 AA"
+
+[node name="Row5" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row5"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "AUDIO & UI FOLEY"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row5"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+autowrap_mode = 2
+theme_type_variation = &"BodyMD"
+text = "Industrial Synthesis // Bus UI"
+
+[node name="Row6" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Role" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row6"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "TYPOGRAPHY"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/Row6"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+autowrap_mode = 2
+theme_type_variation = &"BodyMD"
+text = "Unbounded, Space Grotesk, Space Mono"
+
+[node name="HintMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+
+[node name="Hint" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/HintMargin"]
+layout_mode = 2
+theme_type_variation = &"MonoTelemetry"
+text = "[↑↓] SCROLL · [ESC] BACK"
+
+[node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("5_action_bar")]
+layout_mode = 2
+secondary_text = "BACK"
+primary_text = "CLOSE"

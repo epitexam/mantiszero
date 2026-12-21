@@ -4,6 +4,11 @@
 
 [resource]
 script = ExtResource("1_level_data")
+display_name = "NORTH VIADUCT"
+sector_code = "SEC-01"
+description = "Suspended walkways and support pillars under acid rain."
+threat = "LOW"
+order = 0
 rooms = Dictionary[Vector2i, String]({
 Vector2i(0, 0): "res://scenes/rooms/room_00.tscn",
 Vector2i(1, 0): "res://scenes/rooms/room_10.tscn",

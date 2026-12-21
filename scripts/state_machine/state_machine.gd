@@ -29,11 +29,15 @@ func _key(state_name: StringName) -> StringName:
 
 
 func _process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	if current_state:
 		current_state.update(delta)
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	if current_state:
 		current_state.physics_update(delta)
 

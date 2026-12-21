@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="mantiszero"
-run/main_scene="res://scenes/levels/level.tscn"
+run/main_scene="res://scenes/ui/screens/title_screen.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[audio]
+
+buses/default_bus_layout="res://audio/default_bus_layout.tres"
 
 [autoload]
 
@@ -21,6 +25,11 @@ EventBus="*res://scripts/autoload/event_bus.gd"
 TimeDirector="*res://scripts/autoload/time_director.gd"
 Combat="*res://scripts/combat/combat.gd"
 GameState="*res://scripts/autoload/game_state.gd"
+SettingsManager="*res://scripts/autoload/settings_manager.gd"
+UIRouter="*res://scripts/autoload/ui_router.gd"
+InputPromptManager="*res://scripts/autoload/input_prompt_manager.gd"
+UIAudio="*res://scripts/autoload/ui_audio.gd"
+Debug="*res://scripts/autoload/debug.gd"
 
 [display]
 
@@ -33,7 +42,7 @@ window/stretch/aspect="expand"
 
 [gui]
 
-common/auto_focus_strategy=1
+theme/custom="res://theme/mantiszero_theme.tres"
 
 [input]
 
@@ -434,6 +443,10 @@ debug_toggle={
 
 joypads/ignore_joypad_on_unfocused_application=true
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://localization/ui.en.translation", "res://localization/ui.fr.translation")
+
 [layer_names]
 
 2d_physics/layer_1="world"
@@ -455,3 +468,7 @@ rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/multi_bounce_occlusion/enabled=true
+
+[editor]
+
+export/convert_text_resources_to_binary=false

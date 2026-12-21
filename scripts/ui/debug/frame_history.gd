@@ -1,0 +1,95 @@
+extends RefCounted
+
+# Un instantané par tick de simulation. Ne jamais conserver les nœuds de la salle.
+const CAPACITY := 120
+const ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down",
+	&"jump", &"dash", &"dodge", &"attack", &"heavy"]
+
+var count := 0
+var offset := 0
+var _head := 0
+var _frames: Array[Dictionary] = []
+var _events := PackedStringArray()
+var _consumed := PackedStringArray()
+var _held := PackedStringArray()
+
+
+func _init() -> void:
+	_frames.resize(CAPACITY)
+
+
+func clear() -> void:
+	count = 0
+	_head = 0
+	offset = 0
+	_held.clear()
+	_events.clear()
+	_consumed.clear()
+
+
+func at(age: int) -> Dictionary:
+	if age < 0 or age >= count:
+		return {}
+	return _frames[posmod(_head - 1 - age, CAPACITY)]
+
+
+func newly_held(action: StringName) -> bool:
+	return Input.is_action_pressed(action) and not _held.has(action)
+
+
+func consumed(action: StringName) -> void:
+	_consumed.append(action)
+
+
+func contact(source: Combatant, target: Combatant, frame: HitboxFrame, outcome: String) -> void:
+	var group := "G%d" % frame.hit_group if frame != null else "-"
+	var origin := String(source.name) if is_instance_valid(source) else "?"
+	_events.append("%s > %s  %s  %s" % [origin, target.name, group, outcome])
+
+
+func capture(player: Player) -> void:
+	var held := PackedStringArray()
+	var edges := PackedStringArray()
+	for action in ACTIONS:
+		var down := Input.is_action_pressed(action)
+		if down:
+			held.append(action)
+		# Une transition maintenue peut précéder le signal just_released d'un tick.
+		var was_down := _held.has(action)
+		var tap := not down and not was_down and Input.is_action_just_pressed(action)
+		if tap or (down and not was_down):
+			edges.append("+" + action)
+		if tap or (not down and was_down):
+			edges.append("-" + action)
+	_held = held
+	var snapshot := {
+		"tick": Engine.get_physics_frames(), "scale": Engine.time_scale, "hitstop": TimeDirector.hitstop_active,
+		"held": " ".join(held), "edges": " ".join(edges),
+		"used": " ".join(_consumed), "events": _events.duplicate(),
+		"state": "-", "attack": "-", "buffer": "-", "windows": "-", "target": "-",
+	}
+	if player != null and player.is_node_ready():
+		var state := player.state_machine.current_state
+		snapshot.state = "%s  HP %d" % [state.name if state else "?", player.health.current]
+		snapshot.buffer = player.input_buffer.debug_text()
+		snapshot.attack = player.attack_hitbox.debug_window()
+		snapshot.windows = "%d / %d ms" % [roundi(player.invulnerability.get_remaining() * 1000),
+				roundi(player.invulnerability.perfect_remaining() * 1000)]
+		var nearest: Enemy
+		var distance := INF
+		for enemy in player.get_tree().get_nodes_in_group(&"enemy"):
+			if not enemy is Enemy or not enemy.is_node_ready() or enemy.is_queued_for_deletion():
+				continue
+			var d := player.global_position.distance_squared_to(enemy.global_position)
+			if d < distance:
+				distance = d
+				nearest = enemy
+		if nearest:
+			var phase: String = nearest.debug_phase() if nearest.has_method("debug_phase") else "-"
+			snapshot.target = "%s  HP %d  %s" % [nearest.name, nearest.health.current, phase]
+	_frames[_head] = snapshot
+	_head = (_head + 1) % CAPACITY
+	count = mini(count + 1, CAPACITY)
+	offset = 0
+	_events.clear()
+	_consumed.clear()

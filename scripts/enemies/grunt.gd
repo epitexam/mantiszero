@@ -46,6 +46,8 @@ func _on_facing_direction_changed(direction: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if TimeDirector.hitstop_active:
+		return
 	_timer += delta
 	var chasing := false
 	match _phase:
@@ -134,3 +136,11 @@ func _has_floor_ahead(direction: int) -> bool:
 	query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
 	query.collision_mask = 1
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func is_winding_up() -> bool:
+	return _phase == Phase.WINDUP
+
+
+func debug_phase() -> String:
+	return Phase.keys()[_phase]
