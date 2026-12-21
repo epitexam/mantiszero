@@ -14,6 +14,9 @@ func physics_update(delta: float) -> void:
 	if not player.is_on_floor():
 		state_machine.transition_to("fall")
 		return
+	if player.can_dodge() and player.input_buffer.consume("dodge"):
+		state_machine.transition_to("dodge")
+		return
 	if player.input_buffer.consume("attack"):
 		state_machine.transition_to("attack")
 		return
@@ -22,9 +25,6 @@ func physics_update(delta: float) -> void:
 		return
 	if Input.is_action_pressed(&"move_down"):
 		state_machine.transition_to("crouch")
-		return
-	if player.can_dodge() and player.input_buffer.consume("dodge"):
-		state_machine.transition_to("dodge")
 		return
 	if player.can_dash() and player.input_buffer.consume("dash"):
 		state_machine.transition_to("dash")

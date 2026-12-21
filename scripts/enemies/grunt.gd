@@ -3,7 +3,7 @@ extends Enemy
 # Grunt : attaque périodique télégraphiée.
 # IDLE -> WINDUP (clignote rouge, regarde le joueur) -> ACTIVE (hitbox) -> RECOVERY.
 
-enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
+enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, STAGGER }
 
 @export var attack_period := 1.2
 @export var windup_time := 0.45
@@ -21,6 +21,7 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 @onready var hitbox: Hitbox = $HitboxPivot/AttackHitbox
 @onready var facing: Facing = $Facing
 
+var _stagger_duration := 0.0
 var _phase: Phase = Phase.IDLE
 var _timer := 0.0
 var _player: Node2D
@@ -45,6 +46,14 @@ func _on_facing_direction_changed(direction: int) -> void:
 	hitbox_pivot.scale.x = direction
 
 
+func take_hit(result: HitResult) -> void:
+	super.take_hit(result)
+	if health.current <= 0 or not result.hit_frame or result.hit_frame.hitstun <= 0.0:
+		return
+	_stagger_duration = result.hit_frame.hitstun
+	_set_phase(Phase.STAGGER)
+
+
 func _physics_process(delta: float) -> void:
 	if TimeDirector.hitstop_active:
 		return
@@ -64,6 +73,9 @@ func _physics_process(delta: float) -> void:
 		Phase.ACTIVE:
 			if _timer >= active_time:
 				_set_phase(Phase.RECOVERY)
+		Phase.STAGGER:
+			if _timer >= _stagger_duration:
+				_set_phase(Phase.IDLE)
 		Phase.RECOVERY:
 			if _timer >= recovery_time:
 				_set_phase(Phase.IDLE)

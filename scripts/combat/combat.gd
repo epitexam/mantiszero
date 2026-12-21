@@ -11,8 +11,8 @@ func resolve(result: HitResult) -> void:
 	var defender := result.defender
 
 	# Les i-frames filtrent ici, pas en désactivant la hurtbox.
-	# La fenêtre perfect survit un peu aux i-frames (near-miss) : un hit qui
-	# arrive pendant cette grâce compte comme esquive parfaite et est ignoré.
+	# Tester le perfect avant la protection ordinaire. Le premier contact
+	# consomme la récompense sans supprimer les i-frames restantes.
 	if defender.can_perfect_dodge():
 		if Debug.recording:
 			Debug.history.contact(result.attacker, defender, result.hit_frame, "PERFECT")

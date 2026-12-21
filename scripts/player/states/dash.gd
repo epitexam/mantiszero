@@ -31,11 +31,11 @@ func physics_update(delta: float) -> void:
 	player.velocity.y = 0.0
 	player.body_movement.move()
 
-	if player.input_buffer.consume("attack"):
-		state_machine.transition_to("attack", {"data": player.combo.resume(player.first_attack)})
-		return
 	if player.can_dodge() and player.input_buffer.consume("dodge"):
 		state_machine.transition_to("dodge")
+		return
+	if player.input_buffer.consume("attack"):
+		state_machine.transition_to("attack", {"data": player.combo.resume(player.first_attack)})
 		return
 	if _timer <= 0.0:
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")

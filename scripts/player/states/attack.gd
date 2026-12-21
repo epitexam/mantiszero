@@ -12,9 +12,18 @@ var _motion_index := 0
 
 func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
-	_auto_face(player)
+	var data := msg.get("data") as AttackData
+	if player.riposte_left > 0.0 and player.riposte_attack:
+		player.riposte_left = 0.0
+		data = player.riposte_attack
+		if not player.facing.face_nearest(&"enemy", player.auto_face_range):
+			_auto_face(player)
+	else:
+		if player.combo.offset_ready:
+			data = player.combo.resume(player.first_attack)
+		_auto_face(player)
 	player.facing.locked = true
-	_start_attack(msg.get("data") as AttackData)
+	_start_attack(data)
 
 
 # Priorité : input pressé > ennemi le plus proche > facing courant.

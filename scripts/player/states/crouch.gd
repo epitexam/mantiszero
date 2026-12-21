@@ -23,6 +23,9 @@ func physics_update(delta: float) -> void:
 
 	player.body_movement.move()
 
+	if player.can_stand() and player.can_dodge() and player.input_buffer.consume("dodge"):
+		state_machine.transition_to("dodge")
+		return
 	if player.can_jump() and player.can_stand():
 		state_machine.transition_to("jump")
 		return

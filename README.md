@@ -48,6 +48,24 @@ focus initial.
 | Pause | Échap | Start |
 | Panneau debug | F3 | - |
 
+### Esquive et riposte
+
+Au sol, appuyer sur **Ctrl** ou **B / Rond** pour reculer sans se retourner. Une direction horizontale au moment de l’appui choisit le côté, même si la commande attend la fin d’un hitstop. Le dash reste dédié au déplacement.
+
+| Temps depuis le départ de l’esquive | Effet |
+|---|---|
+| 0 à 83 ms | Le premier contact déclenche le ralenti et ouvre une riposte unique. |
+| 83 à 150 ms | Protection ordinaire, sans bonus. |
+| 150 à 250 ms | Fin du freinage, vulnérable. |
+| 320 ms | Nouvelle esquive disponible. |
+
+- Appuyer sur attaque pendant l’impulsion pour enchaîner dès 116 ms. Saut et dash au sol deviennent aussi disponibles à ce moment.
+- **Esquive parfaite**. Pendant 450 ms, la carte du joueur affiche RIPOSTE et la touche d’attaque. La riposte permet de sortir immédiatement de l’esquive, vise l’ennemi proche, inflige 18 dégâts et enchaîne vers le deuxième coup.
+- **Conservation du combo**. Annuler le premier ou deuxième coup par une esquive ordinaire permet de reprendre au coup suivant pendant le mouvement et jusqu’à 150 ms après sa fin. Les esquives successives ne prolongent pas indéfiniment cette fenêtre.
+- Les coups avec étourdissement interrompent la préparation ou la frappe du Grunt. Sa phase devient `STAGGER` pendant la durée définie par le coup.
+
+Les réglages se trouvent dans `MovementData` et `data/attacks/riposte.tres`. N08 affiche les temps restants de recharge, de riposte et d’invulnérabilité.
+
 ### Panneau de debug (N08, build debug uniquement)
 
 | Touche | Effet |

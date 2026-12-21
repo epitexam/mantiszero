@@ -139,7 +139,7 @@ func _process(delta: float) -> void:
 	var hp := player.health
 	var ratio := float(hp.current) / maxi(1, hp.max_health)
 	_trail = ratio if SettingsManager.reduced_motion else maxf(ratio, _trail - delta * 0.55)
-	var state := [hp.current, hp.max_health, _trail, _dash_text(), _sector, _sector_time > 0, _help_time > 0]
+	var state := [hp.current, hp.max_health, _trail, _dash_text(), player.riposte_left > 0.0, _sector, _sector_time > 0, _help_time > 0]
 	if is_instance_valid(rival):
 		state.append_array([rival.health.current, rival.health.max_health, rival.is_winding_up()])
 	if state != _last_state:
@@ -195,7 +195,11 @@ func _draw() -> void:
 	if not is_instance_valid(player):
 		return
 	var critical := player.health.current > 0 and player.health.current <= player.health.max_health * CRITICAL_RATIO
-	_card(24, "MANTISZERO", player.health, tr("DASH"), _dash_text(), _trail)
+	if player.riposte_left > 0.0:
+		var key := InputPromptManager.action_key(&"attack")
+		_card(24, "MANTISZERO", player.health, "RIPOSTE", "[%s]" % key if key else tr("ATTACK"), _trail)
+	else:
+		_card(24, "MANTISZERO", player.health, tr("DASH"), _dash_text(), _trail)
 	if critical or _impact_left > 0:
 		draw_rect(Rect2(24, 24, PANEL_WIDTH, 84), INK, false, 3)
 	if critical:

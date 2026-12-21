@@ -9,6 +9,7 @@ extends Node
 const BUFFER_TIME := 0.2
 const ACTIONS: Array[StringName] = [&"jump", &"attack", &"dash", &"dodge"]
 
+var dodge_direction := 0
 var _timers: Dictionary[StringName, float] = {}
 
 
@@ -16,6 +17,8 @@ func _physics_process(delta: float) -> void:
 	for action in ACTIONS:
 		if Input.is_action_just_pressed(action) or (Debug.recording and Debug.pressed_during_pause(action)):
 			_timers[action] = BUFFER_TIME
+			if action == &"dodge":
+				dodge_direction = int(signf(Input.get_axis(&"move_left", &"move_right")))
 	if TimeDirector.hitstop_active or _timers.is_empty():
 		return
 	var dt := TimeDirector.real_delta(delta)

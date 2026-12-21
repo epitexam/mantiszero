@@ -36,6 +36,7 @@ func collect() -> Array[DebugRow]:
 	rows.append(DebugRow.make("HEALTH",
 		"%d / %d" % [player.health.current, player.health.max_health],
 		DebugRow.Tone.ERROR if health_ratio < 0.3 else DebugRow.Tone.NORMAL))
+	rows.append(DebugRow.make("RIPOSTE", "%d ms" % roundi(player.riposte_left * 1000)))
 	rows.append(DebugRow.make("COMBO",
 		player.combo.attack.display_name if player.combo.attack != null else "—"))
 	return rows

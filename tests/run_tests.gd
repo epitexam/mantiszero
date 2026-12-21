@@ -23,8 +23,10 @@ func _run() -> void:
 	print("=== TESTS MANTISZERO ===")
 	var sandbox := await _setup_sandbox()
 	await _test_pause_render(sandbox)
+	await _test_duel()
 	await _test_hitstop()
 	await _test_facing()
+	await _test_dodge_combat()
 	var debug := root.get_node("Debug")
 	debug.toggle()
 	await _test_hitbox()
@@ -137,6 +139,24 @@ func _setup_sandbox() -> Node:
 	return sandbox
 
 
+func _test_duel() -> void:
+	var grunt: Node = load("res://scenes/enemies/grunt.tscn").instantiate()
+	_player.get_parent().add_child(grunt)
+	grunt.position = _player.position + Vector2(34, 0)
+	var hp: int = _player.health.current
+	var enemy_hp: int = grunt.health.current
+	await _wait_until(func() -> bool:
+		return grunt.is_winding_up() and grunt._timer >= grunt.windup_time - 0.034, 130)
+	await _tap("dodge", 2)
+	await _wait_until(func() -> bool: return _player.riposte_left > 0, 10)
+	_check("Duel : fauchage esquivé au dernier instant", _player.riposte_left > 0 and _player.health.current == hp)
+	await _tap("attack", 2, 14)
+	_check("Duel : riposte contre le Grunt", grunt.health.current == enemy_hp - 18 and grunt.debug_phase() == "STAGGER")
+	grunt.queue_free()
+	_director.reset_effects()
+	await _wait(40)
+
+
 func _test_pause_render(sandbox: Node) -> void:
 	var router := root.get_node("UIRouter")
 	var hud := sandbox.get_node("HUD") as CanvasLayer
@@ -232,6 +252,71 @@ func _test_facing() -> void:
 	_check("attaque verrouille le facing", facing.direction == 1)
 	Input.action_release("move_left")
 	await _wait(40)
+
+
+func _test_dodge_combat() -> void:
+	var machine: Node = _player.state_machine
+	_player.global_position = Vector2(220, 656)
+	_dummy.global_position = Vector2(600, 656)
+	_player.facing.set_direction(1)
+	await _wait(3)
+	var start_x: float = _player.position.x
+	Input.action_press("dodge")
+	await _wait(2)
+	Input.action_release("dodge")
+	_check("Esquive : protection et fenêtre parfaite au départ", _player.can_perfect_dodge() and _player.is_invulnerable())
+	await _wait(5)
+	_check("Esquive : fin du perfect avant les i-frames", not _player.can_perfect_dodge() and _player.is_invulnerable())
+	await _wait(5)
+	_check("Esquive : récupération vulnérable", machine.current_state.name == "Dodge" and not _player.is_invulnerable())
+	await _wait(12)
+	var travel: float = start_x - _player.position.x
+	_check("Esquive : recul contrôlé", travel > 70 and travel < 95 and _player.facing.direction == 1)
+
+	await _tap("attack", 1, 3)
+	Input.action_press("move_right")
+	Input.action_press("dodge")
+	await _wait(2)
+	Input.action_release("dodge")
+	Input.action_release("move_right")
+	_check("Esquive : annulation du premier coup", machine.current_state.name == "Dodge" and _player.velocity.x > 0)
+	await _tap("attack", 1, 1)
+	_check("Esquive : impulsion protégée, attaque en attente", machine.current_state.name == "Dodge" and _player.input_buffer.is_buffered("attack"))
+	await _wait(6)
+	_check("Esquive : reprise au deuxième coup", _player.combo.attack == _player.first_attack.next_attack)
+	await _wait(45)
+
+	_player.global_position = Vector2(240, 656)
+	_player.facing.set_direction(1)
+	_dummy.global_position = Vector2(280, 656)
+	await _wait(2)
+	await _tap("dodge", 1, 1)
+	var before: int = _dummy.health.current
+	var count: int = root.get_node("GameState").get_stat(&"perfect_dodges")
+	_combat.resolve(HitResult.new(_player))
+	_combat.resolve(HitResult.new(_player))
+	_check("Perfect : un seul bonus pour deux contacts", root.get_node("GameState").get_stat(&"perfect_dodges") == count + 1 and _player.riposte_left > 0)
+	await _tap("attack", 1, 1)
+	_check("Riposte : sortie immédiate et unique", _player.combo.attack == _player.riposte_attack and _player.riposte_left == 0)
+	await _wait(15)
+	_check("Riposte : contact réel et dégâts", before - _dummy.health.current == 18)
+	_director.reset_effects()
+	await _wait(40)
+
+	var grunt: Node = load("res://scenes/enemies/grunt.tscn").instantiate()
+	_player.get_parent().add_child(grunt)
+	grunt.position = Vector2(650, 656)
+	grunt._set_phase(grunt.Phase.ACTIVE)
+	var hit := HitResult.new(grunt)
+	hit.hit_frame = HitboxFrame.new()
+	hit.hit_frame.hitstun = 0.15
+	hit.hit_frame.hitstop = 0.0
+	_combat.resolve(hit)
+	_check("Grunt : attaque interrompue au contact", grunt.debug_phase() == "STAGGER" and not grunt.hitbox._playing)
+	await _wait(12)
+	_check("Grunt : reprise après étourdissement", grunt.debug_phase() == "IDLE")
+	grunt.queue_free()
+	await _wait(2)
 
 
 func _test_hitbox() -> void:
@@ -347,14 +432,16 @@ func _test_time_and_perfect_dodge() -> void:
 		contacts += " ".join(trace.at(age).events)
 	_check("Inspecteur : perfect et invulnérabilité", "PERFECT" in contacts and "I-FRAMES" in contacts)
 
-	# Near-miss : fenêtre perfect encore active après la fin des i-frames
+	# Une fenêtre parfaite seule ne doit pas prolonger la protection.
 	await _wait(70)
 	_player.invulnerability.start_perfect_window(0.5)
-	var before_near: int = dodged[0]
-	var hp_near: int = _player.get_node("Health").current
-	_combat.resolve(HitResult.new(_player))
-	_check("near-miss : perfect après i-frames", dodged[0] == before_near + 1)
-	_check("near-miss : hit ignoré (pas de dégât)", _player.get_node("Health").current == hp_near)
+	var late := HitResult.new(_player)
+	late.hit_frame = HitboxFrame.new()
+	late.hit_frame.hitstop = 0.0
+	var hp_before: int = _player.health.current
+	_combat.resolve(late)
+	_check("Esquive tardive : aucun perfect hors protection", dodged[0] == before)
+	_check("Esquive tardive : dégâts reçus", _player.health.current == hp_before - late.hit_frame.damage)
 
 	await _wait(120)
 	_check("timescale revenu à 1", is_equal_approx(Engine.time_scale, 1.0))

@@ -6,7 +6,9 @@ extends Combatant
 # filtre les hits, pour pouvoir détecter un perfect dodge.
 # Composants : Invulnerability (i-frames / perfect), ComboTracker (dodge offset).
 
-signal attack_dodged(hit: Node)
+signal attack_dodged(hit: HitResult)
+
+@export var riposte_attack: AttackData = preload("res://data/attacks/riposte.tres")
 
 @export var movement: MovementData
 @export var first_attack: AttackData
@@ -28,6 +30,7 @@ signal attack_dodged(hit: Node)
 
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
+var riposte_left := 0.0
 var dodge_cooldown_timer := 0.0
 var air_jumps_left := 0
 var air_dashes_left := 0
@@ -81,6 +84,7 @@ func _physics_process(delta: float) -> void:
 		air_dashes_left = abilities.max_air_dashes
 
 	dash_cooldown_timer = maxf(dash_cooldown_timer - dt, 0.0)
+	riposte_left = maxf(riposte_left - dt, 0.0)
 	dodge_cooldown_timer = maxf(dodge_cooldown_timer - dt, 0.0)
 	wall_coyote_timer = maxf(wall_coyote_timer - dt, 0.0)
 	wall_lock_timer = maxf(wall_lock_timer - dt, 0.0)
@@ -162,6 +166,8 @@ func can_perfect_dodge() -> bool:
 
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
 func notify_dodged_hit(result: HitResult) -> void:
+	invulnerability.end_perfect_window()
+	riposte_left = movement.riposte_window
 	GameState.record_stat(&"perfect_dodges")
 	attack_dodged.emit(result)
 	EventBus.perfect_dodge_performed.emit(result)
@@ -170,6 +176,8 @@ func notify_dodged_hit(result: HitResult) -> void:
 
 # Appelé par Combat quand un hit touche le joueur sans invulnérabilité.
 func take_hit(result: HitResult) -> void:
+	riposte_left = 0.0
+	combo.offset_ready = false
 	if result.hit_frame:
 		var before := health.current
 		health.damage(result.hit_frame.damage)
