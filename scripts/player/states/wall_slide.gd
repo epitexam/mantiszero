@@ -9,7 +9,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	player.wall_dir = player.wall_side()
 	player.facing.set_direction(player.wall_dir)
 	player.wall_coyote_timer = player.movement.wall_coyote_time
-	player.velocity.y = minf(player.velocity.y, player.movement.wall_slide_speed)
+	player.velocity.y = PlayerLocomotion.wall_slide_clamp(player.velocity.y, player.movement)
 
 
 func physics_update(delta: float) -> void:
@@ -27,5 +27,5 @@ func physics_update(delta: float) -> void:
 
 	player.wall_dir = player.wall_side()
 	player.wall_coyote_timer = player.movement.wall_coyote_time
-	player.velocity.y = minf(player.velocity.y, player.movement.wall_slide_speed)
+	player.velocity.y = PlayerLocomotion.wall_slide_clamp(player.velocity.y, player.movement)
 	player.body_movement.move()

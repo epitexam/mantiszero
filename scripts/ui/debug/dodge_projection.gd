@@ -148,7 +148,7 @@ func _advance() -> void:
 				_mode = &"Move"
 		&"Dodge":
 			var time := _elapsed - _step
-			if time >= tuning.dodge_burst and _axis * _direction < -0.25:
+			if PlayerLocomotion.dodge_braking(tuning, time, _axis, _direction):
 				_braking = true
 			_body.speed.x = _direction * Dodge.speed_at(tuning, time, _step, _braking)
 			_gravity()
@@ -173,12 +173,11 @@ func _advance() -> void:
 				_mode = &"Move"
 				return
 			if _mode == &"WallSlide":
-				_body.speed.y = minf(_body.speed.y, tuning.wall_slide_speed)
+				_body.speed.y = PlayerLocomotion.wall_slide_clamp(_body.speed.y, tuning)
 	_body.advance(_step)
 	if _mode == &"Dodge":
-		var recovery := maxf(tuning.dodge_iframes, tuning.dodge_recovery_cancel)
-		if _body.grounded and _elapsed + 0.000001 >= recovery and _axis != 0.0:
+		if PlayerLocomotion.dodge_recovered(tuning, _elapsed, _body.grounded) and _axis != 0.0:
 			_mode = &"Move"
 			_body.speed.x = _axis * tuning.max_speed
-		elif _elapsed + 0.000001 >= tuning.dodge_duration:
+		elif PlayerLocomotion.dodge_finished(tuning, _elapsed):
 			_mode = &"Move"

@@ -70,9 +70,8 @@ func physics_update(delta: float) -> void:
 		player.fx.spawn_afterimage(Color(0.8, 0.6, 1.0, 0.5))
 
 	var axis := player.input_buffer.horizontal
-	var recovery := maxf(tuning.dodge_iframes, tuning.dodge_recovery_cancel)
 	# Une contre-direction freine après l'impulsion. Relâcher ne relance pas le déplacement.
-	if _elapsed >= tuning.dodge_burst and axis * _direction < -0.25:
+	if PlayerLocomotion.dodge_braking(tuning, _elapsed, axis, _direction):
 		_braking = true
 	player.velocity.x = _direction * speed_at(tuning, _elapsed, dt, _braking)
 	player.body_movement.apply_gravity(delta, player.input_buffer.down)
@@ -90,7 +89,7 @@ func physics_update(delta: float) -> void:
 		if player.is_on_floor() and player.can_dash() and player.input_buffer.consume("dash"):
 			state_machine.transition_to("dash")
 			return
-	if player.is_on_floor() and _elapsed + 0.000001 >= recovery:
+	if PlayerLocomotion.dodge_recovered(tuning, _elapsed, player.is_on_floor()):
 		if player.flow.guard > 0 and player.input_buffer.guarding:
 			var fresh := player.input_buffer.consume("guard")
 			state_machine.transition_to("guard", {"allow_parry": fresh})
@@ -101,7 +100,7 @@ func physics_update(delta: float) -> void:
 				player.facing.face_input(axis)
 			state_machine.transition_to("run")
 			return
-	if _elapsed + 0.000001 >= tuning.dodge_duration:
+	if PlayerLocomotion.dodge_finished(tuning, _elapsed):
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
 
 
