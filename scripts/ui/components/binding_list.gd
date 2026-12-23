@@ -184,7 +184,17 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		_stop_capture(tr("CANCELLED"))
 		return
-	_apply_capture(event)
+	_apply_capture(_physical_only(event))
+
+
+func _physical_only(event: InputEvent) -> InputEvent:
+	if not (event is InputEventKey):
+		return event
+	var key := (event as InputEventKey).duplicate() as InputEventKey
+	key.keycode = 0
+	key.key_label = 0
+	key.unicode = 0
+	return key
 
 
 func _apply_capture(event: InputEvent) -> void:

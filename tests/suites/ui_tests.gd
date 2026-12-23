@@ -567,6 +567,43 @@ func _test_binding_capture_switch() -> void:
 	await _wait(2)
 
 
+func _test_physical_key_binding() -> void:
+	var with_physical := InputEventKey.new()
+	with_physical.keycode = KEY_A
+	with_physical.physical_keycode = KEY_Q
+	var layout_label := 0
+	var expected := OS.get_keycode_string(KEY_Q)
+	if DisplayServer.get_name() != "headless":
+		layout_label = DisplayServer.keyboard_get_label_from_physical(KEY_Q)
+		expected = OS.get_keycode_string(layout_label if layout_label != 0 else KEY_Q)
+	_check("libellé de touche physique selon la disposition",
+		InputBindingRegistry.event_label(with_physical) == expected)
+	var logical := InputEventKey.new()
+	logical.keycode = KEY_A
+	_check("libellé de touche logique", InputBindingRegistry.event_label(logical) == "A")
+	var list := (load("res://scenes/ui/components/binding_list.tscn") as PackedScene).instantiate() as BindingList
+	tree.root.add_child(list)
+	await _wait(2)
+	list.setup(InputBindingRegistry.GAMEPLAY_ACTIONS, BindingList.GAMEPLAY_GROUPS)
+	await _wait(1)
+	var button := list._binding_buttons[0]
+	var action: StringName = button.get_meta(&"action")
+	button.pressed.emit()
+	var captured := InputEventKey.new()
+	captured.keycode = KEY_A
+	captured.physical_keycode = KEY_BACKSLASH
+	captured.pressed = true
+	list._input(captured)
+	var stored := InputMap.action_get_events(action)[0] as InputEventKey
+	_check("capture normalisée en touche physique",
+		stored != null and stored.physical_keycode == KEY_BACKSLASH
+		and stored.keycode == 0 and stored.key_label == 0)
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
+	list.queue_free()
+	await _wait(2)
+
+
 func _test_binding_dirty() -> void:
 	var router := UIRouter
 	var screen := router.push_screen(&"N06")

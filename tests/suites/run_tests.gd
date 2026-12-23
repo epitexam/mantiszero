@@ -46,6 +46,7 @@ func _run() -> void:
 	await _test_menu_input()
 	await _test_binding_swap()
 	await _test_binding_capture_switch()
+	await _test_physical_key_binding()
 	await _test_binding_dirty()
 	await _test_localization()
 	await _test_translation_keys()
