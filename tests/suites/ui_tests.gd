@@ -43,7 +43,7 @@ func _test_ui_services() -> void:
 	_check("modale bloque la couche menu",
 		router.is_blocking()
 		and router._menu_layer.process_mode == Node.PROCESS_MODE_DISABLED)
-	router._confirm.cancel_button().pressed.emit()
+	router.confirm_modal().cancel_button().pressed.emit()
 	await _wait(2)
 	_check("fermeture modale débloque la couche menu",
 		not router.is_blocking()
@@ -53,8 +53,8 @@ func _test_ui_services() -> void:
 	router._on_screen_action(MenuActions.GAME_DEPLOY,
 		{"level_id": "level_01", "cell": Vector2i.ZERO})
 	await _wait(2)
-	_check("déploiement : confirmation demandée", router._confirm.visible)
-	router._confirm.cancel_button().pressed.emit()
+	_check("déploiement : confirmation demandée", router.confirm_modal().visible)
+	router.confirm_modal().cancel_button().pressed.emit()
 	await _wait(2)
 	_check("déploiement annulé : aucun chargement", not router.is_blocking())
 

@@ -18,9 +18,6 @@ const GAMEPLAY_SCENE := "res://scenes/levels/level.tscn"
 const World := preload("res://scripts/levels/world_manager.gd")
 const CampaignRoutes := preload("res://scripts/levels/campaign_routes.gd")
 const MenuPause := preload("res://scripts/ui/menu_pause.gd")
-const CONFIRM_SCENE := "res://scenes/ui/modals/confirm_modal.tscn"
-const TOAST_SCENE := "res://scenes/ui/modals/toast_banner.tscn"
-const LOADING_SCENE := "res://scenes/ui/modals/loading_screen.tscn"
 
 const SCREEN_PATHS := {
 	&"N00": "res://scenes/ui/screens/title_screen.tscn",
@@ -48,14 +45,10 @@ var _focus_memory: Array[WeakRef] = []
 var _boot_screen: MenuScreen
 var _covered_scene: CanvasItem
 var _covered_hud: CanvasLayer
-var _confirm: ConfirmModal
-var _toast: ToastBanner
-var _loading: LoadingScreen
+var _modals: UIModals
 # Le catalogue fixe borne ce cache. Aucune instance d'écran n'est conservée.
 var _screens: Dictionary[StringName, PackedScene] = {}
 var _game_scene: PackedScene
-var _confirm_callback: Callable
-var _cancel_callback: Callable
 
 
 func _ready() -> void:
@@ -71,6 +64,10 @@ func _ready() -> void:
 	_modal_layer.name = "ModalLayer"
 	_modal_layer.layer = MODAL_LAYER
 	add_child(_modal_layer)
+	_modals = UIModals.new(_modal_layer)
+	Signals.attach(_modals.blocking_changed, _set_menu_blocked)
+	Signals.attach(_modals.load_completed, _on_load_completed)
+	Signals.attach(_modals.load_failed, _on_load_failed)
 	Signals.attach(EventBus.controller_disconnected, _on_controller_disconnected)
 	Signals.attach(EventBus.player_died, _on_player_died)
 	Signals.attach(EventBus.mission_completed, _on_mission_completed)
@@ -83,9 +80,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
-	if _loading != null and is_instance_valid(_loading) and _loading.visible:
-		return
-	if _confirm != null and is_instance_valid(_confirm) and _confirm.visible:
+	if _modals.is_blocking():
 		return
 	if _is_cancel_event(event) and _showing_result():
 		get_viewport().set_input_as_handled()
@@ -333,11 +328,11 @@ func _request_travel(request: Dictionary) -> void:
 	if request.is_empty():
 		toast(tr("LOAD FAILED"))
 		return
-	if is_instance_valid(_loading):
+	if _modals.has_loading():
 		return
 	GameState.pending_travel = request
 	show_loading(GAMEPLAY_SCENE, "SECTOR")
-	if not is_instance_valid(_loading):
+	if not _modals.has_loading():
 		GameState.pending_travel = {}
 
 
@@ -380,65 +375,20 @@ func request_quit() -> void:
 
 func confirm(title: String, message: String, on_confirm: Callable,
 		on_cancel := Callable()) -> void:
-	if _confirm == null or not is_instance_valid(_confirm):
-		var scene := load(CONFIRM_SCENE) as PackedScene
-		if scene == null:
-			return
-		_confirm = scene.instantiate() as ConfirmModal
-		_modal_layer.add_child(_confirm)
-		Signals.attach(_confirm.confirmed, _on_confirm_accepted)
-		Signals.attach(_confirm.cancelled, _on_confirm_cancelled)
-	_confirm_callback = on_confirm
-	_cancel_callback = on_cancel
-	_set_menu_blocked(true)
-	_confirm.open(title, message)
-
-
-func _on_confirm_accepted() -> void:
-	_set_menu_blocked(false)
-	if _confirm_callback.is_valid():
-		_confirm_callback.call()
-	_confirm_callback = Callable()
-	_cancel_callback = Callable()
-
-
-func _on_confirm_cancelled() -> void:
-	_set_menu_blocked(false)
-	if _cancel_callback.is_valid():
-		_cancel_callback.call()
-	_confirm_callback = Callable()
-	_cancel_callback = Callable()
+	_modals.confirm(title, message, on_confirm, on_cancel)
 
 
 func toast(message: String) -> void:
-	if _toast == null or not is_instance_valid(_toast):
-		var scene := load(TOAST_SCENE) as PackedScene
-		if scene == null:
-			return
-		_toast = scene.instantiate() as ToastBanner
-		_modal_layer.add_child(_toast)
-	_toast.show_message(message)
+	_modals.toast(message)
 
 
 # --- Chargement de scène ---
 
 func show_loading(path: String, title := "LOADING") -> void:
-	if _loading != null and is_instance_valid(_loading):
-		return
-	var scene := load(LOADING_SCENE) as PackedScene
-	if scene == null:
-		return
-	_loading = scene.instantiate() as LoadingScreen
-	_modal_layer.add_child(_loading)
-	Signals.attach(_loading.load_completed, _on_load_completed)
-	Signals.attach(_loading.load_failed, _on_load_failed)
-	_set_menu_blocked(true)
-	_loading.start(path, title, "N05 // SECTOR", _game_scene if path == GAMEPLAY_SCENE else null)
+	_modals.show_loading(path, title, _game_scene if path == GAMEPLAY_SCENE else null)
 
 
 func _on_load_completed(scene: PackedScene) -> void:
-	_free_loading()
-	_set_menu_blocked(false)
 	if not scene or get_tree().change_scene_to_packed(scene) != OK:
 		GameState.pending_travel = {}
 		toast(tr("LOAD FAILED"))
@@ -450,24 +400,16 @@ func _on_load_completed(scene: PackedScene) -> void:
 
 func _on_load_failed(message: String) -> void:
 	GameState.pending_travel = {}
-	_free_loading()
-	_set_menu_blocked(false)
 	toast(message)
-
-
-func _free_loading() -> void:
-	if _loading == null or not is_instance_valid(_loading):
-		_loading = null
-		return
-	_detach(_loading)
-	_loading = null
 
 
 ## Vrai tant qu'une modale ou un chargement bloque les menus sous-jacents.
 func is_blocking() -> bool:
-	var loading_open := _loading != null and is_instance_valid(_loading) and _loading.visible
-	var confirm_open := _confirm != null and is_instance_valid(_confirm) and _confirm.visible
-	return loading_open or confirm_open
+	return _modals.is_blocking()
+
+
+func confirm_modal() -> ConfirmModal:
+	return _modals.confirm_modal()
 
 
 func _set_menu_blocked(blocked: bool) -> void:
@@ -579,7 +521,7 @@ func _on_mission_completed(_stats: Dictionary[StringName, int]) -> void:
 
 
 func _finish_run(id: StringName) -> void:
-	if _ending or _showing_result() or is_instance_valid(_loading):
+	if _ending or _showing_result() or _modals.has_loading():
 		return
 	_ending = true
 	_pause.acquire(get_tree())
@@ -590,13 +532,7 @@ func _finish_run(id: StringName) -> void:
 func _show_result(id: StringName) -> void:
 	TimeDirector.reset_effects()
 	Debug.finish_run()
-	if is_instance_valid(_toast):
-		_toast.hide()
-	if is_instance_valid(_confirm) and _confirm.visible:
-		_confirm.close()
-		_cancel_callback = Callable()
-		_confirm_callback = Callable()
-		_set_menu_blocked(false)
+	_modals.dismiss()
 	clear_stack(true)
 	_ending = false
 	_open_screen(id)
@@ -609,11 +545,7 @@ func inspect_ui() -> Dictionary:
 	var focus := get_viewport().gui_get_focus_owner()
 	var hovered := get_viewport().gui_get_hovered_control()
 	var scene := get_tree().current_scene
-	var modal := "NONE"
-	if is_instance_valid(_loading) and _loading.visible:
-		modal = "LOADING"
-	elif is_instance_valid(_confirm) and _confirm.visible:
-		modal = "CONFIRM"
+	var modal := _modals.modal_state()
 	var owner_name := "NONE"
 	if get_tree().paused:
 		owner_name = "DEBUG" if Debug.owns_pause() else (stack[-1] if stack else modal)
