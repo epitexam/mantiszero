@@ -77,22 +77,6 @@ func _test_ui_services() -> void:
 		_contrast(UiTokens.OUTLINE, UiTokens.SURFACE) >= 3.0)
 
 
-func _test_ui_audio() -> void:
-	for stream: AudioStream in [UIAudio.confirm_clack, UIAudio.back_thud,
-			UIAudio.error_buzz, UIAudio.pause_clunk, UIAudio.toast_blip]:
-		_check("son UI disponible", stream != null)
-	_check("sons UI chargés depuis les OGG",
-		UIAudio.confirm_clack.resource_path.ends_with("ui_confirm_clack.ogg")
-		and UIAudio.pause_clunk.resource_path.ends_with("ui_pause_clunk.ogg")
-		and UIAudio.toast_blip.resource_path.ends_with("ui_toast_blip.ogg"))
-	var index: int = UIAudio._next
-	UIAudio.play_confirm_clack()
-	_check("lecteur UI alimenté", UIAudio._players[index].stream == UIAudio.confirm_clack)
-	var next_index: int = UIAudio._next
-	UIAudio.play_back_thud()
-	_check("voix UI cyclée", UIAudio._players[next_index].stream == UIAudio.back_thud)
-
-
 func _test_debug() -> void:
 	var debug_node := Debug
 	_check("Debug disponible en build debug", debug_node.is_available() == OS.is_debug_build())

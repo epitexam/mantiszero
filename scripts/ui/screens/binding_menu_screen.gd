@@ -62,5 +62,4 @@ func _on_reset() -> void:
 
 
 func _on_apply() -> void:
-	if not _binding_list.apply():
-		UIAudio.play_error_buzz()
+	var _applied := _binding_list.apply()

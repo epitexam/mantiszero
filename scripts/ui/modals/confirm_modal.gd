@@ -63,13 +63,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_cancel() -> void:
-	UIAudio.play_back_thud()
 	cancelled.emit()
 	close()
 
 
 func _on_confirm() -> void:
-	UIAudio.play_confirm_clack()
 	confirmed.emit()
 	close()
 

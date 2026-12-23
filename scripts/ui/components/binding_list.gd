@@ -199,13 +199,11 @@ func _physical_only(event: InputEvent) -> InputEvent:
 func _apply_capture(event: InputEvent) -> void:
 	if InputBindingRegistry.is_reserved(event):
 		_stop_capture(tr("RESERVED KEY"))
-		UIAudio.play_error_buzz()
 		return
 	var result := InputBindingRegistry.rebind_with_swap(_capture_action, _capture_slot, event)
 	if result[&"ok"] != true:
 		var blocked: StringName = result[&"swapped"]
 		_stop_capture(tr("CONFLICT: %s") % InputBindingRegistry.action_label(blocked))
-		UIAudio.play_error_buzz()
 		return
 	var swapped: StringName = result[&"swapped"]
 	MenuInput.ensure_defaults()
@@ -215,7 +213,6 @@ func _apply_capture(event: InputEvent) -> void:
 	if swapped != &"":
 		status = tr("SWAPPED WITH %s") % InputBindingRegistry.action_label(swapped)
 	_stop_capture(status)
-	UIAudio.play_confirm_clack()
 
 
 func _stop_capture(status: String) -> void:

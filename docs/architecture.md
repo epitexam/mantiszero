@@ -24,8 +24,7 @@ L'ordre compte : un autoload ne doit lire que ceux qui le précèdent.
 | 5 | `SettingsManager` | `user://settings.cfg`, application audio/vidéo/inputs. |
 | 6 | `UIRouter` | Façade de navigation des menus et des fins de partie. |
 | 7 | `InputPromptManager` | Dernier périphérique actif, libellés de touches. |
-| 8 | `UIAudio` | Retours sonores d'interface sur le bus UI. |
-| 9 | `Debug` | Panneau N08, historique, export JSON (builds de debug). |
+| 8 | `Debug` | Panneau N08, historique, export JSON (builds de debug). |
 
 `UIRouter` délègue la pile d'écrans à `MenuStack` et les modales à `UIModals`
 (enfants de l'autoload, pas des autoloads). `scripts/autoload/trace_contracts.gd`

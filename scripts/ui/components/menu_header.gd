@@ -41,8 +41,6 @@ func _ready() -> void:
 
 
 func _on_back_pressed() -> void:
-	if not Engine.is_editor_hint():
-		UIAudio.play_back_thud()
 	back_pressed.emit()
 
 

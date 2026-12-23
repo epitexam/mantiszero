@@ -37,7 +37,6 @@ func _run() -> void:
 	await _test_precise_boxes()
 	await _test_level()
 	await _test_ui_services()
-	await _test_ui_audio()
 	await _test_debug()
 	await _test_endgame_screens()
 	await _test_menu_screens()
