@@ -375,7 +375,7 @@ func _test_level_select() -> void:
 	second.grab_focus()
 	await _wait(2)
 	_check("N05 : le focus ne sélectionne pas",
-		not second.is_active() and name_label.text == "SELECT A SECTOR")
+		not second.is_active() and name_label.text == tr("SELECT A SECTOR"))
 	second.pressed.emit()
 	await _wait(2)
 	_check("N05 : ENTER sélectionne le secteur",
