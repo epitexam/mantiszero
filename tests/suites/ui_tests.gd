@@ -333,6 +333,13 @@ func _test_menu_input() -> void:
 	joy_a.button_index = JOY_BUTTON_A
 	_check("conflit gameplay/UI ignoré",
 		InputBindingRegistry.find_conflict(joy_a, &"jump") == &"")
+	InputPromptManager._set_device(&"gamepad", "Test Pad", &"xbox")
+	var pad_hint := InputPromptManager.menu_hint("[↑↓]")
+	_check("hint manette sans flèches clavier",
+		not pad_hint.contains("↑") and pad_hint.contains(InputPromptManager.action_key(&"ui_up")))
+	InputPromptManager._set_device(&"keyboard", "", &"keyboard")
+	_check("hint clavier conserve les flèches",
+		InputPromptManager.menu_hint("[↑↓]").contains("↑"))
 
 
 func _test_button_states() -> void:
