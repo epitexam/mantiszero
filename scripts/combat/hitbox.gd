@@ -141,7 +141,7 @@ func _scan(frame: HitboxFrame, candidates: Array[Node]) -> void:
 			_try_hit(hurtbox, frame, _sweep.origin, _sweep.travel)
 		else:
 			var player := hurtbox.get_defender() as Player
-			if player and player.can_perfect_dodge() and player.state_machine.current_state.name == &"Dodge":
+			if player and player.can_perfect_dodge() and player.state_machine.is_state(&"dodge"):
 				var offset := player.dodge_origin - player.global_position
 				if _sweep.near(collider.shape, collider.global_transform, offset):
 					_try_hit(hurtbox, frame, _sweep.origin, -offset, true)

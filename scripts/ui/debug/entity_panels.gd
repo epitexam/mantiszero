@@ -380,7 +380,8 @@ func _draw_player(pos: Vector2, player: Player) -> void:
 		var label := "DODGE PRÊT" if player.can_dodge() else "DODGE —"
 		if cooldown > 0:
 			label = "DODGE %02d F" % ceili(cooldown * Engine.physics_ticks_per_second)
-		elif state.name in [&"Hurt", &"WallSlide", &"Slide"] or player.wall_lock_timer > 0.0:
+		elif player.state_machine.is_state(&"hurt") or player.state_machine.is_state(&"wall_slide") \
+				or player.state_machine.is_state(&"slide") or player.wall_lock_timer > 0.0:
 			label = "DODGE —"
 		_simple(pos, String(state.name).to_upper(), label, 1 - cooldown / maxf(0.001, recharge), CYAN)
 		var protection := minf(player.movement.perfect_window, player.movement.dodge_iframes)

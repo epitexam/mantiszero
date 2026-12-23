@@ -29,6 +29,10 @@ func _key(state_name: StringName) -> StringName:
 	return StringName(String(state_name).to_snake_case().to_lower())
 
 
+func is_state(state_name: StringName) -> bool:
+	return current_state != null and _key(current_state.name) == _key(state_name)
+
+
 func _process(delta: float) -> void:
 	if TimeDirector.hitstop_active:
 		return
