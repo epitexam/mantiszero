@@ -471,7 +471,7 @@ func _test_focus_rows() -> void:
 	tree.root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 18 rangées focusables", controller.row_count() == 18)
+	_check("N03 : 19 rangées focusables", controller.row_count() == 19)
 	var back := (screen.get_node("%Header") as MenuHeader).back_button()
 	controller.focus_row(controller.row_count() - 1)
 	await _wait(1)

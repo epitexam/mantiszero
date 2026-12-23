@@ -184,7 +184,6 @@ RESOLUTION,RESOLUTION,RÉSOLUTION
 DISPLAY MODE,DISPLAY MODE,MODE D'AFFICHAGE
 FPS LIMIT,FPS LIMIT,LIMITE FPS
 UI SCALE,UI SCALE,ÉCHELLE INTERFACE
-"ROOM %d,%d","ROOM %d,%d","SALLE %d,%d"
 RIPOSTE,RIPOSTE,RIPOSTE
 STYLE,STYLE,STYLE
 TENSION,TENSION,TENSION
@@ -193,3 +192,5 @@ NAVIGATION,NAVIGATION,NAVIGATION
 VALIDATION,VALIDATION,VALIDATION
 Menu looping,MENU LOOPING,BOUCLAGE DES MENUS
 Wrap focus at the first and last row.,Wrap focus at the first and last row.,Boucle le focus entre la première et la dernière rangée.
+Flashing effects,FLASHING EFFECTS,EFFETS CLIGNOTANTS
+Blink and flash effects including enemy windups.,Blink and flash effects including enemy windups.,Clignotements et flashs y compris les préparations ennemies.

@@ -226,6 +226,12 @@ layout_mode = 2
 label_text = "Menu looping"
 description = "Wrap focus at the first and last row."
 
+[node name="FlashEffects" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Flashing effects"
+description = "Blink and flash effects including enemy windups."
+
 [node name="GameRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2

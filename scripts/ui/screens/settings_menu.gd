@@ -17,6 +17,7 @@ extends MenuScreen
 @onready var _reduced_motion: ToggleRow = %ReducedMotion
 @onready var _show_damage: ToggleRow = %ShowDamage
 @onready var _menu_looping: ToggleRow = %MenuLooping
+@onready var _flash_effects: ToggleRow = %FlashEffects
 @onready var _video_button: MenuRowButton = %VideoButton
 @onready var _controls_button: MenuRowButton = %ControlsButton
 @onready var _menu_controls_button: MenuRowButton = %MenuControlsButton
@@ -46,6 +47,7 @@ func _ready() -> void:
 	Signals.attach(_reduced_motion.toggled, SettingsManager.set_reduced_motion)
 	Signals.attach(_show_damage.toggled, SettingsManager.set_show_damage)
 	Signals.attach(_menu_looping.toggled, _on_focus_loops_toggled)
+	Signals.attach(_flash_effects.toggled, SettingsManager.set_flash_effects)
 	Signals.attach(_video_button.pressed, _on_video_pressed)
 	Signals.attach(_controls_button.pressed, _on_controls_pressed)
 	Signals.attach(_menu_controls_button.pressed, _on_menu_controls_pressed)
@@ -65,6 +67,7 @@ func _ready() -> void:
 		MenuRow.for_composite(_language),
 		MenuRow.for_composite(_show_damage),
 		MenuRow.for_composite(_menu_looping),
+		MenuRow.for_composite(_flash_effects),
 		MenuRow.for_button(_video_button),
 		MenuRow.for_button(_controls_button),
 		MenuRow.for_button(_menu_controls_button),
@@ -92,6 +95,7 @@ func _refresh() -> void:
 	_reduced_motion.set_on(SettingsManager.reduced_motion, false)
 	_show_damage.set_on(SettingsManager.show_damage, false)
 	_menu_looping.set_on(SettingsManager.focus_loops, false)
+	_flash_effects.set_on(SettingsManager.flash_effects, false)
 
 
 func _on_settings_changed(_section: StringName) -> void:

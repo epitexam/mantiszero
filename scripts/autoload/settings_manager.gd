@@ -25,6 +25,7 @@ var fps_limit := 60
 var ui_scale := 1.0
 var camera_impact := 3
 var reduced_motion := false
+var flash_effects := true
 var focus_loops := true
 var show_fps := false
 var show_damage := true
@@ -69,6 +70,7 @@ func load_settings(path := SETTINGS_PATH) -> void:
 
 	camera_impact = clampi(int(_number("game", "camera_impact", 3)), 0, 4)
 	reduced_motion = _toggle("accessibility", "reduced_motion", false)
+	flash_effects = _toggle("accessibility", "flash_effects", true)
 	focus_loops = _toggle("accessibility", "focus_loops", true)
 	show_fps = _toggle("accessibility", "show_fps", false)
 	show_damage = _toggle("accessibility", "show_damage", true)
@@ -124,6 +126,7 @@ func _store_all() -> void:
 	_config.set_value("game", "camera_impact", camera_impact)
 	_config.set_value("game", "language", language)
 	_config.set_value("accessibility", "reduced_motion", reduced_motion)
+	_config.set_value("accessibility", "flash_effects", flash_effects)
 	_config.set_value("accessibility", "focus_loops", focus_loops)
 	_config.set_value("accessibility", "show_fps", show_fps)
 	_config.set_value("accessibility", "show_damage", show_damage)
@@ -141,6 +144,7 @@ func reset_to_defaults() -> void:
 	ui_scale = 1.0
 	camera_impact = 3
 	reduced_motion = false
+	flash_effects = true
 	focus_loops = true
 	show_fps = false
 	show_damage = true
@@ -200,6 +204,11 @@ func set_language(code: String) -> void:
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
+	_changed(&"accessibility")
+
+
+func set_flash_effects(enabled: bool) -> void:
+	flash_effects = enabled
 	_changed(&"accessibility")
 
 
