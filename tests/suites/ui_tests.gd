@@ -263,6 +263,10 @@ func _test_menu_screens() -> void:
 		var backdrop := screen.get_node("Frame/Backdrop") as TextureRect
 		_check("Fond illustré %s" % path.get_file(), backdrop.texture != null
 			and backdrop.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+		if path.get_file() == "main_menu.tscn":
+			var scroll := _content(screen).get_node("ItemsScroll") as Control
+			var items := _content(screen).get_node("ItemsScroll/Items") as Control
+			_check("N01 : les rangées remplissent le panneau", is_equal_approx(items.size.x, scroll.size.x))
 		screen.focus_first()
 		await _wait(1)
 		var focused := screen.get_viewport().gui_get_focus_owner()
