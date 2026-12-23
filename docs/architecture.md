@@ -30,7 +30,10 @@ L'ordre compte : un autoload ne doit lire que ceux qui le précèdent.
 `UIRouter` délègue la pile d'écrans à `MenuStack` et les modales à `UIModals`
 (enfants de l'autoload, pas des autoloads). `scripts/autoload/trace_contracts.gd`
 n'est **pas** un autoload : c'est le contrat préchargé par `Debug` et implémenté
-par les outils exclus de la release.
+par les outils exclus de la release. Le panneau N08 suit le même principe :
+`scripts/ui/debug_overlay_contract.gd` (embarqué) définit son interface typée,
+l'implémentation vit dans `scripts/ui/debug/` et `scenes/ui/debug/`, exclues de
+la release.
 
 ## Flux principal
 

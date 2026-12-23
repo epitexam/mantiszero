@@ -33,7 +33,7 @@ var _owns_pause := false
 var _status: Label
 var _status_timer: Timer
 var _available := false
-var _overlay: Control
+var _overlay: DebugOverlayContract
 var _mode := Mode.FULL
 var _layers: Dictionary[StringName, bool] = {
 	&"boxes": true,
@@ -113,8 +113,8 @@ func set_mode(mode: Mode) -> void:
 		return
 	_mode = mode
 	var overlay := _ensure_overlay()
-	if overlay != null and overlay.has_method("set_compact"):
-		overlay.call("set_compact", _mode == Mode.COMPACT, _mode == Mode.FIELD)
+	if overlay != null:
+		overlay.set_compact(_mode == Mode.COMPACT, _mode == Mode.FIELD)
 	mode_changed.emit(_mode == Mode.COMPACT)
 
 
@@ -125,8 +125,7 @@ func toggle_mode() -> void:
 func cycle_section() -> void:
 	if not _available or _overlay == null or not is_instance_valid(_overlay):
 		return
-	if _overlay.has_method("cycle_section"):
-		_overlay.call("cycle_section")
+	_overlay.cycle_section()
 
 
 func toggle_layer(layer: StringName) -> void:
@@ -134,8 +133,8 @@ func toggle_layer(layer: StringName) -> void:
 		return
 	_layers[layer] = not _layers.get(layer, false)
 	layer_changed.emit(layer, _layers[layer])
-	if _overlay != null and is_instance_valid(_overlay) and _overlay.has_method("refresh_layers"):
-		_overlay.call("refresh_layers")
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.refresh_layers()
 
 
 func is_layer_enabled(layer: StringName) -> bool:
@@ -146,13 +145,18 @@ func get_counters() -> Dictionary[StringName, int]:
 	return {&"hits": _hit_count, &"perfect_dodges": _perfect_dodge_count}
 
 
-func _ensure_overlay() -> Control:
+func _ensure_overlay() -> DebugOverlayContract:
 	if _overlay != null and is_instance_valid(_overlay):
 		return _overlay
 	var scene := load(OVERLAY_PATH) as PackedScene
 	if scene == null:
 		return null
-	_overlay = scene.instantiate() as Control
+	var instance := scene.instantiate()
+	if not (instance is DebugOverlayContract):
+		instance.free()
+		return null
+	var contract: DebugOverlayContract = instance
+	_overlay = contract
 	add_child(_overlay)
 	_overlay.visible = false
 	return _overlay
@@ -207,11 +211,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_END:
 			browse(-history.count)
 		KEY_F7:
-			if _overlay != null and _overlay.has_method("focus_filter"):
-				_overlay.call("focus_filter")
+			if _overlay != null:
+				_overlay.focus_filter()
 		KEY_F8:
-			if _overlay != null and _overlay.has_method("reopen_all"):
-				_overlay.call("reopen_all")
+			if _overlay != null:
+				_overlay.reopen_all()
 		KEY_F5:
 			quick_save()
 		KEY_F9:
@@ -220,8 +224,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_:
 			var digit := key.physical_keycode - KEY_1
-			if digit >= 0 and digit <= 6 and _overlay != null and _overlay.has_method("apply_camera_profile"):
-				_overlay.call("apply_camera_profile", digit)
+			if digit >= 0 and digit <= 6 and _overlay != null:
+				_overlay.apply_camera_profile(digit)
 			else:
 				return
 	get_viewport().set_input_as_handled()

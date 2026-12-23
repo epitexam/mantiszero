@@ -1,5 +1,5 @@
 class_name DebugOverlay
-extends Control
+extends DebugOverlayContract
 
 const Signals := preload("res://scripts/components/signal_link.gd")
 
