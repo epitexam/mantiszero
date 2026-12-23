@@ -268,6 +268,14 @@ func _test_menu_screens() -> void:
 		var focused := screen.get_viewport().gui_get_focus_owner()
 		_check("focus initial %s" % path.get_file(),
 			focused != null and screen.is_ancestor_of(focused))
+		var unnamed: Array[String] = []
+		if screen._focus_controller != null:
+			for row: MenuRow in screen._focus_controller._rows:
+				var control := row.control
+				var text := str(control.get("text")) if "text" in control else ""
+				if text.strip_edges().is_empty() and control.accessibility_name.strip_edges().is_empty():
+					unnamed.append(String(control.name))
+		_check("noms accessibles %s" % path.get_file(), unnamed.is_empty())
 		screen.queue_free()
 		await _wait(2)
 

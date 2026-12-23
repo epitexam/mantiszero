@@ -25,6 +25,12 @@ extends MenuScreen
 func _ready() -> void:
 	screen_id = &"N03"
 	screen_title = "SETTINGS"
+	_master.accessibility_name = tr("MASTER VOLUME")
+	_music.accessibility_name = tr("MUSIC VOLUME")
+	_sfx.accessibility_name = tr("SFX VOLUME")
+	_ui_volume.accessibility_name = tr("UI VOLUME")
+	_camera.accessibility_name = tr("CAMERA IMPACT")
+	_language.accessibility_name = tr("LANGUAGE")
 	Signals.attach(_header.back_pressed, _on_back)
 	Signals.attach(_master.value_changed, _on_master_changed)
 	Signals.attach(_music.value_changed, _on_music_changed)

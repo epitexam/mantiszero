@@ -23,6 +23,7 @@ var _previous_focus: Control
 
 func _ready() -> void:
 	visible = false
+	_close.accessibility_name = tr("CLOSE")
 	Signals.attach(_cancel.pressed, _on_cancel)
 	Signals.attach(_confirm.pressed, _on_confirm)
 	Signals.attach(_close.pressed, _on_cancel)

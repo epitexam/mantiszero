@@ -26,6 +26,10 @@ const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25]
 func _ready() -> void:
 	screen_id = &"N04"
 	screen_title = "VIDEO"
+	_resolution.accessibility_name = tr("RESOLUTION")
+	_display_mode.accessibility_name = tr("DISPLAY MODE")
+	_fps_limit.accessibility_name = tr("FPS LIMIT")
+	_ui_scale.accessibility_name = tr("UI SCALE")
 	Signals.attach(_header.back_pressed, _on_back)
 	_resolution.options = _resolution_labels()
 	Signals.attach(_resolution.option_changed, _on_resolution_changed)

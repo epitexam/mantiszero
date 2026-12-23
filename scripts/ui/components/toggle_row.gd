@@ -8,6 +8,7 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 @export var label_text := "Option":
 	set(value):
 		label_text = value
+		accessibility_name = value
 		if is_node_ready():
 			_label.text = value
 
