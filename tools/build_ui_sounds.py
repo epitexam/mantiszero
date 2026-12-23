@@ -130,18 +130,6 @@ def write(name: str, samples: list[float]) -> None:
     print(target)
 
 
-def focus_tick() -> list[float]:
-    return master(mix(
-        stamp(1800, 1.4, 0.03, 0.005, 0.9),
-        body(880, 0.024, 0.007, 0.25)), 0.12)
-
-
-def slider_detent() -> list[float]:
-    return master(mix(
-        stamp(2400, 1.6, 0.03, 0.004, 0.8),
-        body(660, 0.028, 0.008, 0.3)), 0.14)
-
-
 def confirm_clack() -> list[float]:
     return master(mix(
         stamp(1300, 1.1, 0.025, 0.006, 0.6),
@@ -152,35 +140,36 @@ def confirm_clack() -> list[float]:
 
 def back_thud() -> list[float]:
     return master(mix(
-        stamp(900, 0.9, 0.02, 0.006, 0.4),
-        body(660, 0.03, 0.012, 0.35),
-        delay(body(440, 0.05, 0.025, 0.6, shape="triangle"), 0.014)), 0.28)
+        stamp(1100, 1.0, 0.022, 0.006, 0.5),
+        body(330, 0.04, 0.018, 0.5, drop=-30),
+        delay(body(220, 0.055, 0.028, 0.55, shape="triangle"), 0.016),
+        body(165, 0.06, 0.03, 0.3, shape="triangle")), 0.26)
 
 
 def error_buzz() -> list[float]:
     return master(mix(
-        body(233, 0.14, 0.09, 0.5, shape="triangle", drive=2.0),
-        body(247, 0.14, 0.09, 0.5, shape="triangle", drive=2.0),
-        stamp(700, 0.8, 0.02, 0.008, 0.3)), 0.26)
+        stamp(1500, 1.2, 0.02, 0.006, 0.5),
+        body(233, 0.13, 0.08, 0.35, shape="triangle", drive=1.8),
+        body(247, 0.13, 0.08, 0.35, shape="triangle", drive=1.8),
+        body(117, 0.12, 0.07, 0.25, shape="triangle")), 0.24)
 
 
 def pause_clunk() -> list[float]:
     return master(mix(
-        stamp(600, 0.9, 0.03, 0.008, 0.7),
-        body(220, 0.09, 0.05, 0.6, shape="triangle"),
-        body(330, 0.07, 0.04, 0.4),
-        body(110, 0.1, 0.06, 0.4, shape="triangle")), 0.30)
+        stamp(900, 1.0, 0.025, 0.008, 0.6),
+        body(330, 0.06, 0.035, 0.5),
+        delay(body(220, 0.08, 0.045, 0.5, shape="triangle"), 0.01),
+        body(110, 0.09, 0.05, 0.35, shape="triangle")), 0.30)
 
 
 def toast_blip() -> list[float]:
     return master(mix(
-        body(660, 0.025, 0.010, 0.5),
-        delay(body(880, 0.03, 0.012, 0.45), 0.03)), 0.18)
+        stamp(1600, 1.3, 0.015, 0.004, 0.4),
+        body(660, 0.02, 0.008, 0.4),
+        delay(body(880, 0.025, 0.010, 0.35), 0.024)), 0.16)
 
 
 SOUNDS = {
-    "ui_focus_tick": focus_tick,
-    "ui_slider_detent": slider_detent,
     "ui_confirm_clack": confirm_clack,
     "ui_back_thud": back_thud,
     "ui_error_buzz": error_buzz,

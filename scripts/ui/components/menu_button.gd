@@ -51,7 +51,6 @@ func _ready() -> void:
 	Signals.attach(_prompts.input_device_changed, _refresh_tone.unbind(2))
 	_apply_variation()
 	Signals.attach(focus_entered, _refresh_tone)
-	Signals.attach(focus_entered, UIAudio.play_focus_tick)
 	Signals.attach(pressed, UIAudio.play_confirm_clack)
 	Signals.attach(focus_exited, _refresh_tone)
 	Signals.attach(mouse_entered, _on_mouse_entered)

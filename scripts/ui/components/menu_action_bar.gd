@@ -37,7 +37,6 @@ func _ready() -> void:
 	_primary.text = primary_text
 	_primary.disabled = primary_disabled
 	for button: Button in [_secondary, _primary]:
-		Signals.attach(button.focus_entered, UIAudio.play_focus_tick)
 		Signals.attach(button.pressed, UIAudio.play_confirm_clack)
 	Signals.attach(_secondary.focus_entered, _secondary_focus.bind(true))
 	Signals.attach(_secondary.focus_exited, _secondary_focus.bind(false))

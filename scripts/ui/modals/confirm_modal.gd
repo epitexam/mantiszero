@@ -27,7 +27,6 @@ func _ready() -> void:
 	Signals.attach(_cancel.pressed, _on_cancel)
 	Signals.attach(_confirm.pressed, _on_confirm)
 	Signals.attach(_close.pressed, _on_cancel)
-	Signals.attach(_close.focus_entered, UIAudio.play_focus_tick)
 	_trap_focus()
 
 

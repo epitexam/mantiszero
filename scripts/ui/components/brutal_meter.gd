@@ -26,7 +26,6 @@ func _ready() -> void:
 	Signals.attach(_minus.pressed, _step.bind(-1))
 	Signals.attach(_plus.pressed, _step.bind(1))
 	Signals.attach(focus_entered, queue_redraw)
-	Signals.attach(focus_entered, UIAudio.play_focus_tick)
 	Signals.attach(focus_exited, queue_redraw)
 	_rebuild()
 	_update()
@@ -56,7 +55,6 @@ func set_value(new_value: int, emit_signal := true) -> void:
 
 
 func _step(direction: int) -> void:
-	UIAudio.play_slider_detent()
 	set_value(value + direction)
 
 
@@ -91,6 +89,5 @@ func _on_segment_input(event: InputEvent, segment_value: int) -> void:
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
-			UIAudio.play_slider_detent()
 			set_value(segment_value)
 			accept_event()

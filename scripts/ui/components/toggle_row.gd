@@ -35,26 +35,18 @@ func _ready() -> void:
 	_on.focus_mode = Control.FOCUS_NONE
 	_label.text = label_text
 	_apply_description()
-	Signals.attach(_off.pressed, _on_button_pressed.bind(false))
-	Signals.attach(_on.pressed, _on_button_pressed.bind(true))
+	Signals.attach(_off.pressed, set_on.bind(false))
+	Signals.attach(_on.pressed, set_on.bind(true))
 	Signals.attach(focus_entered, queue_redraw)
-	Signals.attach(focus_entered, UIAudio.play_focus_tick)
 	Signals.attach(focus_exited, queue_redraw)
 	_refresh()
 
 
-func _on_button_pressed(on: bool) -> void:
-	UIAudio.play_slider_detent()
-	set_on(on)
-
-
 func row_activate() -> void:
-	UIAudio.play_slider_detent()
 	set_on(not is_on)
 
 
 func row_adjust(direction: int) -> void:
-	UIAudio.play_slider_detent()
 	set_on(direction > 0)
 
 

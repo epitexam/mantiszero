@@ -78,27 +78,19 @@ func _test_ui_services() -> void:
 
 
 func _test_ui_audio() -> void:
-	for stream: AudioStream in [UIAudio.focus_tick, UIAudio.confirm_clack, UIAudio.back_thud,
-			UIAudio.slider_detent, UIAudio.error_buzz, UIAudio.pause_clunk, UIAudio.toast_blip]:
+	for stream: AudioStream in [UIAudio.confirm_clack, UIAudio.back_thud,
+			UIAudio.error_buzz, UIAudio.pause_clunk, UIAudio.toast_blip]:
 		_check("son UI disponible", stream != null)
 	_check("sons UI chargés depuis les OGG",
-		UIAudio.focus_tick.resource_path.ends_with("ui_focus_tick.ogg")
+		UIAudio.confirm_clack.resource_path.ends_with("ui_confirm_clack.ogg")
 		and UIAudio.pause_clunk.resource_path.ends_with("ui_pause_clunk.ogg")
 		and UIAudio.toast_blip.resource_path.ends_with("ui_toast_blip.ogg"))
 	var index: int = UIAudio._next
-	UIAudio._last_tick_usec = 0
-	UIAudio.play_focus_tick()
-	_check("lecteur UI alimenté", UIAudio._players[index].stream == UIAudio.focus_tick)
-	_check("hauteur du tick légèrement variée",
-		absf(UIAudio._players[index].pitch_scale - 1.0) <= UIAudio.FOCUS_JITTER + 0.0001)
-	var next_index: int = UIAudio._next
 	UIAudio.play_confirm_clack()
-	_check("voix UI cyclée", UIAudio._players[next_index].stream == UIAudio.confirm_clack)
-	_check("hauteur de validation fixe", is_equal_approx(UIAudio._players[next_index].pitch_scale, 1.0))
-	UIAudio._last_tick_usec = Time.get_ticks_usec()
-	var before: int = UIAudio._next
-	UIAudio.play_focus_tick()
-	_check("tick de focus limité en fréquence", UIAudio._next == before)
+	_check("lecteur UI alimenté", UIAudio._players[index].stream == UIAudio.confirm_clack)
+	var next_index: int = UIAudio._next
+	UIAudio.play_back_thud()
+	_check("voix UI cyclée", UIAudio._players[next_index].stream == UIAudio.back_thud)
 
 
 func _test_debug() -> void:

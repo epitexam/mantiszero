@@ -22,7 +22,6 @@ func _ready() -> void:
 	Signals.attach(_prev.pressed, _step.bind(-1))
 	Signals.attach(_next.pressed, _step.bind(1))
 	Signals.attach(focus_entered, queue_redraw)
-	Signals.attach(focus_entered, UIAudio.play_focus_tick)
 	Signals.attach(focus_exited, queue_redraw)
 	_refresh()
 
@@ -53,7 +52,6 @@ func select(index: int, emit_signal := true) -> void:
 
 
 func _step(direction: int) -> void:
-	UIAudio.play_slider_detent()
 	select(selected + direction)
 
 
