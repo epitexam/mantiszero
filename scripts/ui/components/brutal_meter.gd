@@ -84,6 +84,7 @@ func _update() -> void:
 		_output.text = "%d%%" % roundi(100.0 * value / max_value)
 	else:
 		_output.text = "%d/%d" % [value, max_value]
+	accessibility_description = _output.text
 
 
 func _on_segment_input(event: InputEvent, segment_value: int) -> void:

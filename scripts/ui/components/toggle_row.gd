@@ -81,3 +81,4 @@ func _apply_description() -> void:
 func _refresh() -> void:
 	_off.theme_type_variation = &"ToggleCellActive" if not is_on else &"ToggleCell"
 	_on.theme_type_variation = &"ToggleCellActive" if is_on else &"ToggleCell"
+	accessibility_description = tr("ON") if is_on else tr("OFF")

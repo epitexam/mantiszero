@@ -23,6 +23,7 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 @export var meta_text := "ACTIVE // 00:00:00":
 	set(value):
 		meta_text = value
+		accessibility_description = value
 		if is_node_ready():
 			_meta.text = value
 

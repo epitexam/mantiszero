@@ -59,3 +59,4 @@ func _step(direction: int) -> void:
 
 func _refresh() -> void:
 	_value.text = options[selected] if not options.is_empty() else "—"
+	accessibility_description = _value.text

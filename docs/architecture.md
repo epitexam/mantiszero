@@ -109,6 +109,25 @@ ne jamais écrire dedans à l'exécution.
 - Les clés des requêtes de voyage en mémoire sont définies par `TravelRequest`.
 - Toute évolution du format doit rester rétrocompatible en lecture.
 
+## Accessibilité
+
+Implémenté et vérifiable en test :
+
+- noms accessibles sur les contrôles sans texte (`accessibility_name`) et
+  descriptions de valeur sur les rangées composites ;
+- régions live (`accessibility_live`) sur le toast et l'annonce d'esquive
+  parfaite, via AccessKit (Godot 4.8, support lecteur d'écran natif) ;
+- mouvement réduit, effets clignotants, bouclage du focus et échelle UI
+  jusqu'à 200 % réglables dans N03/N04 ; volumes par bus dont le bus UI ;
+- remapping complet, navigation clavier/manette, indices adaptés au
+  périphérique, pause en combat, retour universel Échap/B.
+
+Validation manuelle restante (non automatisable ici) : lancer le jeu avec un
+lecteur d'écran actif (Orca sous Linux, NVDA sous Windows), parcourir N00 → N11
+au clavier et à la manette, vérifier l'annonce du nom, du rôle et de la valeur
+de chaque rangée, l'interruption de la narration au changement de focus et
+l'annonce des toasts.
+
 ## Conventions et points sensibles
 
 - Nom d'état de `StateMachine` : normalisé en `snake_case` ; renommer un nœud

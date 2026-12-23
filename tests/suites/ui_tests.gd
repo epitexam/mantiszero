@@ -504,6 +504,8 @@ func _test_focus_rows() -> void:
 	await _wait(1)
 	_check("N03 : la manette atteint le sélecteur de langue",
 		tree.root.gui_get_focus_owner() == language)
+	_check("N03 : description accessible de la langue", not language.accessibility_description.is_empty())
+	_check("N03 : description accessible du volume", not meter.accessibility_description.is_empty())
 	screen.queue_free()
 	await _wait(2)
 
