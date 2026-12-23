@@ -17,48 +17,82 @@ def length(duration: float) -> int:
     return int(RATE * duration)
 
 
-def envelope(n: int, attack: float, tau: float) -> list[float]:
+def raised_envelope(n: int, attack: float, tau: float) -> list[float]:
     out = []
     for i in range(n):
         t = i / RATE
-        a = min(1.0, t / attack) if attack > 0 else 1.0
-        out.append(a * (math.exp(-t / tau) if tau > 0 else 1.0))
+        if t < attack:
+            out.append(0.5 - 0.5 * math.cos(math.pi * t / attack))
+        else:
+            out.append(math.exp(-(t - attack) / tau))
     return out
 
 
-def noise_burst(duration: float, cutoff: float = 0.6, tau: float = 0.01) -> list[float]:
-    n = length(duration)
-    env = envelope(n, 0.001, tau)
+def svf(signal: list[float], freq: float, q: float, mode: str = "bp") -> list[float]:
+    low = 0.0
+    band = 0.0
+    f = 2 * math.sin(math.pi * min(freq, RATE / 6) / RATE)
+    damp = 1.0 / q
+    out = []
+    for x in signal:
+        high = x - low - damp * band
+        band += f * high
+        low += f * band
+        out.append({"lp": low, "bp": band, "hp": high}[mode])
+    return out
+
+
+def highpass(signal: list[float], cutoff: float) -> list[float]:
+    dt = 1.0 / RATE
+    rc = 1.0 / (2 * math.pi * cutoff)
+    alpha = rc / (rc + dt)
     out = []
     prev_x = 0.0
     prev_y = 0.0
-    for i in range(n):
-        x = rng.uniform(-1, 1)
-        y = cutoff * (prev_y + x - prev_x)
+    for x in signal:
+        y = alpha * (prev_y + x - prev_x)
         prev_x, prev_y = x, y
-        out.append(y * env[i])
+        out.append(y)
     return out
 
 
-def tone(duration: float, freq: float, tau: float, shape: str = "square",
-         sweep: float = 0.0) -> list[float]:
+def lowpass(signal: list[float], cutoff: float) -> list[float]:
+    dt = 1.0 / RATE
+    rc = 1.0 / (2 * math.pi * cutoff)
+    alpha = dt / (rc + dt)
+    out = []
+    prev = 0.0
+    for x in signal:
+        prev += alpha * (x - prev)
+        out.append(prev)
+    return out
+
+
+def stamp(freq: float, q: float, duration: float, tau: float, gain: float = 1.0) -> list[float]:
     n = length(duration)
-    env = envelope(n, 0.001, tau)
+    env = raised_envelope(n, 0.0015, tau)
+    noise = [rng.uniform(-1, 1) * env[i] for i in range(n)]
+    return [s * gain for s in svf(noise, freq, q)]
+
+
+def body(freq: float, duration: float, tau: float, gain: float = 1.0,
+         drop: float = 0.0, shape: str = "sine", drive: float = 1.0) -> list[float]:
+    n = length(duration)
+    env = raised_envelope(n, 0.002, tau)
     out = []
     phase = 0.0
     for i in range(n):
-        phase += 2 * math.pi * (freq + sweep * (i / n)) / RATE
+        phase += 2 * math.pi * (freq + drop * (i / n)) / RATE
         value = math.sin(phase)
-        if shape == "square":
-            value = 1.0 if value >= 0 else -1.0
-        elif shape == "triangle":
+        if shape == "triangle":
             value = 2 / math.pi * math.asin(value)
-        out.append(value * env[i])
+        value = math.tanh(value * drive) / math.tanh(drive) if drive > 1.0 else value
+        out.append(value * env[i] * gain)
     return out
 
 
-def gain(samples: list[float], factor: float) -> list[float]:
-    return [s * factor for s in samples]
+def delay(samples: list[float], seconds: float) -> list[float]:
+    return [0.0] * length(seconds) + samples
 
 
 def mix(*tracks: list[float]) -> list[float]:
@@ -70,18 +104,13 @@ def mix(*tracks: list[float]) -> list[float]:
     return out
 
 
-def pad(samples: list[float], duration: float) -> list[float]:
-    return samples + [0.0] * (length(duration) - len(samples))
-
-
-def crush(samples: list[float], bits: int = 7) -> list[float]:
-    levels = 2 ** (bits - 1)
-    return [round(s * levels) / levels for s in samples]
-
-
-def finish(samples: list[float], peak: float) -> list[float]:
-    top = max(1e-9, max(abs(s) for s in samples))
-    return crush([s * peak / top for s in samples])
+def master(samples: list[float], peak: float) -> list[float]:
+    shaped = lowpass(highpass(samples, 180.0), 12000.0)
+    release = length(0.005)
+    for i in range(min(release, len(shaped))):
+        shaped[-1 - i] *= i / release
+    top = max(1e-9, max(abs(s) for s in shaped))
+    return [s * peak / top for s in shaped]
 
 
 def write(name: str, samples: list[float]) -> None:
@@ -102,54 +131,51 @@ def write(name: str, samples: list[float]) -> None:
 
 
 def focus_tick() -> list[float]:
-    return finish(pad(mix(
-        gain(noise_burst(0.012, cutoff=0.85, tau=0.004), 0.6),
-        gain(tone(0.018, 1250, 0.006), 0.25)), 0.02), 0.25)
+    return master(mix(
+        stamp(1800, 1.4, 0.03, 0.005, 0.9),
+        body(880, 0.024, 0.007, 0.25)), 0.12)
 
 
 def slider_detent() -> list[float]:
-    return finish(pad(mix(
-        noise_burst(0.012, cutoff=0.9, tau=0.003),
-        gain(tone(0.02, 1650, 0.005), 0.3)), 0.025), 0.3)
+    return master(mix(
+        stamp(2400, 1.6, 0.03, 0.004, 0.8),
+        body(660, 0.028, 0.008, 0.3)), 0.14)
 
 
 def confirm_clack() -> list[float]:
-    return finish(pad(mix(
-        noise_burst(0.02, cutoff=0.5, tau=0.008),
-        gain(tone(0.05, 420, 0.02), 0.5),
-        gain(tone(0.06, 120, 0.03, "triangle"), 0.6)), 0.07), 0.45)
+    return master(mix(
+        stamp(1300, 1.1, 0.025, 0.006, 0.6),
+        body(440, 0.045, 0.020, 0.5, drop=20),
+        delay(body(660, 0.035, 0.016, 0.4), 0.018),
+        body(220, 0.05, 0.025, 0.35, shape="triangle")), 0.32)
 
 
 def back_thud() -> list[float]:
-    return finish(pad(mix(
-        gain(tone(0.07, 210, 0.035, "triangle", sweep=-90), 0.7),
-        gain(noise_burst(0.012, cutoff=0.25, tau=0.006), 0.5)), 0.09), 0.4)
+    return master(mix(
+        stamp(900, 0.9, 0.02, 0.006, 0.4),
+        body(660, 0.03, 0.012, 0.35),
+        delay(body(440, 0.05, 0.025, 0.6, shape="triangle"), 0.014)), 0.28)
 
 
 def error_buzz() -> list[float]:
-    n = length(0.12)
-    env = envelope(n, 0.002, 0.12)
-    out = []
-    phase = 0.0
-    for i in range(n):
-        t = i / RATE
-        phase += 2 * math.pi * 108 / RATE
-        gate = 1.0 if math.sin(2 * math.pi * 32 * t) >= -0.2 else 0.25
-        out.append((1.0 if math.sin(phase) >= 0 else -1.0) * gate * env[i])
-    return finish(pad(out, 0.13), 0.35)
+    return master(mix(
+        body(233, 0.14, 0.09, 0.5, shape="triangle", drive=2.0),
+        body(247, 0.14, 0.09, 0.5, shape="triangle", drive=2.0),
+        stamp(700, 0.8, 0.02, 0.008, 0.3)), 0.26)
 
 
 def pause_clunk() -> list[float]:
-    return finish(pad(mix(
-        noise_burst(0.02, cutoff=0.4, tau=0.008),
-        gain(tone(0.06, 230, 0.025), 0.5),
-        gain(tone(0.09, 92, 0.05, "triangle"), 0.7)), 0.10), 0.5)
+    return master(mix(
+        stamp(600, 0.9, 0.03, 0.008, 0.7),
+        body(220, 0.09, 0.05, 0.6, shape="triangle"),
+        body(330, 0.07, 0.04, 0.4),
+        body(110, 0.1, 0.06, 0.4, shape="triangle")), 0.30)
 
 
 def toast_blip() -> list[float]:
-    first = pad(tone(0.014, 900, 0.006), 0.024)
-    second = tone(0.016, 1220, 0.007)
-    return finish(mix(first, [0.0] * length(0.024) + second), 0.2)
+    return master(mix(
+        body(660, 0.025, 0.010, 0.5),
+        delay(body(880, 0.03, 0.012, 0.45), 0.03)), 0.18)
 
 
 SOUNDS = {

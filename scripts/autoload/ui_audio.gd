@@ -6,6 +6,9 @@ extends Node
 const UI_BUS := &"UI"
 const SFX_DIR := "res://assets/audio/ui/"
 const VOICES := 4
+const TICK_INTERVAL_USEC := 25000
+const FOCUS_JITTER := 0.02
+const DETENT_JITTER := 0.01
 
 var focus_tick: AudioStream
 var confirm_clack: AudioStream
@@ -17,10 +20,13 @@ var toast_blip: AudioStream
 
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
+var _last_tick_usec := 0
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_rng.randomize()
 	focus_tick = _load_stream("ui_focus_tick", 760.0)
 	confirm_clack = _load_stream("ui_confirm_clack", 550.0)
 	back_thud = _load_stream("ui_back_thud", 300.0)
@@ -36,7 +42,11 @@ func _ready() -> void:
 
 
 func play_focus_tick() -> void:
-	_play(focus_tick)
+	var now := Time.get_ticks_usec()
+	if now - _last_tick_usec < TICK_INTERVAL_USEC:
+		return
+	_last_tick_usec = now
+	_play(focus_tick, FOCUS_JITTER)
 
 
 func play_confirm_clack() -> void:
@@ -48,7 +58,7 @@ func play_back_thud() -> void:
 
 
 func play_slider_detent() -> void:
-	_play(slider_detent)
+	_play(slider_detent, DETENT_JITTER)
 
 
 func play_error_buzz() -> void:
@@ -82,11 +92,12 @@ func _load_stream(file_name: String, frequency: float) -> AudioStream:
 	return click
 
 
-func _play(stream: AudioStream) -> void:
+func _play(stream: AudioStream, pitch_jitter := 0.0) -> void:
 	if stream == null or _players.is_empty():
 		return
 	var player := _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = stream
+	player.pitch_scale = 1.0 + _rng.randf_range(-pitch_jitter, pitch_jitter)
 	if DisplayServer.get_name() != "headless":
 		player.play()
