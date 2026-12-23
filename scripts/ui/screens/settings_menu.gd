@@ -16,6 +16,7 @@ extends MenuScreen
 @onready var _show_fps: ToggleRow = %ShowFps
 @onready var _reduced_motion: ToggleRow = %ReducedMotion
 @onready var _show_damage: ToggleRow = %ShowDamage
+@onready var _menu_looping: ToggleRow = %MenuLooping
 @onready var _video_button: MenuRowButton = %VideoButton
 @onready var _controls_button: MenuRowButton = %ControlsButton
 @onready var _menu_controls_button: MenuRowButton = %MenuControlsButton
@@ -44,6 +45,7 @@ func _ready() -> void:
 	Signals.attach(_show_fps.toggled, SettingsManager.set_show_fps)
 	Signals.attach(_reduced_motion.toggled, SettingsManager.set_reduced_motion)
 	Signals.attach(_show_damage.toggled, SettingsManager.set_show_damage)
+	Signals.attach(_menu_looping.toggled, _on_focus_loops_toggled)
 	Signals.attach(_video_button.pressed, _on_video_pressed)
 	Signals.attach(_controls_button.pressed, _on_controls_pressed)
 	Signals.attach(_menu_controls_button.pressed, _on_menu_controls_pressed)
@@ -62,6 +64,7 @@ func _ready() -> void:
 		MenuRow.for_composite(_camera),
 		MenuRow.for_composite(_language),
 		MenuRow.for_composite(_show_damage),
+		MenuRow.for_composite(_menu_looping),
 		MenuRow.for_button(_video_button),
 		MenuRow.for_button(_controls_button),
 		MenuRow.for_button(_menu_controls_button),
@@ -88,6 +91,7 @@ func _refresh() -> void:
 	_show_fps.set_on(SettingsManager.show_fps, false)
 	_reduced_motion.set_on(SettingsManager.reduced_motion, false)
 	_show_damage.set_on(SettingsManager.show_damage, false)
+	_menu_looping.set_on(SettingsManager.focus_loops, false)
 
 
 func _on_settings_changed(_section: StringName) -> void:
@@ -117,6 +121,11 @@ func _on_fullscreen_toggled(on: bool) -> void:
 
 func _on_language_changed(index: int) -> void:
 	SettingsManager.set_language("fr" if index == 1 else "en")
+
+
+func _on_focus_loops_toggled(enabled: bool) -> void:
+	SettingsManager.set_focus_loops(enabled)
+	refresh_rows()
 
 
 func _on_back() -> void:

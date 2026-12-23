@@ -191,3 +191,5 @@ TENSION,TENSION,TENSION
 SYSTEM,SYSTEM,SYSTÈME
 NAVIGATION,NAVIGATION,NAVIGATION
 VALIDATION,VALIDATION,VALIDATION
+Menu looping,MENU LOOPING,BOUCLAGE DES MENUS
+Wrap focus at the first and last row.,Wrap focus at the first and last row.,Boucle le focus entre la première et la dernière rangée.

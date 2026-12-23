@@ -471,7 +471,7 @@ func _test_focus_rows() -> void:
 	tree.root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 17 rangées focusables", controller.row_count() == 17)
+	_check("N03 : 18 rangées focusables", controller.row_count() == 18)
 	var back := (screen.get_node("%Header") as MenuHeader).back_button()
 	controller.focus_row(controller.row_count() - 1)
 	await _wait(1)
@@ -649,6 +649,30 @@ func _csv_first_field(line: String) -> String:
 	if line.begins_with("\""):
 		return line.substr(1, line.find("\"", 1) - 1)
 	return line.get_slice(",", 0)
+
+
+func _test_focus_looping() -> void:
+	var previous: bool = SettingsManager.focus_loops
+	var controller := MenuFocusController.new()
+	tree.root.add_child(controller)
+	var first := Button.new()
+	var second := Button.new()
+	tree.root.add_child(first)
+	tree.root.add_child(second)
+	controller.register_rows([MenuRow.for_button(first), MenuRow.for_button(second)])
+	SettingsManager.focus_loops = false
+	controller.refresh_neighbors()
+	_check("focus sans bouclage aux extrémités",
+		first.focus_neighbor_top == first.get_path_to(first)
+		and second.focus_neighbor_bottom == second.get_path_to(second))
+	SettingsManager.focus_loops = true
+	controller.refresh_neighbors()
+	_check("focus bouclé rétabli", first.focus_neighbor_top == first.get_path_to(second))
+	SettingsManager.focus_loops = previous
+	controller.queue_free()
+	first.queue_free()
+	second.queue_free()
+	await _wait(1)
 
 
 func _test_controller_navigation() -> void:
