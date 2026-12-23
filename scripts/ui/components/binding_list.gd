@@ -41,7 +41,7 @@ func setup(actions: Array, groups: Dictionary) -> void:
 		child.queue_free()
 	_binding_buttons.clear()
 	for group_title: String in groups:
-		_add_group_header(str(group_title))
+		_add_group_header(tr(group_title))
 		for action: StringName in groups[group_title]:
 			if action in _actions:
 				_add_binding_row(action)

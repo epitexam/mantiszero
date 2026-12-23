@@ -581,6 +581,40 @@ func _test_localization() -> void:
 	TranslationServer.set_locale(previous)
 
 
+func _test_translation_keys() -> void:
+	var regex := RegEx.new()
+	var _compiled := regex.compile("tr\\(\"([^\"]+)\"\\)")
+	var keys: Dictionary[String, bool] = {}
+	_collect_tr_keys("res://scripts/ui", regex, keys)
+	var known: Dictionary[String, bool] = {}
+	for line: String in FileAccess.get_file_as_string("res://localization/ui.csv").split("\n"):
+		if line.is_empty() or line.begins_with("keys,"):
+			continue
+		known[_csv_first_field(line)] = true
+	var missing: Array[String] = []
+	for key: String in keys:
+		if not known.has(key):
+			missing.append(key)
+	_check("clés tr() littérales présentes au CSV (%d)" % keys.size(), missing.is_empty())
+
+
+func _collect_tr_keys(directory: String, regex: RegEx, keys: Dictionary[String, bool]) -> void:
+	for file in DirAccess.get_files_at(directory):
+		if file.get_extension() != "gd":
+			continue
+		var text := FileAccess.get_file_as_string(directory.path_join(file))
+		for entry in regex.search_all(text):
+			keys[entry.get_string(1)] = true
+	for folder in DirAccess.get_directories_at(directory):
+		_collect_tr_keys(directory.path_join(folder), regex, keys)
+
+
+func _csv_first_field(line: String) -> String:
+	if line.begins_with("\""):
+		return line.substr(1, line.find("\"", 1) - 1)
+	return line.get_slice(",", 0)
+
+
 func _test_controller_navigation() -> void:
 	var scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
 	var screen := scene.instantiate() as MenuScreen

@@ -164,7 +164,7 @@ description = "Minimal counter in the top-right corner."
 unique_name_in_owner = true
 layout_mode = 2
 label_text = "Reduced motion"
-description = "Stops flashes, shakes and camera motion."
+description = "Stops flashes and camera motion."
 
 [node name="DisplayRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
