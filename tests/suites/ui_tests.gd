@@ -32,22 +32,22 @@ func _test_ui_services() -> void:
 	router.open_pause()
 	await _wait(2)
 	_check("UIRouter ouvre N02 et met le jeu en pause",
-		tree.paused and router._stack.size() == 1)
+		tree.paused and router.screens().size() == 1)
 	router.close_pause()
 	await _wait(2)
-	_check("UIRouter reprend le jeu", not tree.paused and router._stack.is_empty())
+	_check("UIRouter reprend le jeu", not tree.paused and router.screens().is_empty())
 
 	# Modale : bloque la couche menu tant qu'elle est ouverte.
 	router.confirm("TEST", "TEST", Callable())
 	await _wait(2)
 	_check("modale bloque la couche menu",
 		router.is_blocking()
-		and router._menu_layer.process_mode == Node.PROCESS_MODE_DISABLED)
+		and router.get_node("MenuLayer").process_mode == Node.PROCESS_MODE_DISABLED)
 	router.confirm_modal().cancel_button().pressed.emit()
 	await _wait(2)
 	_check("fermeture modale débloque la couche menu",
 		not router.is_blocking()
-		and router._menu_layer.process_mode == Node.PROCESS_MODE_ALWAYS)
+		and router.get_node("MenuLayer").process_mode == Node.PROCESS_MODE_ALWAYS)
 
 	# N05 : DEPLOY demande confirmation avant de lancer le niveau.
 	router._on_screen_action(MenuActions.GAME_DEPLOY,
@@ -209,9 +209,9 @@ func _test_endgame_screens() -> void:
 	Combat.resolve(hit)
 	event_bus.player_died.emit()
 	await _wait(2)
-	_check("mort -> N09 unique", tree.paused and router._has_screen(&"N09") and router._stack.size() == 1)
+	_check("mort -> N09 unique", tree.paused and router.has_screen(&"N09") and router.screens().size() == 1)
 	_check("mort : HUD et debug masqués", not (sandbox.get_node("HUD") as CanvasLayer).visible and not debug_node.is_open())
-	_check("mort : hitstop terminé et dégâts inclus", not TimeDirector.hitstop_active and Engine.time_scale == 1.0 and (router._stack[-1] as Defeat)._damage.text == str(damage + 100))
+	_check("mort : hitstop terminé et dégâts inclus", not TimeDirector.hitstop_active and Engine.time_scale == 1.0 and (router.screens()[-1] as Defeat)._damage.text == str(damage + 100))
 	debug_node.toggle()
 	var path: String = debug_node.export_report()
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -226,7 +226,7 @@ func _test_endgame_screens() -> void:
 	_check("fin de partie nettoyée", not tree.paused)
 	event_bus.mission_completed.emit(game_state.run_stats)
 	await _wait(2)
-	_check("mission -> N10 affiché", tree.paused and router._has_screen(&"N10"))
+	_check("mission -> N10 affiché", tree.paused and router.has_screen(&"N10"))
 	router.clear_stack()
 	await _wait(2)
 
@@ -274,10 +274,10 @@ func _test_boot_screen_routing() -> void:
 	var start := frame.content().get_node("Start") as Button
 	start.pressed.emit()
 	await _wait(2)
-	_check("PRESS START route vers N01", router._has_screen(&"N01"))
+	_check("PRESS START route vers N01", router.has_screen(&"N01"))
 	await _wait_until(func() -> bool: return not title.visible, 60)
 	_check("N01 : titre masqué après le fondu", not title.visible)
-	var n01 := router._stack[-1]
+	var n01 := router.screens()[-1]
 	var n01_frame := n01.get_node("Frame") as MenuFrame
 	var new_game := n01_frame.content().get_node("Items/NewGame") as Control
 	new_game.grab_focus()

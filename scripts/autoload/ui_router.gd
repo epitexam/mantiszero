@@ -19,20 +19,6 @@ const World := preload("res://scripts/levels/world_manager.gd")
 const CampaignRoutes := preload("res://scripts/levels/campaign_routes.gd")
 const MenuPause := preload("res://scripts/ui/menu_pause.gd")
 
-const SCREEN_PATHS := {
-	&"N00": "res://scenes/ui/screens/title_screen.tscn",
-	&"N01": "res://scenes/ui/screens/main_menu.tscn",
-	&"N02": "res://scenes/ui/screens/pause_menu.tscn",
-	&"N03": "res://scenes/ui/screens/settings_menu.tscn",
-	&"N04": "res://scenes/ui/screens/video_settings.tscn",
-	&"N05": "res://scenes/ui/screens/level_select.tscn",
-	&"N06": "res://scenes/ui/screens/keybindings_menu.tscn",
-	&"N07": "res://scenes/ui/screens/menu_controls.tscn",
-	&"N09": "res://scenes/ui/screens/game_over.tscn",
-	&"N10": "res://scenes/ui/screens/mission_clear.tscn",
-	&"N11": "res://scenes/ui/screens/credits.tscn",
-}
-
 var _routes := CampaignRoutes.new()
 var _pause := MenuPause.new()
 var _ending := false
@@ -40,14 +26,8 @@ var last_action := ""
 
 var _menu_layer: CanvasLayer
 var _modal_layer: CanvasLayer
-var _stack: Array[MenuScreen] = []
-var _focus_memory: Array[WeakRef] = []
-var _boot_screen: MenuScreen
-var _covered_scene: CanvasItem
-var _covered_hud: CanvasLayer
+var _menu: MenuStack
 var _modals: UIModals
-# Le catalogue fixe borne ce cache. Aucune instance d'écran n'est conservée.
-var _screens: Dictionary[StringName, PackedScene] = {}
 var _game_scene: PackedScene
 
 
@@ -60,6 +40,14 @@ func _ready() -> void:
 	_menu_layer.name = "MenuLayer"
 	_menu_layer.layer = MENU_LAYER
 	add_child(_menu_layer)
+	_menu = MenuStack.new()
+	_menu.name = "MenuStack"
+	add_child(_menu)
+	_menu.setup(_menu_layer, func() -> bool: return not _ending)
+	Signals.attach(_menu.screen_added, _on_screen_added)
+	Signals.attach(_menu.screen_removed, _on_screen_removed)
+	Signals.attach(_menu.screen_pushed, screen_pushed.emit)
+	Signals.attach(_menu.screen_popped, screen_popped.emit)
 	_modal_layer = CanvasLayer.new()
 	_modal_layer.name = "ModalLayer"
 	_modal_layer.layer = MODAL_LAYER
@@ -85,10 +73,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _is_cancel_event(event) and _showing_result():
 		get_viewport().set_input_as_handled()
 		return_to_title()
-	elif _is_cancel_event(event) and not _stack.is_empty():
+	elif _is_cancel_event(event) and not _menu.is_empty():
 		pop_screen()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"pause") and _stack.is_empty() and not get_tree().current_scene is MenuScreen:
+	elif event.is_action_pressed(&"pause") and _menu.is_empty() and not get_tree().current_scene is MenuScreen:
 		open_pause()
 		get_viewport().set_input_as_handled()
 
@@ -113,48 +101,28 @@ func _is_cancel_event(event: InputEvent) -> bool:
 func _sync_boot_screen() -> void:
 	if not is_inside_tree():
 		return
-	if _boot_screen != null and not is_instance_valid(_boot_screen):
-		_boot_screen = null
-	var current := get_tree().current_scene
-	if current == null or not is_instance_valid(current) or current == _boot_screen:
+	var boot := _menu.sync_boot_screen()
+	if boot == null:
 		return
-	if not (current is MenuScreen):
-		return
-	_boot_screen = current as MenuScreen
-	if not _boot_screen.action_requested.is_connected(_on_screen_action):
-		Signals.attach(_boot_screen.action_requested, _on_screen_action)
+	if not boot.action_requested.is_connected(_on_screen_action):
+		Signals.attach(boot.action_requested, _on_screen_action)
 
 
 func push_screen(id: StringName,
 		context: Dictionary[StringName, Variant] = {}) -> MenuScreen:
-	var path: String = SCREEN_PATHS.get(id, "")
-	if path.is_empty() or not ResourceLoader.exists(path):
-		push_warning("UIRouter : écran introuvable %s" % id)
-		return null
-	if not _screens.has(id):
-		var packed := load(path) as PackedScene
-		if not packed:
-			return null
-		_screens[id] = packed
-	var scene := _screens[id]
-	var screen := scene.instantiate() as MenuScreen
-	if screen == null:
-		return null
-	_focus_memory.push_back(weakref(get_viewport().gui_get_focus_owner()))
-	if not _stack.is_empty():
-		var previous := _stack[-1]
-		previous.visible = false
-		previous.process_mode = Node.PROCESS_MODE_DISABLED
-	_menu_layer.add_child(screen)
-	_stack.push_back(screen)
-	if id == &"N02":
+	return _menu.push_screen(id, context)
+
+
+func _on_screen_added(screen: MenuScreen) -> void:
+	if screen.screen_id == &"N02":
 		_sync_debug_layer(is_blocking())
 	Signals.attach(screen.action_requested, _on_screen_action)
-	screen.on_context(context)
-	_animate_enter(screen)
-	_focus_screen.call_deferred(screen)
-	screen_pushed.emit(id)
-	return screen
+
+
+func _on_screen_removed(screen: MenuScreen) -> void:
+	if screen.screen_id == &"N02":
+		_sync_debug_layer(is_blocking())
+		_pause.release()
 
 
 func _open_screen(id: StringName) -> void:
@@ -163,120 +131,41 @@ func _open_screen(id: StringName) -> void:
 
 
 func _showing_result() -> bool:
-	return _has_screen(&"N09") or _has_screen(&"N10")
+	return _menu.has_screen(&"N09") or _menu.has_screen(&"N10")
 
 
 func pop_screen() -> void:
 	if _showing_result():
 		return_to_title()
 		return
-	if _stack.is_empty():
-		return
-	var screen: MenuScreen = _stack.pop_back()
-	var id := screen.screen_id
-	if _stack.is_empty():
-		_restore_scene()
-	_detach(screen)
-	var memory: WeakRef = _focus_memory.pop_back() if not _focus_memory.is_empty() else null
-	if not _stack.is_empty():
-		var previous := _stack[-1]
-		previous.visible = true
-		previous.process_mode = Node.PROCESS_MODE_INHERIT
-		_focus_screen.call_deferred(previous, memory)
-	elif get_tree().current_scene is MenuScreen:
-		_focus_screen.call_deferred(get_tree().current_scene, memory)
-	if id == &"N02":
-		_sync_debug_layer(is_blocking())
-		_pause.release()
-	screen_popped.emit(id)
-
-
-# L’écran peut déjà avoir été fermé ou remplacé au moment du rappel.
-func _focus_screen(screen: MenuScreen, memory: WeakRef = null) -> void:
-	if not is_instance_valid(screen) or not screen.is_visible_in_tree():
-		return
-	if not _stack.is_empty() and _stack.back() != screen:
-		return
-	var target: Object = memory.get_ref() if memory else null
-	var remembered := target as Control
-	if remembered and remembered.is_visible_in_tree() and screen.is_ancestor_of(remembered):
-		remembered.grab_focus()
-	else:
-		screen.focus_first()
+	var _popped := _menu.pop_screen()
 
 
 func clear_stack(keep_paused := false) -> void:
 	if _showing_result():
 		Debug.leave_result()
-	for screen: MenuScreen in _stack.duplicate():
-		_detach(screen)
-	_stack.clear()
-	_focus_memory.clear()
-	_restore_scene()
+	_menu.clear()
 	_sync_debug_layer(is_blocking())
 	if not keep_paused:
 		_pause.release()
 
 
-func _detach(node: Node) -> void:
-	if not is_instance_valid(node):
-		return
-	var parent := node.get_parent()
-	if parent != null:
-		parent.remove_child(node)
-	node.queue_free()
+func has_screen(id: StringName) -> bool:
+	return _menu.has_screen(id)
 
 
-func _has_screen(id: StringName) -> bool:
-	for screen: MenuScreen in _stack:
-		if screen.screen_id == id:
-			return true
-	return false
+func screens() -> Array[MenuScreen]:
+	return _menu.screens()
 
 
-# Le HUD a son propre CanvasLayer et ne suit pas la visibilité du monde.
-func _cover_scene(screen: MenuScreen) -> void:
-	if _stack.is_empty() or _stack.front() != screen or is_instance_valid(_covered_scene):
-		return
-	var scene := get_tree().current_scene
-	if screen.screen_id == &"N01" and scene is MenuScreen and (scene as MenuScreen).visible:
-		_covered_scene = scene
-	elif screen.screen_id == &"N02" and scene is Node2D:
-		if (scene as Node2D).visible:
-			_covered_scene = scene
-		var hud := scene.get_node_or_null("HUD") as CanvasLayer
-		if hud != null and hud.visible:
-			_covered_hud = hud
-			hud.hide()
-	if is_instance_valid(_covered_scene):
-		_covered_scene.hide()
-
-
-func _restore_scene() -> void:
-	if is_instance_valid(_covered_scene):
-		_covered_scene.show()
-	if is_instance_valid(_covered_hud) and not _ending:
-		_covered_hud.show()
-	_covered_scene = null
-	_covered_hud = null
-
-
-func _animate_enter(screen: MenuScreen) -> void:
-	# La pause doit être opaque dès la première image, même en plein combat.
-	if screen.screen_id == &"N02" or SettingsManager.reduced_motion:
-		_cover_scene(screen)
-		return
-	screen.modulate.a = 0.0
-	var tween := screen.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT) \
-		.set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	var _fade := tween.tween_property(screen, "modulate:a", 1.0, UiTokens.MOTION_ENTER)
-	Signals.attach(tween.finished, _cover_scene.bind(screen))
+func menu_stack() -> MenuStack:
+	return _menu
 
 
 # --- Pause ---
 
 func open_pause() -> void:
-	if _has_screen(&"N02") or _ending or _showing_result() or is_blocking():
+	if has_screen(&"N02") or _ending or _showing_result() or is_blocking():
 		return
 	_pause.acquire(get_tree())
 	if push_screen(&"N02") == null:
@@ -284,12 +173,12 @@ func open_pause() -> void:
 
 
 func close_pause() -> void:
-	while _has_screen(&"N02") and not _showing_result():
+	while has_screen(&"N02") and not _showing_result():
 		pop_screen()
 
 
 func toggle_pause() -> void:
-	if _has_screen(&"N02"):
+	if has_screen(&"N02"):
 		close_pause()
 	else:
 		open_pause()
@@ -413,17 +302,16 @@ func confirm_modal() -> ConfirmModal:
 
 
 func _set_menu_blocked(blocked: bool) -> void:
-	if _menu_layer == null:
+	if _menu == null:
 		return
 	_sync_debug_layer(blocked)
-	_menu_layer.process_mode = (
-		Node.PROCESS_MODE_DISABLED if blocked else Node.PROCESS_MODE_ALWAYS)
+	_menu.set_blocked(blocked)
 
 
 # Le calque N08 passe devant les menus et les modales. Le masquer sans
 # fermer ses panneaux conserve la disposition et la trace de combat.
 func _sync_debug_layer(modal_open: bool) -> void:
-	Debug.visible = Debug.is_available() and not modal_open and not _has_screen(&"N02")
+	Debug.visible = Debug.is_available() and not modal_open and not has_screen(&"N02")
 
 
 # --- Dispatch des actions d'écran ---
@@ -540,7 +428,7 @@ func _show_result(id: StringName) -> void:
 
 func inspect_ui() -> Dictionary:
 	var stack: Array[String] = []
-	for screen: MenuScreen in _stack:
+	for screen: MenuScreen in _menu.screens():
 		stack.append(screen.screen_id)
 	var focus := get_viewport().gui_get_focus_owner()
 	var hovered := get_viewport().gui_get_hovered_control()
@@ -562,7 +450,7 @@ func inspect_ui() -> Dictionary:
 
 
 func _on_controller_disconnected() -> void:
-	if _stack.is_empty() and not is_blocking() and not _ending:
+	if _menu.is_empty() and not is_blocking() and not _ending:
 		_pause.acquire(get_tree())
 		confirm("CONTROLLER DISCONNECTED",
 				"Reconnect the controller or continue with keyboard.",

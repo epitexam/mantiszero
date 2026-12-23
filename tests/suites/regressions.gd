@@ -126,7 +126,7 @@ func check_results() -> void:
 			await tree.scene_changed
 		EventBus.mission_completed.emit(GameState.run_stats)
 		await ticks(3)
-		check("Bilan en pause", tree.paused and router._has_screen(&"N10"))
+		check("Bilan en pause", tree.paused and router.has_screen(&"N10"))
 		var event: InputEvent
 		if controller:
 			var pad := InputEventJoypadButton.new()
@@ -141,7 +141,7 @@ func check_results() -> void:
 		Input.parse_input_event(event)
 		await ticks(10)
 		check("Sortie du bilan au titre", tree.current_scene is MenuScreen and not tree.paused
-				and not debug._postmortem and router._stack.is_empty())
+				and not debug._postmortem and router.screens().is_empty())
 
 
 func check_movement(player: Player, grunt: Grunt) -> void:

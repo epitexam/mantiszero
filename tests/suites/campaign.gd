@@ -81,7 +81,7 @@ func run() -> void:
 		await world.travel_to("level_01", Vector2i(1, 2))
 		world.player.position = Vector2(1000, 620)
 		await ticks(6)
-		check("Portail de fin de secteur", tree.paused and ui._has_screen(&"N10"))
+		check("Portail de fin de secteur", tree.paused and ui.has_screen(&"N10"))
 		ui.deploy_next_sector()
 		await ticks(55)
 		check("Déploiement suivant", not tree.paused and game.level_id == "level_02")
