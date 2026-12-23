@@ -181,9 +181,13 @@ func open_pause() -> void:
 	_pause.acquire(get_tree())
 	if push_screen(&"N02") == null:
 		_pause.release()
+	else:
+		UIAudio.play_pause_clunk()
 
 
 func close_pause() -> void:
+	if has_screen(&"N02") and not _showing_result():
+		UIAudio.play_back_thud()
 	while has_screen(&"N02") and not _showing_result():
 		pop_screen()
 

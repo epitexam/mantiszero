@@ -12,6 +12,8 @@ var confirm_clack: AudioStream
 var back_thud: AudioStream
 var slider_detent: AudioStream
 var error_buzz: AudioStream
+var pause_clunk: AudioStream
+var toast_blip: AudioStream
 
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -24,6 +26,8 @@ func _ready() -> void:
 	back_thud = _load_stream("ui_back_thud", 300.0)
 	slider_detent = _load_stream("ui_slider_detent", 920.0)
 	error_buzz = _load_stream("ui_error_buzz", 155.0)
+	pause_clunk = _load_stream("ui_pause_clunk", 220.0)
+	toast_blip = _load_stream("ui_toast_blip", 900.0)
 	for index in VOICES:
 		var player := AudioStreamPlayer.new()
 		player.bus = UI_BUS
@@ -49,6 +53,14 @@ func play_slider_detent() -> void:
 
 func play_error_buzz() -> void:
 	_play(error_buzz)
+
+
+func play_pause_clunk() -> void:
+	_play(pause_clunk)
+
+
+func play_toast_blip() -> void:
+	_play(toast_blip)
 
 
 func _load_stream(file_name: String, frequency: float) -> AudioStream:

@@ -25,6 +25,7 @@ func _ready() -> void:
 
 
 func show_message(message: String) -> void:
+	UIAudio.play_toast_blip()
 	_label.text = message
 	visible = true
 	_timer.start()
