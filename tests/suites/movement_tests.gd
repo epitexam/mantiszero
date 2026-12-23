@@ -67,20 +67,20 @@ func _setup_sandbox() -> Sandbox:
 	var grunt: Grunt = sandbox.get_node("Grunt")
 	var display: Display = sandbox.get_node("HUD/CombatDisplay")
 	display._scan()
-	_check("HUD : adversaire unique", display.rival == grunt)
+	_check("HUD : adversaire unique", display.model().rival == grunt)
 	var second := (load("res://scenes/enemies/grunt.tscn") as PackedScene).instantiate() as Grunt
 	sandbox.add_child(second)
 	display._scan()
-	_check("HUD : panneau masqué en groupe", display.rival == null)
+	_check("HUD : panneau masqué en groupe", display.model().rival == null)
 	second.queue_free()
 	grunt.queue_free()
 	display._scan()
-	_check("HUD : panneau retiré en exploration", display.rival == null)
+	_check("HUD : panneau retiré en exploration", display.model().rival == null)
 	var prompts := InputPromptManager
 	prompts._set_device(&"gamepad", "Test", &"playstation")
-	_check("HUD : aide manette", "[CROSS]" in display._bindings)
+	_check("HUD : aide manette", "[CROSS]" in display.model().bindings)
 	prompts._set_device(&"keyboard", "", &"keyboard")
-	_check("HUD : retour clavier", "[CROSS]" not in display._bindings)
+	_check("HUD : retour clavier", "[CROSS]" not in display.model().bindings)
 	_dummy = (load("res://scenes/enemies/dummy.tscn") as PackedScene).instantiate()
 	sandbox.add_child(_dummy)
 	_dummy.global_position = Vector2(360, 656)
@@ -116,8 +116,8 @@ func _test_pause_render(sandbox: Sandbox) -> void:
 	var overlay := Debug._overlay as DebugOverlay
 	var panels := overlay.get_node("EntityPanels") as Panels
 	var frame_count := Debug.history.count
-	display._help_time = 0.0
-	display._sector_time = 0.0
+	display.model().help_time = 0.0
+	display.model().sector_time = 0.0
 	router.open_pause()
 	_check("Pause : HUD et debug retirés dès l’ouverture", not hud.visible
 			and not overlay.is_visible_in_tree() and not Debug._status.is_visible_in_tree())
@@ -133,7 +133,7 @@ func _test_pause_render(sandbox: Sandbox) -> void:
 	_check("Pause : monde et HUD restaurés", sandbox.visible and hud.visible and not tree.paused)
 	_check("Pause : mêmes panneaux et même trace", overlay.is_visible_in_tree()
 			and panels.is_physics_processing() and frame_count > 0 and Debug.history.count == frame_count)
-	_check("Pause : aide expirée non relancée", display._help_time <= 0.0 and display._center_hint().is_empty())
+	_check("Pause : aide expirée non relancée", display.model().help_time <= 0.0 and display._center_hint().is_empty())
 	Debug.toggle()
 	hud.hide()
 	router.open_pause()
@@ -345,11 +345,11 @@ func _test_hitbox() -> void:
 	data.hitbox_frames = [f1, f2]
 	_player.first_attack = data
 	var display: Display = _player.get_node("../HUD/CombatDisplay")
-	var before: int = display._hits
+	var before: int = display.model().hits
 	_check("même groupe = un seul hit (5)", await _attack_damage(_dummy) == 5)
-	_check("HUD : groupe compté une seule fois", display._hits == before + 1 and before > 0)
+	_check("HUD : groupe compté une seule fois", display.model().hits == before + 1 and before > 0)
 	display._tick_feedback(2.0)
-	_check("HUD : expiration du combo", display._hits == 0 and display._numbers.is_empty())
+	_check("HUD : expiration du combo", display.model().hits == 0 and display.model().numbers.is_empty())
 	var settings := SettingsManager
 	var previous: bool = settings.show_damage
 	settings.set_show_damage(true)
@@ -357,16 +357,16 @@ func _test_hitbox() -> void:
 	hit.attacker = _player
 	hit.hit_frame = f1
 	Combat.resolve(hit)
-	var amount: int = display._numbers[-1].amount if not display._numbers.is_empty() else 0
+	var amount: int = display.model().numbers[-1].amount if not display.model().numbers.is_empty() else 0
 	_check("HUD : dégâts réels", amount == 5)
 	settings.set_show_damage(false)
 	Combat.resolve(hit)
-	_check("HUD : chiffres désactivés, combo actif", display._numbers.is_empty() and display._hits == 2)
+	_check("HUD : chiffres désactivés, combo actif", display.model().numbers.is_empty() and display.model().hits == 2)
 	settings.set_show_damage(previous)
 	var counter := HitResult.new(_player)
 	counter.damage_dealt = 1
 	display._on_hit(counter)
-	_check("HUD : impact reçu interrompt le combo", display._hits == 0 and display._impact_left > 0)
+	_check("HUD : impact reçu interrompt le combo", display.model().hits == 0 and display.model().impact_left > 0)
 	await _wait_until(func() -> bool: return not TimeDirector.hitstop_active and is_equal_approx(Engine.time_scale, 1.0), 30)
 
 
