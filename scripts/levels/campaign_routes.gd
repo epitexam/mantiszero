@@ -13,14 +13,14 @@ func continue_from(path: String) -> Dictionary:
 	if entry.is_empty():
 		entry = GameState.read_save(path + ".bak", catalog.can_restore)
 		if not entry.is_empty():
-			entry.from_backup = true
+			entry[TravelRequest.FROM_BACKUP] = true
 	return entry
 
 
 func destination(level_id: String, cell: Vector2i, mode: StringName) -> Dictionary:
 	if not catalog or not catalog.can_restore(level_id, cell):
 		return {}
-	return {"level_id": level_id, "cell": cell, "mode": mode}
+	return {TravelRequest.LEVEL_ID: level_id, TravelRequest.CELL: cell, TravelRequest.MODE: mode}
 
 
 func sector(replay: bool) -> Dictionary:
@@ -34,4 +34,5 @@ func sector(replay: bool) -> Dictionary:
 	var level := catalog.get_level(id)
 	if not level:
 		return {}
-	return destination(id, level.start_cell, &"replay" if replay else &"next")
+	return destination(id, level.start_cell,
+			TravelRequest.MODE_REPLAY if replay else TravelRequest.MODE_NEXT)

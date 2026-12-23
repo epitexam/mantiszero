@@ -43,9 +43,9 @@ func _ready() -> void:
 	GameState.pending_travel = {}
 	_campaign = not request.is_empty()
 	if _campaign:
-		level_id = request.level_id
-		cell = request.cell
-	var side: RoomExit.Direction = request.get("side", RoomExit.Direction.NONE)
+		level_id = request[TravelRequest.LEVEL_ID]
+		cell = request[TravelRequest.CELL]
+	var side: RoomExit.Direction = request.get(TravelRequest.SIDE, RoomExit.Direction.NONE)
 	var _loaded := await travel_to(level_id, cell, side, request)
 
 
@@ -130,7 +130,7 @@ func travel_to(level_id: String, cell: Vector2i,
 		return false
 
 	_spawn_player(arrival_side)
-	var persist := _campaign and not request.has("flags")
+	var persist := _campaign and not TravelRequest.is_snapshot(request)
 	if not GameState.begin_room(player.health.current, arrival_side, persist):
 		UIRouter.toast(tr("SAVE FAILED"))
 	CameraRig.apply(current_room, player_camera)
@@ -164,18 +164,18 @@ func _switch_level(level_id: String, cell: Vector2i, request: Dictionary) -> boo
 		TimeDirector.reset_effects()
 		player.reset_room_combat()
 	_unload_room()
-	if request.has("flags"):
+	if TravelRequest.is_snapshot(request):
 		GameState.restore(request)
-		var hp: int = request.hp
+		var hp: int = request[TravelRequest.HP]
 		player.health.current = mini(player.health.max_health, hp)
-	elif request.get("mode") == &"new":
+	elif request.get(TravelRequest.MODE) == TravelRequest.MODE_NEW:
 		GameState.reset()
-	elif request.get("mode") == &"replay":
+	elif request.get(TravelRequest.MODE) == TravelRequest.MODE_REPLAY:
 		for key: String in GameState.flags.keys():
 			if key.begins_with(level_id + "/"):
 				var _removed := GameState.flags.erase(key)
 		GameState.reset_attempt()
-	elif level_id != GameState.level_id or request.get("mode") == &"next":
+	elif level_id != GameState.level_id or request.get(TravelRequest.MODE) == TravelRequest.MODE_NEXT:
 		GameState.reset_attempt()
 	current_level = level
 	GameState.level_id = level_id

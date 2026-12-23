@@ -304,7 +304,7 @@ func toggle_pause() -> void:
 
 func continue_game(path := GameState.campaign_path) -> void:
 	var snapshot := _routes.continue_from(path)
-	if snapshot.get("from_backup", false):
+	if snapshot.get(TravelRequest.FROM_BACKUP, false):
 		toast(tr("BACKUP RESTORED"))
 	if snapshot.is_empty():
 		toast(tr("LOAD FAILED") if GameState.has_save(path) else tr("NO SAVE DATA"))
@@ -536,7 +536,7 @@ func _request_deploy(payload: Variant) -> void:
 	if not payload is Dictionary:
 		return
 	var data: Dictionary = payload
-	var level_id := str(data.get("level_id", "level_01"))
+	var level_id := str(data.get(TravelRequest.LEVEL_ID, "level_01"))
 	var catalog := _routes.catalog
 	var level := catalog.get_level(level_id) if catalog != null else null
 	var label := level.display_name if level != null else level_id.to_upper()
@@ -549,9 +549,9 @@ func _deploy_from_payload(payload: Variant) -> void:
 	if not payload is Dictionary:
 		return
 	var data: Dictionary = payload
-	var level_id: String = str(data.get("level_id", "level_01"))
+	var level_id: String = str(data.get(TravelRequest.LEVEL_ID, "level_01"))
 	var cell := Vector2i.ZERO
-	var stored: Variant = data.get("cell", Vector2i.ZERO)
+	var stored: Variant = data.get(TravelRequest.CELL, Vector2i.ZERO)
 	if stored is Vector2i:
 		cell = stored
 	elif stored is Array:

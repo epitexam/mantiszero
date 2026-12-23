@@ -102,7 +102,7 @@ func _on_deploy() -> void:
 	if _selected_id.is_empty():
 		return
 	request_action(MenuActions.GAME_DEPLOY,
-		{"level_id": _selected_id, "cell": _selected_cell})
+		{TravelRequest.LEVEL_ID: _selected_id, TravelRequest.CELL: _selected_cell})
 
 
 func _on_back() -> void:
