@@ -503,6 +503,29 @@ func _test_binding_swap() -> void:
 	MenuInput.ensure_defaults()
 
 
+func _test_binding_capture_switch() -> void:
+	var list := (load("res://scenes/ui/components/binding_list.tscn") as PackedScene).instantiate() as BindingList
+	tree.root.add_child(list)
+	await _wait(2)
+	list.setup(InputBindingRegistry.GAMEPLAY_ACTIONS, BindingList.GAMEPLAY_GROUPS)
+	await _wait(1)
+	var first := list._binding_buttons[0]
+	var second := list._binding_buttons[1]
+	first.pressed.emit()
+	second.pressed.emit()
+	_check("capture unique : le dernier bouton écoute",
+		list._capturing and list._capture_button == second)
+	_check("capture unique : ancien libellé restauré", not first.text.begins_with("LISTENING"))
+	var cancel := InputEventKey.new()
+	cancel.keycode = KEY_ESCAPE
+	cancel.physical_keycode = KEY_ESCAPE
+	cancel.pressed = true
+	list._input(cancel)
+	_check("capture annulée par Échap", not list._capturing)
+	list.queue_free()
+	await _wait(2)
+
+
 func _test_localization() -> void:
 	var previous := TranslationServer.get_locale()
 	TranslationServer.set_locale("fr")

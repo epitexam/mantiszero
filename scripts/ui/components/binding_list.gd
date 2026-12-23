@@ -134,6 +134,10 @@ func _make_binding_button(action: StringName, slot: int) -> Button:
 
 
 func _on_binding_pressed(button: Button) -> void:
+	if _capturing:
+		if _capture_button == button:
+			return
+		_clear_capture()
 	_capturing = true
 	_capture_button = button
 	_capture_action = button.get_meta(&"action")
@@ -188,13 +192,17 @@ func _apply_capture(event: InputEvent) -> void:
 
 
 func _stop_capture(status: String) -> void:
-	_capturing = false
 	if is_instance_valid(_capture_button) and _capture_button.is_visible_in_tree():
 		_capture_button.grab_focus()
+	_clear_capture()
+	status_changed.emit(status)
+
+
+func _clear_capture() -> void:
+	_capturing = false
 	_capture_button = null
 	set_process_input(false)
 	refresh()
-	status_changed.emit(status)
 
 
 func _exit_tree() -> void:
