@@ -7,7 +7,7 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 # et zoom plancher pour ne jamais montrer hors des limites de la salle.
 # Les profils cinématiques peuvent ignorer les limites et cadrer un groupe.
 # La caméra suit le joueur car elle est enfant de player.tscn ; les limites
-# par salle sont appliquées par le LevelManager.
+# par salle sont appliquées par le WorldManager.
 
 @export var look_ahead := 56.0
 @export var smoothing := 4.0
