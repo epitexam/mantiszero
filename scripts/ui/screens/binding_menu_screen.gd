@@ -21,7 +21,7 @@ func _ready() -> void:
 		rows.append(MenuRow.for_button(control as BaseButton))
 	rows.append(MenuRow.for_button(_action_bar.secondary_button()))
 	rows.append(MenuRow.for_button(_action_bar.primary_button()))
-	register_rows(rows)
+	register_rows(rows, _header.back_button())
 	setup_scroll_follow(%Scroll as ScrollContainer)
 
 

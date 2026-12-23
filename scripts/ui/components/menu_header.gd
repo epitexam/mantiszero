@@ -46,3 +46,7 @@ func _on_back_pressed() -> void:
 	if not Engine.is_editor_hint():
 		UIAudio.play_back_thud()
 	back_pressed.emit()
+
+
+func back_button() -> Button:
+	return _back

@@ -48,7 +48,7 @@ func _ready() -> void:
 		MenuRow.for_composite(_vsync),
 		MenuRow.for_button(_action_bar.secondary_button()),
 		MenuRow.for_button(_action_bar.primary_button()),
-	])
+	], _header.back_button())
 	setup_scroll_follow(_scroll)
 	_refresh()
 

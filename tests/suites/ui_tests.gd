@@ -471,7 +471,11 @@ func _test_focus_rows() -> void:
 	tree.root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 16 rangées focusables", controller.row_count() == 16)
+	_check("N03 : 17 rangées focusables", controller.row_count() == 17)
+	var back := (screen.get_node("%Header") as MenuHeader).back_button()
+	controller.focus_row(controller.row_count() - 1)
+	await _wait(1)
+	_check("N03 : le retour est dans le parcours", tree.root.gui_get_focus_owner() == back)
 	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
 	_check("N03 : boutons internes non focusables",
 		(meter.get_node("%Minus") as Button).focus_mode == Control.FOCUS_NONE)
