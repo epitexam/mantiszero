@@ -130,8 +130,25 @@ func _make_binding_button(action: StringName, slot: int) -> Button:
 	button.set_meta(&"slot", slot)
 	Signals.attach(button.pressed, _on_binding_pressed.bind(button))
 	Signals.attach(button.focus_entered, UIAudio.play_focus_tick)
+	Signals.attach(button.focus_exited, _on_binding_focus_exited.bind(button))
 	_binding_buttons.append(button)
 	return button
+
+
+func _ready() -> void:
+	Signals.attach(EventBus.controller_disconnected, _on_controller_disconnected)
+
+
+func _on_binding_focus_exited(button: Button) -> void:
+	if _capturing and _capture_button == button:
+		_clear_capture()
+		status_changed.emit(tr("CANCELLED"))
+
+
+func _on_controller_disconnected() -> void:
+	if _capturing:
+		_clear_capture()
+		status_changed.emit(tr("CANCELLED"))
 
 
 func _on_binding_pressed(button: Button) -> void:

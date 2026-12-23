@@ -544,6 +544,12 @@ func _test_binding_capture_switch() -> void:
 	cancel.pressed = true
 	list._input(cancel)
 	_check("capture annulée par Échap", not list._capturing)
+	list._binding_buttons[0].pressed.emit()
+	list._binding_buttons[0].focus_exited.emit()
+	_check("capture annulée par perte de focus", not list._capturing)
+	list._binding_buttons[0].pressed.emit()
+	list._on_controller_disconnected()
+	_check("capture annulée par déconnexion", not list._capturing)
 	list.queue_free()
 	await _wait(2)
 
