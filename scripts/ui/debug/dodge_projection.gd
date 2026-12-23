@@ -136,10 +136,11 @@ func _advance() -> void:
 		&"Dash", &"AirDash", &"Slide", &"Hurt":
 			_remaining -= _step
 			if _mode == &"Hurt":
-				_body.speed.x = move_toward(_body.speed.x, 0.0, tuning.friction * _step)
+				_body.speed.x = PlayerLocomotion.hurt_friction(_body.speed.x, _step, tuning)
+			elif _mode == &"Slide":
+				_body.speed.x = PlayerLocomotion.slide_speed(player.facing.direction, tuning)
 			else:
-				var speed := tuning.slide_speed if _mode == &"Slide" else tuning.dash_speed
-				_body.speed.x = player.facing.direction * speed
+				_body.speed = PlayerLocomotion.dash_velocity(player.facing.direction, tuning)
 			if _mode in [&"Dash", &"AirDash"]:
 				_body.speed.y = 0.0
 			else:
@@ -153,7 +154,7 @@ func _advance() -> void:
 			_body.speed.x = _direction * Dodge.speed_at(tuning, time, _step, _braking)
 			_gravity()
 		&"Crouch":
-			_body.speed.x = move_toward(_body.speed.x, _axis * tuning.crawl_speed, tuning.friction * _step)
+			_body.speed.x = PlayerLocomotion.crouch_speed(_body.speed.x, _axis, _step, tuning)
 			_gravity()
 		_:
 			if _mode == &"Attack":

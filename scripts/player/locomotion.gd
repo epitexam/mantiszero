@@ -20,3 +20,19 @@ static func dodge_finished(tuning: MovementData, elapsed: float) -> bool:
 
 static func wall_slide_clamp(speed_y: float, tuning: MovementData) -> float:
 	return minf(speed_y, tuning.wall_slide_speed)
+
+
+static func dash_velocity(direction: int, tuning: MovementData) -> Vector2:
+	return Vector2(direction * tuning.dash_speed, 0.0)
+
+
+static func slide_speed(direction: int, tuning: MovementData) -> float:
+	return direction * tuning.slide_speed
+
+
+static func hurt_friction(speed_x: float, dt: float, tuning: MovementData) -> float:
+	return move_toward(speed_x, 0.0, tuning.friction * dt)
+
+
+static func crouch_speed(speed_x: float, axis: float, dt: float, tuning: MovementData) -> float:
+	return move_toward(speed_x, axis * tuning.crawl_speed, tuning.friction * dt)

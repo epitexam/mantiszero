@@ -20,7 +20,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	_timer = begin_dash(player)
 	_ghost_timer = 0.0
 	player.dash_cooldown_timer = player.movement.dash_cooldown
-	player.velocity = Vector2(_direction * player.movement.dash_speed, 0.0)
+	player.velocity = PlayerLocomotion.dash_velocity(_direction, player.movement)
 
 
 func begin_dash(player: Player) -> float:
@@ -47,8 +47,7 @@ func physics_update(delta: float) -> void:
 		_ghost_timer = 0.03
 		player.fx.spawn_afterimage(afterimage_color())
 
-	player.velocity.x = _direction * player.movement.dash_speed
-	player.velocity.y = 0.0
+	player.velocity = PlayerLocomotion.dash_velocity(_direction, player.movement)
 	player.body_movement.move()
 
 	if try_dodge(player):

@@ -24,8 +24,8 @@ func physics_update(delta: float) -> void:
 	player.body_movement.apply_gravity(delta, player.input_buffer.down)
 
 	var direction := player.input_buffer.horizontal
-	player.velocity.x = move_toward(
-		player.velocity.x, direction * player.movement.crawl_speed, player.movement.friction * TimeDirector.real_delta(delta))
+	player.velocity.x = PlayerLocomotion.crouch_speed(
+		player.velocity.x, direction, TimeDirector.real_delta(delta), player.movement)
 	if not is_zero_approx(direction):
 		player.facing.face_input(direction)
 

@@ -24,7 +24,7 @@ func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_timer -= TimeDirector.real_delta(delta)
 	player.body_movement.apply_gravity(delta, player.input_buffer.down)
-	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * TimeDirector.real_delta(delta))
+	player.velocity.x = PlayerLocomotion.hurt_friction(player.velocity.x, TimeDirector.real_delta(delta), player.movement)
 	player.body_movement.move()
 
 	if _timer <= 0.0:

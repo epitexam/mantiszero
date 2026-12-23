@@ -14,7 +14,7 @@ func enter(_msg: Dictionary = {}) -> void:
 	var player := actor as Player
 	_timer = player.movement.slide_duration
 	player.set_crouched(true)
-	player.velocity.x = player.facing.direction * player.movement.slide_speed
+	player.velocity.x = PlayerLocomotion.slide_speed(player.facing.direction, player.movement)
 
 
 func exit() -> void:
@@ -25,7 +25,7 @@ func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_timer -= TimeDirector.real_delta(delta)
 	player.body_movement.apply_gravity(delta, player.input_buffer.down)
-	player.velocity.x = player.facing.direction * player.movement.slide_speed
+	player.velocity.x = PlayerLocomotion.slide_speed(player.facing.direction, player.movement)
 	player.body_movement.move()
 	var standing := player.can_stand()
 
