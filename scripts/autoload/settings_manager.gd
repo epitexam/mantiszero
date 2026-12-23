@@ -64,7 +64,7 @@ func load_settings(path := SETTINGS_PATH) -> void:
 		resolution = stored_resolution
 	vsync = _toggle("video", "vsync", true)
 	fps_limit = clampi(int(_number("video", "fps_limit", 60)), 0, 360)
-	ui_scale = clampf(_number("video", "ui_scale", 1.0), 0.85, 1.25)
+	ui_scale = clampf(_number("video", "ui_scale", 1.0), 0.85, 2.0)
 
 	camera_impact = clampi(int(_number("game", "camera_impact", 3)), 0, 4)
 	reduced_motion = _toggle("accessibility", "reduced_motion", false)
@@ -179,7 +179,7 @@ func set_fps_limit(limit: int) -> void:
 
 
 func set_ui_scale(value: float) -> void:
-	ui_scale = clampf(value, 0.85, 1.25)
+	ui_scale = clampf(value, 0.85, 2.0)
 	_changed(&"video")
 
 

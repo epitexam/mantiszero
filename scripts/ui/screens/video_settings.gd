@@ -11,7 +11,7 @@ const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(2560, 1440),
 ]
 const FPS_OPTIONS: Array[int] = [30, 60, 120, 0]
-const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25]
+const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25, 1.5, 2.0]
 
 @onready var _header: MenuHeader = %Header
 @onready var _scroll: ScrollContainer = %Scroll

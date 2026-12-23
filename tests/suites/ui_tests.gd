@@ -297,7 +297,7 @@ func _test_boot_screen_routing() -> void:
 	_check("N01 : titre masqué après le fondu", not title.visible)
 	var n01 := router.screens()[-1]
 	var n01_frame := n01.get_node("Frame") as MenuFrame
-	var new_game := n01_frame.content().get_node("Items/NewGame") as Control
+	var new_game := n01_frame.content().get_node("ItemsScroll/Items/NewGame") as Control
 	new_game.grab_focus()
 	await _wait(1)
 	_check("Ouverture des paramètres", router.push_screen(&"N03") != null)
@@ -583,6 +583,38 @@ func _test_localization() -> void:
 	TranslationServer.set_locale("en")
 	_check("traduction EN disponible", tr("CONTINUE") == "CONTINUE")
 	TranslationServer.set_locale(previous)
+
+
+func _test_resolutions() -> void:
+	var previous_size: Vector2i = tree.root.size
+	var previous_factor: float = tree.root.content_scale_factor
+	var paths := [
+		"res://scenes/ui/screens/main_menu.tscn",
+		"res://scenes/ui/screens/pause_menu.tscn",
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/level_select.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+	]
+	for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 1024),
+			Vector2i(1920, 1080), Vector2i(800, 600)]:
+		tree.root.size = resolution
+		for factor: float in [1.0, 2.0]:
+			tree.root.content_scale_factor = factor
+			await _wait(2)
+			var visible := tree.root.get_visible_rect().size
+			for path: String in paths:
+				var screen := (load(path) as PackedScene).instantiate() as MenuScreen
+				tree.root.add_child(screen)
+				await _wait(2)
+				var panel := screen.get_node("Frame/SafeMargin/Center/Panel") as Control
+				_check("%s tient en %s x%.2f" % [path.get_file(), str(resolution), factor],
+					panel.size.x <= visible.x + 0.5 and panel.size.y <= visible.y + 0.5)
+				screen.queue_free()
+				await _wait(1)
+	tree.root.content_scale_factor = previous_factor
+	tree.root.size = previous_size
+	await _wait(2)
 
 
 func _test_translation_keys() -> void:

@@ -56,6 +56,7 @@ func _run() -> void:
 	await _test_focus_rows()
 	await _test_controller_navigation()
 	await _test_focus_skips_invalid()
+	await _test_resolutions()
 	_print_summary()
 
 
