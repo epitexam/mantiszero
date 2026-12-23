@@ -155,64 +155,67 @@ func set_audio_volume(bus_name: StringName, value: float) -> void:
 		&"SFX": sfx_volume = clamped
 		&"UI": ui_volume = clamped
 		_: return
-	_apply_audio()
-	settings_changed.emit(&"audio")
+	_changed(&"audio")
 
 
 func set_window_mode(mode: int) -> void:
 	window_mode = clampi(mode, 0, 2)
-	_apply_video()
-	settings_changed.emit(&"video")
+	_changed(&"video")
 
 
 func set_resolution(size: Vector2i) -> void:
 	resolution = size
-	_apply_video()
-	settings_changed.emit(&"video")
+	_changed(&"video")
 
 
 func set_vsync(enabled: bool) -> void:
 	vsync = enabled
-	_apply_video()
-	settings_changed.emit(&"video")
+	_changed(&"video")
 
 
 func set_fps_limit(limit: int) -> void:
 	fps_limit = clampi(limit, 0, 360)
-	_apply_video()
-	settings_changed.emit(&"video")
+	_changed(&"video")
 
 
 func set_ui_scale(value: float) -> void:
 	ui_scale = clampf(value, 0.85, 1.25)
-	_apply_video()
-	settings_changed.emit(&"video")
+	_changed(&"video")
 
 
 func set_camera_impact(value: int) -> void:
 	camera_impact = clampi(value, 0, 4)
-	settings_changed.emit(&"game")
+	_changed(&"game")
 
 
 func set_language(code: String) -> void:
 	language = code if code in ["en", "fr"] else "en"
 	TranslationServer.set_locale(language)
-	settings_changed.emit(&"game")
+	_changed(&"game")
 
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
-	settings_changed.emit(&"accessibility")
+	_changed(&"accessibility")
 
 
 func set_show_damage(enabled: bool) -> void:
 	show_damage = enabled
-	settings_changed.emit(&"accessibility")
+	_changed(&"accessibility")
 
 
 func set_show_fps(enabled: bool) -> void:
 	show_fps = enabled
-	settings_changed.emit(&"accessibility")
+	_changed(&"accessibility")
+
+
+func _changed(section: StringName) -> void:
+	match section:
+		&"audio":
+			_apply_audio()
+		&"video":
+			_apply_video()
+	settings_changed.emit(section)
 
 
 # --- Application ---
