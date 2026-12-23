@@ -88,7 +88,7 @@ func capture(player: Player) -> void:
 				roundi(player.invulnerability.perfect_remaining() * 1000)]
 		var nearest: Enemy
 		var distance := INF
-		for node in player.get_tree().get_nodes_in_group(&"enemy"):
+		for node in player.get_tree().get_nodes_in_group(GameGroups.ENEMY):
 			var enemy := node as Enemy
 			if not enemy or not enemy.is_node_ready() or enemy.is_queued_for_deletion():
 				continue

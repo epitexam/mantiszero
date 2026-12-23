@@ -140,7 +140,7 @@ func target_for_finish(player: Player) -> Enemy:
 		return null
 	var best: Enemy
 	var distance := 96.0
-	for node in player.get_tree().get_nodes_in_group(&"enemy"):
+	for node in player.get_tree().get_nodes_in_group(GameGroups.ENEMY):
 		var enemy := node as Enemy
 		if not enemy or not enemy.is_node_ready() or not enemy.is_visible_in_tree() or enemy.is_queued_for_deletion():
 			continue

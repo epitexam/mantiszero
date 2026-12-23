@@ -146,7 +146,7 @@ func _set_phase(phase: Phase) -> void:
 
 func _update_facing() -> void:
 	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node2D
+		_player = get_tree().get_first_node_in_group(GameGroups.PLAYER) as Node2D
 	if _player == null:
 		return
 	facing.face_toward(_player.global_position.x)

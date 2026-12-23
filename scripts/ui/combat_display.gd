@@ -95,7 +95,7 @@ func _scan() -> void:
 		_numbers.clear()
 		queue_redraw()
 	_enemies.clear()
-	for node in get_tree().get_nodes_in_group(&"duel_target"):
+	for node in get_tree().get_nodes_in_group(GameGroups.DUEL_TARGET):
 		var target := node as Enemy
 		if target and world.is_ancestor_of(target) and target.is_visible_in_tree() and not target.is_queued_for_deletion():
 			_enemies.append(target)

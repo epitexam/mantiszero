@@ -54,12 +54,12 @@ func _physics_process(_delta: float) -> void:
 	queue_redraw()
 	if not Debug.is_layer_enabled(&"labels") or not Debug.is_layer_enabled(&"ai"):
 		return
-	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var player := get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player
 	if player and _visible_actor(player):
 		var canvas := get_global_transform_with_canvas().affine_inverse()
 		var path: Guide.DodgeProjection
 		var dodge: Guide.DodgeProjection
-		for node in get_tree().get_nodes_in_group(&"enemy"):
+		for node in get_tree().get_nodes_in_group(GameGroups.ENEMY):
 			var enemy := node as GruntScript
 			if not enemy or not _visible_actor(enemy):
 				continue
@@ -136,7 +136,7 @@ func _draw() -> void:
 		return
 	var entries: Array[PanelEntry] = []
 	var canvas := get_global_transform_with_canvas().affine_inverse()
-	for node in get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"player"):
+	for node in get_tree().get_nodes_in_group(GameGroups.ENEMY) + get_tree().get_nodes_in_group(GameGroups.PLAYER):
 		var actor := node as Combatant
 		if not (actor is Player or actor is Enemy) or not _visible_actor(actor):
 			continue

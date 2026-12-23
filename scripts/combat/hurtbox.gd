@@ -15,7 +15,7 @@ func _ready() -> void:
 	DebugDraw.watch(self)
 	monitoring = false
 	monitorable = true
-	add_to_group(&"combat_hurtboxes")
+	add_to_group(GameGroups.COMBAT_HURTBOXES)
 	process_physics_priority = 90
 	_last_position = collider.global_position
 

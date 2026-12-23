@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 			became_active.emit()
 		# Même ordre de résolution pour tous les segments de ce tick.
 		if _active.is_empty():
-			candidates = get_tree().get_nodes_in_group(&"combat_hurtboxes")
+			candidates = get_tree().get_nodes_in_group(GameGroups.COMBAT_HURTBOXES)
 		_active.append(frame)
 		_scan(frame, candidates)
 		if not _playing:

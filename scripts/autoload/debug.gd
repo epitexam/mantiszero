@@ -294,7 +294,7 @@ func _begin_tick() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if recording and not get_tree().paused:
-		history.capture(get_tree().get_first_node_in_group(&"player") as Player)
+		history.capture(get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
 
 
 func release_pause() -> void:
@@ -357,7 +357,7 @@ func finish_run() -> void:
 	if not _available:
 		return
 	if recording:
-		history.capture(get_tree().get_first_node_in_group(&"player") as Player)
+		history.capture(get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
 	_postmortem = true
 	if is_open():
 		toggle()

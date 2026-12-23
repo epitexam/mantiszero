@@ -52,7 +52,7 @@ func _get_player() -> Player:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return null
-	return tree.get_first_node_in_group(&"player") as Player
+	return tree.get_first_node_in_group(GameGroups.PLAYER) as Player
 
 
 func _state_name(player: Player) -> String:

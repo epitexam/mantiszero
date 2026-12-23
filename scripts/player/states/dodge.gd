@@ -110,7 +110,7 @@ func _track_crossing(player: Player, previous_x: float) -> void:
 	if is_equal_approx(x, previous_x):
 		return
 	var closest := INF
-	for node in player.get_tree().get_nodes_in_group(&"enemy"):
+	for node in player.get_tree().get_nodes_in_group(GameGroups.ENEMY):
 		var enemy := node as Enemy
 		if not enemy or enemy.is_queued_for_deletion() or not enemy.is_visible_in_tree():
 			continue

@@ -37,7 +37,7 @@ func resolve(result: HitResult) -> void:
 		player.flow.confirm(player, result)
 	if Debug.recording:
 		Debug.history.contact(result.attacker, defender, result.hit_frame, "HIT %d" % result.damage_dealt)
-	if defender.is_in_group(&"player") and result.hit_frame != null:
+	if defender.is_in_group(GameGroups.PLAYER) and result.hit_frame != null:
 		GameState.record_stat(&"damage_taken", result.hit_frame.damage)
 	EventBus.hit_resolved.emit(result)
 
