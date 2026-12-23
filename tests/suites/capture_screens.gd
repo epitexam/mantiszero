@@ -1,8 +1,6 @@
-extends Node
+extends TestCase
 
 const Dialogue := preload("res://scripts/ui/modals/dialogue_box.gd")
-
-@onready var tree := get_tree()
 
 # Capture chaque écran de menu en PNG pour la QA visuelle.
 # Usage : godot --script tests/capture_screens.gd -- largeur hauteur dossier [langue]

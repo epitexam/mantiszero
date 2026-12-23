@@ -1,8 +1,6 @@
-extends Node
+extends TestCase
 
 const World := preload("res://scripts/levels/world_manager.gd")
-
-@onready var tree := get_tree()
 
 # Deux processus distincts partagent uniquement les fichiers du profil de test.
 func _ready() -> void:

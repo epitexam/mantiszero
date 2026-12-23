@@ -1,7 +1,5 @@
-extends Node
+extends TestCase
 
-
-@onready var tree := get_tree()
 
 # À lancer dans un processus neuf pour éviter le cache des scènes du bac à sable.
 func _ready() -> void:

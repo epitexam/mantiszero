@@ -1,8 +1,6 @@
-extends Node
+extends TestCase
 
 const Panels := preload("res://scripts/ui/debug/entity_panels.gd")
-
-@onready var tree := get_tree()
 
 # Mesure CPU du guide uniquement. Le dessin et le reste du tick sont hors chronomètre.
 # Lancer sans autre test en parallèle, avec --fixed-fps 60 et la physique à 60 Hz.

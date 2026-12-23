@@ -1,14 +1,11 @@
-extends Node
+extends TestCase
 
 const Sandbox := preload("res://scripts/levels/sandbox.gd")
 const Director := preload("res://scripts/autoload/time_director.gd")
 
-@onready var tree := get_tree()
-
 # Le rendu peut changer de fréquence, la simulation du projet reste à 60 Hz.
 # godot --headless --fixed-fps 144 --script tests/combat_timing.gd
 # godot --headless --script tests/combat_timing.gd -- 144  (temps réel)
-var _failed := false
 
 
 func _ready() -> void:
@@ -17,13 +14,8 @@ func _ready() -> void:
 
 func _check(ok: bool, message: String) -> void:
 	if not ok:
-		_failed = true
+		failures += 1
 		push_error(message)
-
-
-func _wait(ticks: int) -> void:
-	for i in ticks:
-		await tree.physics_frame
 
 
 func _freeze_ticks(director: Director, first: float, second := 0.0) -> int:
@@ -53,12 +45,12 @@ func _run() -> void:
 	grunt.position = Vector2(260, 656)
 	grunt.attack_period = 999
 	grunt.facing.set_direction(-1)
-	await _wait(20)
+	await ticks(20)
 	var witness: Grunt = (load("res://scenes/enemies/grunt.tscn") as PackedScene).instantiate()
 	witness.position = Vector2(432, 656)
 	witness.attack_period = 999
 	arena.add_child(witness)
-	await _wait(5)
+	await ticks(5)
 
 	grunt._set_phase(grunt.Phase.WINDUP)
 	grunt._timer = grunt.windup_time - 0.058
@@ -87,12 +79,12 @@ func _run() -> void:
 	_check(ticks == 90 and Engine.time_scale == 1.0, "Durée du ralenti différente de 90 ticks")
 	await tree.physics_frame
 	_check(absf((x - witness.position.x) * 60 - 90) < 0.1, "Reprise tardive de l'ennemi")
-	await _wait(3)
+	await ticks(3)
 	x = witness.position.x
-	await _wait(4)
+	await ticks(4)
 	var speed: float = (x - witness.position.x) * 15
 	_check(absf(speed - 90) < 0.1 and witness.visual.modulate == Color.WHITE, "Ennemi encore ralenti")
-	await _wait(36)
+	await ticks(36)
 	_check(grunt.debug_phase() == "IDLE" and grunt.velocity.x < 0, "Poursuite non rétablie")
 	var freeze_start := Time.get_ticks_usec()
 	var frozen := await _freeze_ticks(director, 0.065)
@@ -111,4 +103,4 @@ func _run() -> void:
 		var tolerance := 1000.0 / Engine.max_fps + 3.0
 		_check(absf(elapsed - 1500.0) <= tolerance, "Durée réelle du ralenti hors tolérance")
 		_check(absf(freeze_ms - 4000.0 / 60) <= tolerance, "Durée réelle du hitstop hors tolérance")
-	tree.quit(1 if _failed else 0)
+	tree.quit(1 if failures else 0)

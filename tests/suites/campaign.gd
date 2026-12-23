@@ -1,27 +1,13 @@
-extends Node
+extends TestCase
 
 const World := preload("res://scripts/levels/world_manager.gd")
 
-@onready var tree := get_tree()
-
 # Parcours du routeur réel. Les fichiers de la partie de test sont isolés.
-var failures := 0
 var path := "user://campaign_test_%d.json" % OS.get_process_id()
 
 
 func _ready() -> void:
 	run.call_deferred()
-
-
-func check(label: String, ok: bool) -> void:
-	print(("PASS " if ok else "FAIL ") + label)
-	if not ok:
-		failures += 1
-
-
-func ticks(count: int) -> void:
-	for i in count:
-		await tree.physics_frame
 
 
 func run() -> void:

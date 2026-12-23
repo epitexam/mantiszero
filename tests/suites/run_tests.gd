@@ -1,4 +1,4 @@
-extends Node
+extends TestCase
 
 const Signals := preload("res://scripts/components/signal_link.gd")
 
@@ -13,13 +13,10 @@ const Trace := preload("res://scripts/autoload/trace_contracts.gd")
 const PerfLog := preload("res://scripts/ui/debug/performance_history.gd")
 const Dialogue := preload("res://scripts/ui/modals/dialogue_box.gd")
 
-@onready var tree := get_tree()
-
 # Suite de tests headless.
 # Lancement : godot --headless --script tests/run_tests.gd
 # Code de sortie 0 si tout passe, 1 sinon.
 
-var _failures := 0
 var _player: Player
 var _camera: PlayerCamera
 var _dummy: Enemy
@@ -78,31 +75,25 @@ func _run() -> void:
 func _check(test_name: String, condition: bool) -> void:
 	print(("PASS - " if condition else "FAIL - ") + test_name)
 	if not condition:
-		_failures += 1
+		failures += 1
 
 
 func _print_summary() -> void:
 	print("=======================")
-	if _failures == 0:
+	if failures == 0:
 		print("TOUS LES TESTS PASSENT")
 	else:
-		print("%d test(s) en échec" % _failures)
-	tree.quit(0 if _failures == 0 else 1)
+		print("%d test(s) en échec" % failures)
+	tree.quit(0 if failures == 0 else 1)
 
 
 func _wait(frames: int) -> void:
-	for i in frames:
-		await tree.physics_frame
+	await ticks(frames)
 
 
 ## Attend qu'un prédicat devienne vrai (garde de max_frames). Rend le succès.
 func _wait_until(predicate: Callable, max_frames := 600) -> bool:
-	for i in max_frames:
-		var matched: bool = predicate.call()
-		if matched:
-			return true
-		await tree.physics_frame
-	return false
+	return await wait_until(predicate, max_frames)
 
 
 ## Téléporte le joueur vers une sortie et attend la fin réelle de la transition
@@ -115,10 +106,7 @@ func _travel(level: World, player: Node2D, target: Vector2) -> void:
 
 
 func _tap(action: String, hold := 2, wait := 0) -> void:
-	Input.action_press(action)
-	await _wait(hold)
-	Input.action_release(action)
-	await _wait(wait)
+	await tap(action, hold, wait)
 
 
 func _setup_sandbox() -> Sandbox:

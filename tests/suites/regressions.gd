@@ -1,4 +1,4 @@
-extends Node
+extends TestCase
 
 const Signals := preload("res://scripts/components/signal_link.gd")
 
@@ -6,25 +6,11 @@ const Panels := preload("res://scripts/ui/debug/entity_panels.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const DodgePath := preload("res://scripts/ui/debug/dodge_projection.gd")
 
-@onready var tree := get_tree()
-
-var failures := 0
 var box_draws := 0
 
 
 func _ready() -> void:
 	run.call_deferred()
-
-
-func check(label: String, ok: bool) -> void:
-	print(("PASS " if ok else "FAIL ") + label)
-	if not ok:
-		failures += 1
-
-
-func ticks(count: int) -> void:
-	for i in count:
-		await tree.physics_frame
 
 
 func run() -> void:
