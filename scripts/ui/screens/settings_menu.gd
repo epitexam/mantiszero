@@ -8,11 +8,13 @@ extends MenuScreen
 @onready var _master: BrutalMeter = %MasterMeter
 @onready var _music: BrutalMeter = %MusicMeter
 @onready var _sfx: BrutalMeter = %SfxMeter
+@onready var _ui_volume: BrutalMeter = %UiMeter
 @onready var _camera: BrutalMeter = %CameraMeter
 @onready var _language: OptionCycler = %Language
 @onready var _fullscreen: ToggleRow = %Fullscreen
 @onready var _vsync: ToggleRow = %VSync
 @onready var _show_fps: ToggleRow = %ShowFps
+@onready var _reduced_motion: ToggleRow = %ReducedMotion
 @onready var _show_damage: ToggleRow = %ShowDamage
 @onready var _video_button: MenuRowButton = %VideoButton
 @onready var _controls_button: MenuRowButton = %ControlsButton
@@ -27,12 +29,14 @@ func _ready() -> void:
 	Signals.attach(_master.value_changed, _on_master_changed)
 	Signals.attach(_music.value_changed, _on_music_changed)
 	Signals.attach(_sfx.value_changed, _on_sfx_changed)
+	Signals.attach(_ui_volume.value_changed, _on_ui_changed)
 	Signals.attach(_camera.value_changed, SettingsManager.set_camera_impact)
 	_language.options = PackedStringArray(["ENGLISH", "FRANÇAIS"])
 	Signals.attach(_language.option_changed, _on_language_changed)
 	Signals.attach(_fullscreen.toggled, _on_fullscreen_toggled)
 	Signals.attach(_vsync.toggled, SettingsManager.set_vsync)
 	Signals.attach(_show_fps.toggled, SettingsManager.set_show_fps)
+	Signals.attach(_reduced_motion.toggled, SettingsManager.set_reduced_motion)
 	Signals.attach(_show_damage.toggled, SettingsManager.set_show_damage)
 	Signals.attach(_video_button.pressed, _on_video_pressed)
 	Signals.attach(_controls_button.pressed, _on_controls_pressed)
@@ -44,9 +48,11 @@ func _ready() -> void:
 		MenuRow.for_composite(_master),
 		MenuRow.for_composite(_music),
 		MenuRow.for_composite(_sfx),
+		MenuRow.for_composite(_ui_volume),
 		MenuRow.for_composite(_fullscreen),
 		MenuRow.for_composite(_vsync),
 		MenuRow.for_composite(_show_fps),
+		MenuRow.for_composite(_reduced_motion),
 		MenuRow.for_composite(_camera),
 		MenuRow.for_composite(_language),
 		MenuRow.for_composite(_show_damage),
@@ -68,11 +74,13 @@ func _refresh() -> void:
 	_master.set_value(roundi(SettingsManager.master_volume * 10.0), false)
 	_music.set_value(roundi(SettingsManager.music_volume * 10.0), false)
 	_sfx.set_value(roundi(SettingsManager.sfx_volume * 10.0), false)
+	_ui_volume.set_value(roundi(SettingsManager.ui_volume * 10.0), false)
 	_camera.set_value(SettingsManager.camera_impact, false)
 	_language.select(1 if SettingsManager.language == "fr" else 0, false)
 	_fullscreen.set_on(SettingsManager.window_mode == SettingsManager.WINDOW_MODE_FULLSCREEN, false)
 	_vsync.set_on(SettingsManager.vsync, false)
 	_show_fps.set_on(SettingsManager.show_fps, false)
+	_reduced_motion.set_on(SettingsManager.reduced_motion, false)
 	_show_damage.set_on(SettingsManager.show_damage, false)
 
 
@@ -90,6 +98,10 @@ func _on_music_changed(value: int) -> void:
 
 func _on_sfx_changed(value: int) -> void:
 	SettingsManager.set_audio_volume(&"SFX", value / 10.0)
+
+
+func _on_ui_changed(value: int) -> void:
+	SettingsManager.set_audio_volume(&"UI", value / 10.0)
 
 
 func _on_fullscreen_toggled(on: bool) -> void:

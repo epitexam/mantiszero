@@ -113,6 +113,22 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
 
+[node name="UiRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/UiRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "UI"
+
+[node name="UiMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/UiRow" instance=ExtResource("6_meter")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+
 [node name="AudioRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
@@ -143,6 +159,12 @@ unique_name_in_owner = true
 layout_mode = 2
 label_text = "Show FPS"
 description = "Minimal counter in the top-right corner."
+
+[node name="ReducedMotion" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Reduced motion"
+description = "Stops flashes, shakes and camera motion."
 
 [node name="DisplayRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
