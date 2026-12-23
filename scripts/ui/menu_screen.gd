@@ -51,6 +51,11 @@ func refresh_rows() -> void:
 		_focus_controller.refresh_neighbors()
 
 
+## Une sous-classe signale ici des changements non enregistrés avant fermeture.
+func has_unsaved_changes() -> bool:
+	return false
+
+
 ## Fait suivre le focus par un ScrollContainer et force la visibilité du
 ## contrôle focalisé (garde-fou en plus de follow_focus).
 func setup_scroll_follow(scroll: ScrollContainer) -> void:

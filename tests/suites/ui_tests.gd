@@ -544,6 +544,34 @@ func _test_binding_capture_switch() -> void:
 	await _wait(2)
 
 
+func _test_binding_dirty() -> void:
+	var router := UIRouter
+	var screen := router.push_screen(&"N06")
+	await _wait(2)
+	_check("N06 poussé", screen != null)
+	if screen == null:
+		return
+	var list := screen.get_node("%BindingList") as BindingList
+	list.reset_bindings()
+	await _wait(1)
+	_check("état modifié signalé", list.is_dirty() and screen.has_unsaved_changes())
+	router.pop_screen()
+	await _wait(2)
+	var modal := router.confirm_modal()
+	_check("sortie modifiée confirmée", modal != null and modal.visible)
+	if modal == null:
+		router.clear_stack()
+		return
+	modal.cancel_button().pressed.emit()
+	await _wait(2)
+	_check("annulation conserve N06", router.has_screen(&"N06"))
+	router.pop_screen()
+	await _wait(2)
+	router.confirm_modal().confirm_button().pressed.emit()
+	await _wait(2)
+	_check("confirmation ferme N06", not router.has_screen(&"N06"))
+
+
 func _test_localization() -> void:
 	var previous := TranslationServer.get_locale()
 	TranslationServer.set_locale("fr")

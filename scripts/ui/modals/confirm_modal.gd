@@ -51,7 +51,7 @@ func confirm_button() -> Button:
 
 func close() -> void:
 	visible = false
-	if is_instance_valid(_previous_focus):
+	if is_instance_valid(_previous_focus) and _previous_focus.is_inside_tree():
 		_previous_focus.grab_focus()
 
 

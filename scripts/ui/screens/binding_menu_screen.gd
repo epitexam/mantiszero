@@ -13,6 +13,7 @@ func _ready() -> void:
 	Signals.attach(_header.back_pressed, _on_back)
 	_binding_list.setup(_binding_actions(), _binding_groups())
 	Signals.attach(_binding_list.status_changed, _on_status)
+	Signals.attach(_binding_list.dirty_changed, _on_dirty_changed)
 	Signals.attach(_action_bar.secondary_pressed, _on_reset)
 	Signals.attach(_action_bar.primary_pressed, _on_apply)
 	var rows: Array = []
@@ -42,6 +43,14 @@ func _binding_groups() -> Dictionary:
 
 func _on_status(text: String) -> void:
 	_footer.set_hints(text, "[ESC] BACK")
+
+
+func _on_dirty_changed(dirty: bool) -> void:
+	_action_bar.primary_text = tr("APPLY *") if dirty else tr("APPLY")
+
+
+func has_unsaved_changes() -> bool:
+	return _binding_list.is_dirty()
 
 
 func _on_back() -> void:

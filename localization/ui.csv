@@ -171,3 +171,6 @@ BACKUP RESTORED,BACKUP RESTORED,COPIE DE SECOURS RESTAURÉE
 UI,UI,INTERFACE
 Reduced motion,REDUCED MOTION,MOUVEMENT RÉDUIT
 Stops flashes, shakes and camera motion.,Stops flashes, shakes and camera motion.,Coupe les clignotements, secousses et mouvements de caméra.
+DISCARD CHANGES?,DISCARD CHANGES?,ABANDONNER LES MODIFICATIONS ?
+Modified bindings will be restored.,Modified bindings will be restored.,Les commandes modifiées seront restaurées.
+APPLY *,APPLY *,APPLIQUER *
