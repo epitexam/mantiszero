@@ -18,15 +18,18 @@ var _buttons: Array[Button] = []
 func _ready() -> void:
 	add_theme_constant_override(&"separation", 0)
 	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_entered, UIAudio.play_focus_tick)
 	Signals.attach(focus_exited, queue_redraw)
 	_rebuild()
 
 
 func row_activate() -> void:
+	UIAudio.play_slider_detent()
 	option_selected.emit(selected)
 
 
 func row_adjust(direction: int) -> void:
+	UIAudio.play_slider_detent()
 	select(selected + direction)
 
 
@@ -56,10 +59,15 @@ func _rebuild() -> void:
 		button.text = options[index]
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(0, UiTokens.MIN_TARGET_HEIGHT)
-		Signals.attach(button.pressed, select.bind(index))
+		Signals.attach(button.pressed, _on_option_pressed.bind(index))
 		add_child(button)
 		_buttons.append(button)
 	_refresh()
+
+
+func _on_option_pressed(index: int) -> void:
+	UIAudio.play_slider_detent()
+	select(index)
 
 
 func _refresh() -> void:

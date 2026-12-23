@@ -76,4 +76,5 @@ func _play(stream: AudioStream) -> void:
 	var player := _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = stream
-	player.play()
+	if DisplayServer.get_name() != "headless":
+		player.play()

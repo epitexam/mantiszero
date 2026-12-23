@@ -49,6 +49,8 @@ func _ready() -> void:
 	_refresh_variation()
 	_refresh_lock()
 	Signals.attach(focus_entered, _refresh_tone)
+	Signals.attach(focus_entered, UIAudio.play_focus_tick)
+	Signals.attach(pressed, UIAudio.play_confirm_clack)
 	Signals.attach(focus_exited, _refresh_tone)
 	Signals.attach(mouse_entered, _on_mouse_entered)
 	Signals.attach(mouse_exited, _on_mouse_exited)

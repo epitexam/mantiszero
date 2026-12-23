@@ -71,12 +71,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _modals.is_blocking():
 		return
 	if _is_cancel_event(event) and _showing_result():
+		UIAudio.play_back_thud()
 		get_viewport().set_input_as_handled()
 		return_to_title()
 	elif _is_cancel_event(event) and not _menu.is_empty():
+		UIAudio.play_back_thud()
 		pop_screen()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"pause") and _menu.is_empty() and not get_tree().current_scene is MenuScreen:
+		UIAudio.play_confirm_clack()
 		open_pause()
 		get_viewport().set_input_as_handled()
 

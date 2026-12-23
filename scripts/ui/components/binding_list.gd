@@ -129,6 +129,7 @@ func _make_binding_button(action: StringName, slot: int) -> Button:
 	button.set_meta(&"action", action)
 	button.set_meta(&"slot", slot)
 	Signals.attach(button.pressed, _on_binding_pressed.bind(button))
+	Signals.attach(button.focus_entered, UIAudio.play_focus_tick)
 	_binding_buttons.append(button)
 	return button
 

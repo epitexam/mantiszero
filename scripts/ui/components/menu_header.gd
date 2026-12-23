@@ -38,7 +38,11 @@ func _ready() -> void:
 	_badge.text = screen_id
 	_back.visible = show_back
 	Signals.attach(_back.pressed, _on_back_pressed)
+	if not Engine.is_editor_hint():
+		Signals.attach(_back.focus_entered, UIAudio.play_focus_tick)
 
 
 func _on_back_pressed() -> void:
+	if not Engine.is_editor_hint():
+		UIAudio.play_back_thud()
 	back_pressed.emit()

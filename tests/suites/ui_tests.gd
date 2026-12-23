@@ -77,6 +77,16 @@ func _test_ui_services() -> void:
 		_contrast(UiTokens.OUTLINE, UiTokens.SURFACE) >= 3.0)
 
 
+func _test_ui_audio() -> void:
+	for stream: AudioStream in [UIAudio.focus_tick, UIAudio.confirm_clack, UIAudio.back_thud,
+			UIAudio.slider_detent, UIAudio.error_buzz]:
+		_check("son UI disponible", stream != null)
+	UIAudio.play_focus_tick()
+	_check("lecteur UI alimenté", UIAudio._players[0].stream == UIAudio.focus_tick)
+	UIAudio.play_confirm_clack()
+	_check("voix UI cyclée", UIAudio._players[1].stream == UIAudio.confirm_clack)
+
+
 func _test_debug() -> void:
 	var debug_node := Debug
 	_check("Debug disponible en build debug", debug_node.is_available() == OS.is_debug_build())

@@ -26,6 +26,7 @@ func _ready() -> void:
 	Signals.attach(_cancel.pressed, _on_cancel)
 	Signals.attach(_confirm.pressed, _on_confirm)
 	Signals.attach(_close.pressed, _on_cancel)
+	Signals.attach(_close.focus_entered, UIAudio.play_focus_tick)
 	_trap_focus()
 
 
@@ -62,11 +63,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_cancel() -> void:
+	UIAudio.play_back_thud()
 	cancelled.emit()
 	close()
 
 
 func _on_confirm() -> void:
+	UIAudio.play_confirm_clack()
 	confirmed.emit()
 	close()
 
