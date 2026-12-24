@@ -117,7 +117,7 @@ Implémenté et vérifiable en test :
 - régions live (`accessibility_live`) sur le toast et l'annonce d'esquive
   parfaite, via AccessKit (Godot 4.8, support lecteur d'écran natif) ;
 - mouvement réduit, effets clignotants, bouclage du focus et échelle UI
-  jusqu'à 200 % réglables dans N03/N04 ; volumes par bus dont le bus UI ;
+  jusqu'à 200 % réglables dans N03/N04 ; volumes par bus (Master, Music, SFX) ;
 - remapping complet, navigation clavier/manette, indices adaptés au
   périphérique, pause en combat, retour universel Échap/B.
 

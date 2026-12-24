@@ -17,7 +17,6 @@ const WINDOW_MODE_FULLSCREEN := 2
 var master_volume := 1.0
 var music_volume := 0.8
 var sfx_volume := 0.8
-var ui_volume := 0.8
 var window_mode := WINDOW_MODE_WINDOWED
 var resolution := Vector2i(1280, 720)
 var vsync := true
@@ -57,7 +56,6 @@ func load_settings(path := SETTINGS_PATH) -> void:
 	master_volume = clampf(_number("audio", "master", 1.0), 0.0, 1.0)
 	music_volume = clampf(_number("audio", "music", 0.8), 0.0, 1.0)
 	sfx_volume = clampf(_number("audio", "sfx", 0.8), 0.0, 1.0)
-	ui_volume = clampf(_number("audio", "ui", 0.8), 0.0, 1.0)
 
 	window_mode = clampi(int(_number("video", "window_mode", 0)), 0, 2)
 	var stored_resolution: Variant = _config.get_value("video", "resolution", Vector2i(1280, 720))
@@ -117,7 +115,6 @@ func _store_all() -> void:
 	_config.set_value("audio", "master", master_volume)
 	_config.set_value("audio", "music", music_volume)
 	_config.set_value("audio", "sfx", sfx_volume)
-	_config.set_value("audio", "ui", ui_volume)
 	_config.set_value("video", "window_mode", window_mode)
 	_config.set_value("video", "resolution", resolution)
 	_config.set_value("video", "vsync", vsync)
@@ -136,7 +133,6 @@ func reset_to_defaults() -> void:
 	master_volume = 1.0
 	music_volume = 0.8
 	sfx_volume = 0.8
-	ui_volume = 0.8
 	window_mode = WINDOW_MODE_WINDOWED
 	resolution = Vector2i(1280, 720)
 	vsync = true
@@ -161,7 +157,6 @@ func set_audio_volume(bus_name: StringName, value: float) -> void:
 		&"Master": master_volume = clamped
 		&"Music": music_volume = clamped
 		&"SFX": sfx_volume = clamped
-		&"UI": ui_volume = clamped
 		_: return
 	_changed(&"audio")
 
@@ -248,7 +243,6 @@ func _apply_audio() -> void:
 	_set_bus_volume(&"Master", master_volume)
 	_set_bus_volume(&"Music", music_volume)
 	_set_bus_volume(&"SFX", sfx_volume)
-	_set_bus_volume(&"UI", ui_volume)
 
 
 func _set_bus_volume(bus_name: StringName, value: float) -> void:

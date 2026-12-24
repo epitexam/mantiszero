@@ -8,7 +8,6 @@ extends MenuScreen
 @onready var _master: BrutalMeter = %MasterMeter
 @onready var _music: BrutalMeter = %MusicMeter
 @onready var _sfx: BrutalMeter = %SfxMeter
-@onready var _ui_volume: BrutalMeter = %UiMeter
 @onready var _camera: BrutalMeter = %CameraMeter
 @onready var _language: OptionCycler = %Language
 @onready var _fullscreen: ToggleRow = %Fullscreen
@@ -30,14 +29,12 @@ func _ready() -> void:
 	_master.accessibility_name = tr("MASTER VOLUME")
 	_music.accessibility_name = tr("MUSIC VOLUME")
 	_sfx.accessibility_name = tr("SFX VOLUME")
-	_ui_volume.accessibility_name = tr("UI VOLUME")
 	_camera.accessibility_name = tr("CAMERA IMPACT")
 	_language.accessibility_name = tr("LANGUAGE")
 	Signals.attach(_header.back_pressed, _on_back)
 	Signals.attach(_master.value_changed, _on_master_changed)
 	Signals.attach(_music.value_changed, _on_music_changed)
 	Signals.attach(_sfx.value_changed, _on_sfx_changed)
-	Signals.attach(_ui_volume.value_changed, _on_ui_changed)
 	Signals.attach(_camera.value_changed, SettingsManager.set_camera_impact)
 	_language.options = PackedStringArray(["ENGLISH", "FRANÇAIS"])
 	Signals.attach(_language.option_changed, _on_language_changed)
@@ -58,7 +55,6 @@ func _ready() -> void:
 		MenuRow.for_composite(_master),
 		MenuRow.for_composite(_music),
 		MenuRow.for_composite(_sfx),
-		MenuRow.for_composite(_ui_volume),
 		MenuRow.for_composite(_fullscreen),
 		MenuRow.for_composite(_vsync),
 		MenuRow.for_composite(_show_fps),
@@ -86,7 +82,6 @@ func _refresh() -> void:
 	_master.set_value(roundi(SettingsManager.master_volume * 10.0), false)
 	_music.set_value(roundi(SettingsManager.music_volume * 10.0), false)
 	_sfx.set_value(roundi(SettingsManager.sfx_volume * 10.0), false)
-	_ui_volume.set_value(roundi(SettingsManager.ui_volume * 10.0), false)
 	_camera.set_value(SettingsManager.camera_impact, false)
 	_language.select(1 if SettingsManager.language == "fr" else 0, false)
 	_fullscreen.set_on(SettingsManager.window_mode == SettingsManager.WINDOW_MODE_FULLSCREEN, false)
@@ -112,10 +107,6 @@ func _on_music_changed(value: int) -> void:
 
 func _on_sfx_changed(value: int) -> void:
 	SettingsManager.set_audio_volume(&"SFX", value / 10.0)
-
-
-func _on_ui_changed(value: int) -> void:
-	SettingsManager.set_audio_volume(&"UI", value / 10.0)
 
 
 func _on_fullscreen_toggled(on: bool) -> void:

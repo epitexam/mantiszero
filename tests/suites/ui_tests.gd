@@ -472,7 +472,10 @@ func _test_focus_rows() -> void:
 	tree.root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 19 rangées focusables", controller.row_count() == 19)
+	_check("N03 : 18 rangées focusables", controller.row_count() == 18)
+	_check("N03 : aucun volume UI orphelin",
+		not _content(screen).has_node("Scroll/BodyMargin/Body/AudioRows/UiRow"))
+	_check("bus UI supprimé", AudioServer.get_bus_index(&"UI") == -1)
 	var back := (screen.get_node("%Header") as MenuHeader).back_button()
 	controller.focus_row(controller.row_count() - 1)
 	await _wait(1)
@@ -494,7 +497,7 @@ func _test_focus_rows() -> void:
 	_check("N03 : rangée 2 focusée",
 		tree.root.gui_get_focus_owner() == _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MusicRow/MusicMeter"))
 	var language := _content(screen).get_node("Scroll/BodyMargin/Body/GameRows/LanguageRow/Language") as OptionCycler
-	controller.focus_row(9)
+	controller.focus_row(8)
 	await _wait(1)
 	_check("N03 : la manette atteint le sélecteur de langue",
 		tree.root.gui_get_focus_owner() == language)
