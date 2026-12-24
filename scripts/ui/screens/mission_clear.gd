@@ -32,7 +32,7 @@ func _ready() -> void:
 		MenuRow.for_button(_next_sector),
 		MenuRow.for_button(_replay),
 		MenuRow.for_button(_main_menu),
-	])
+	], _header.back_button())
 
 
 func _compute_rank() -> String:

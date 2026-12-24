@@ -102,7 +102,7 @@ func _physics_process(_delta: float) -> void:
 				_set_phase(Phase.WINDUP)
 		Phase.WINDUP:
 			_update_facing()
-			visual.color = Color(1, 0.4, 0.4) if not SettingsManager.reduced_motion and fmod(_timer, 0.16) < 0.08 else _base_color
+			visual.color = Color(1, 0.4, 0.4) if SettingsManager.flash_effects and not SettingsManager.reduced_motion and fmod(_timer, 0.16) < 0.08 else _base_color
 			alert.set_windup(_timer, windup_time, hint_time)
 			if _timer >= windup_time:
 				_set_phase(Phase.ACTIVE)

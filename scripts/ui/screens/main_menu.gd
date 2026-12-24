@@ -25,7 +25,7 @@ func _ready() -> void:
 		rows.append(MenuRow.for_button(_continue))
 	for button: MenuRowButton in [_new_game, _settings, _credits, _quit]:
 		rows.append(MenuRow.for_button(button))
-	register_rows(rows)
+	register_rows(rows, _header.back_button())
 
 
 func focus_first() -> void:

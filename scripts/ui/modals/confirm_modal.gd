@@ -23,6 +23,7 @@ var _previous_focus: Control
 
 func _ready() -> void:
 	visible = false
+	_close.accessibility_name = tr("CLOSE")
 	Signals.attach(_cancel.pressed, _on_cancel)
 	Signals.attach(_confirm.pressed, _on_confirm)
 	Signals.attach(_close.pressed, _on_cancel)
@@ -49,7 +50,7 @@ func confirm_button() -> Button:
 
 func close() -> void:
 	visible = false
-	if is_instance_valid(_previous_focus):
+	if is_instance_valid(_previous_focus) and _previous_focus.is_inside_tree():
 		_previous_focus.grab_focus()
 
 

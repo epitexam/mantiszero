@@ -66,3 +66,4 @@ func _refresh() -> void:
 	for index in _buttons.size():
 		_buttons[index].theme_type_variation = (
 			&"SegmentCellActive" if index == selected else &"SegmentCell")
+	accessibility_description = options[selected] if not options.is_empty() else ""

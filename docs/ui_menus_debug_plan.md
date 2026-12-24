@@ -5,6 +5,11 @@
 > **Branche** : `feat/ui-menus-debug`
 > **Statut** : plan validé, prêt à exécuter
 > **Dernière mise à jour** : 20 décembre 2026
+>
+> **Document historique** : ce plan décrit le périmètre initial du chantier. Les
+> références à `UIAudio`, au bus `UI` et à l'ordre des autoloads sont obsolètes :
+> les sons d'interface et l'autoload ont été supprimés dans `feat/menu-ux-a11y`.
+> Consulter [architecture.md](architecture.md) pour l'état actuel.
 
 ---
 

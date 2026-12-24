@@ -17,7 +17,6 @@ const WINDOW_MODE_FULLSCREEN := 2
 var master_volume := 1.0
 var music_volume := 0.8
 var sfx_volume := 0.8
-var ui_volume := 0.8
 var window_mode := WINDOW_MODE_WINDOWED
 var resolution := Vector2i(1280, 720)
 var vsync := true
@@ -25,6 +24,8 @@ var fps_limit := 60
 var ui_scale := 1.0
 var camera_impact := 3
 var reduced_motion := false
+var flash_effects := true
+var focus_loops := true
 var show_fps := false
 var show_damage := true
 var language := "en"
@@ -55,7 +56,6 @@ func load_settings(path := SETTINGS_PATH) -> void:
 	master_volume = clampf(_number("audio", "master", 1.0), 0.0, 1.0)
 	music_volume = clampf(_number("audio", "music", 0.8), 0.0, 1.0)
 	sfx_volume = clampf(_number("audio", "sfx", 0.8), 0.0, 1.0)
-	ui_volume = clampf(_number("audio", "ui", 0.8), 0.0, 1.0)
 
 	window_mode = clampi(int(_number("video", "window_mode", 0)), 0, 2)
 	var stored_resolution: Variant = _config.get_value("video", "resolution", Vector2i(1280, 720))
@@ -64,10 +64,12 @@ func load_settings(path := SETTINGS_PATH) -> void:
 		resolution = stored_resolution
 	vsync = _toggle("video", "vsync", true)
 	fps_limit = clampi(int(_number("video", "fps_limit", 60)), 0, 360)
-	ui_scale = clampf(_number("video", "ui_scale", 1.0), 0.85, 1.25)
+	ui_scale = clampf(_number("video", "ui_scale", 1.0), 0.85, 2.0)
 
 	camera_impact = clampi(int(_number("game", "camera_impact", 3)), 0, 4)
 	reduced_motion = _toggle("accessibility", "reduced_motion", false)
+	flash_effects = _toggle("accessibility", "flash_effects", true)
+	focus_loops = _toggle("accessibility", "focus_loops", true)
 	show_fps = _toggle("accessibility", "show_fps", false)
 	show_damage = _toggle("accessibility", "show_damage", true)
 	language = str(_config.get_value("game", "language", "en"))
@@ -113,7 +115,6 @@ func _store_all() -> void:
 	_config.set_value("audio", "master", master_volume)
 	_config.set_value("audio", "music", music_volume)
 	_config.set_value("audio", "sfx", sfx_volume)
-	_config.set_value("audio", "ui", ui_volume)
 	_config.set_value("video", "window_mode", window_mode)
 	_config.set_value("video", "resolution", resolution)
 	_config.set_value("video", "vsync", vsync)
@@ -122,6 +123,8 @@ func _store_all() -> void:
 	_config.set_value("game", "camera_impact", camera_impact)
 	_config.set_value("game", "language", language)
 	_config.set_value("accessibility", "reduced_motion", reduced_motion)
+	_config.set_value("accessibility", "flash_effects", flash_effects)
+	_config.set_value("accessibility", "focus_loops", focus_loops)
 	_config.set_value("accessibility", "show_fps", show_fps)
 	_config.set_value("accessibility", "show_damage", show_damage)
 
@@ -130,7 +133,6 @@ func reset_to_defaults() -> void:
 	master_volume = 1.0
 	music_volume = 0.8
 	sfx_volume = 0.8
-	ui_volume = 0.8
 	window_mode = WINDOW_MODE_WINDOWED
 	resolution = Vector2i(1280, 720)
 	vsync = true
@@ -138,6 +140,8 @@ func reset_to_defaults() -> void:
 	ui_scale = 1.0
 	camera_impact = 3
 	reduced_motion = false
+	flash_effects = true
+	focus_loops = true
 	show_fps = false
 	show_damage = true
 	language = "en"
@@ -153,7 +157,6 @@ func set_audio_volume(bus_name: StringName, value: float) -> void:
 		&"Master": master_volume = clamped
 		&"Music": music_volume = clamped
 		&"SFX": sfx_volume = clamped
-		&"UI": ui_volume = clamped
 		_: return
 	_changed(&"audio")
 
@@ -179,7 +182,7 @@ func set_fps_limit(limit: int) -> void:
 
 
 func set_ui_scale(value: float) -> void:
-	ui_scale = clampf(value, 0.85, 1.25)
+	ui_scale = clampf(value, 0.85, 2.0)
 	_changed(&"video")
 
 
@@ -196,6 +199,16 @@ func set_language(code: String) -> void:
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
+	_changed(&"accessibility")
+
+
+func set_flash_effects(enabled: bool) -> void:
+	flash_effects = enabled
+	_changed(&"accessibility")
+
+
+func set_focus_loops(enabled: bool) -> void:
+	focus_loops = enabled
 	_changed(&"accessibility")
 
 
@@ -230,7 +243,6 @@ func _apply_audio() -> void:
 	_set_bus_volume(&"Master", master_volume)
 	_set_bus_volume(&"Music", music_volume)
 	_set_bus_volume(&"SFX", sfx_volume)
-	_set_bus_volume(&"UI", ui_volume)
 
 
 func _set_bus_volume(bus_name: StringName, value: float) -> void:

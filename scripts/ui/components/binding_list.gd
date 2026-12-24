@@ -41,7 +41,7 @@ func setup(actions: Array, groups: Dictionary) -> void:
 		child.queue_free()
 	_binding_buttons.clear()
 	for group_title: String in groups:
-		_add_group_header(str(group_title))
+		_add_group_header(tr(group_title))
 		for action: StringName in groups[group_title]:
 			if action in _actions:
 				_add_binding_row(action)
@@ -129,8 +129,25 @@ func _make_binding_button(action: StringName, slot: int) -> Button:
 	button.set_meta(&"action", action)
 	button.set_meta(&"slot", slot)
 	Signals.attach(button.pressed, _on_binding_pressed.bind(button))
+	Signals.attach(button.focus_exited, _on_binding_focus_exited.bind(button))
 	_binding_buttons.append(button)
 	return button
+
+
+func _ready() -> void:
+	Signals.attach(EventBus.controller_disconnected, _on_controller_disconnected)
+
+
+func _on_binding_focus_exited(button: Button) -> void:
+	if _capturing and _capture_button == button:
+		_clear_capture()
+		status_changed.emit(tr("CANCELLED"))
+
+
+func _on_controller_disconnected() -> void:
+	if _capturing:
+		_clear_capture()
+		status_changed.emit(tr("CANCELLED"))
 
 
 func _on_binding_pressed(button: Button) -> void:
@@ -166,19 +183,27 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		_stop_capture(tr("CANCELLED"))
 		return
-	_apply_capture(event)
+	_apply_capture(_physical_only(event))
+
+
+func _physical_only(event: InputEvent) -> InputEvent:
+	if not (event is InputEventKey):
+		return event
+	var key := (event as InputEventKey).duplicate() as InputEventKey
+	key.keycode = 0
+	key.key_label = 0
+	key.unicode = 0
+	return key
 
 
 func _apply_capture(event: InputEvent) -> void:
 	if InputBindingRegistry.is_reserved(event):
 		_stop_capture(tr("RESERVED KEY"))
-		UIAudio.play_error_buzz()
 		return
 	var result := InputBindingRegistry.rebind_with_swap(_capture_action, _capture_slot, event)
 	if result[&"ok"] != true:
 		var blocked: StringName = result[&"swapped"]
 		_stop_capture(tr("CONFLICT: %s") % InputBindingRegistry.action_label(blocked))
-		UIAudio.play_error_buzz()
 		return
 	var swapped: StringName = result[&"swapped"]
 	MenuInput.ensure_defaults()
@@ -188,7 +213,6 @@ func _apply_capture(event: InputEvent) -> void:
 	if swapped != &"":
 		status = tr("SWAPPED WITH %s") % InputBindingRegistry.action_label(swapped)
 	_stop_capture(status)
-	UIAudio.play_confirm_clack()
 
 
 func _stop_capture(status: String) -> void:

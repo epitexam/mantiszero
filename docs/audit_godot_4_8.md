@@ -2,6 +2,12 @@
 
 **Référence** — [`feat/combat-dodge` à `61b9314`](https://github.com/epitexam/mantiszero/tree/61b9314), Godot `4.8.stable.official.6b1d9928d`, Linux, physique à 60 Hz.
 
+> **Document historique** : les constats portent sur cet état du dépôt. La note
+> sur les sons manquants de `UIAudio` (section 2, P2) ne s'applique plus :
+> `UIAudio`, le bus `UI` et les sons d'interface ont été supprimés dans
+> `feat/menu-ux-a11y`. Consulter [architecture.md](architecture.md) pour
+> l'état actuel.
+
 **Décision recommandée** — sécuriser en premier la reprise de campagne et le redémarrage. Ensuite, séparer les responsabilités du HUD, des commandes et du routeur. Conserver le résolveur de combat et ses paramètres pendant ces travaux. Le principal coût mesuré ici concerne l’outil d’entraînement.
 
 Un défaut de parcours peut exister avec des scripts valides. Les mentions **reproduit** décrivent un essai exécuté, **lecture** un constat dans le dépôt, **risque** une conséquence possible et **proposition** un choix d’architecture. Les priorités expriment l’impact pour ce projet. Godot n’impose ni un nombre maximal d’autoloads, ni une architecture de sauvegarde particulière.

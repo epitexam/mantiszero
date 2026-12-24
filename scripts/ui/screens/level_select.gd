@@ -65,7 +65,7 @@ func _build_list() -> void:
 			rows.append(MenuRow.for_button(child as BaseButton))
 	rows.append(MenuRow.for_button(_action_bar.secondary_button()))
 	rows.append(MenuRow.for_button(_action_bar.primary_button()))
-	register_rows(rows)
+	register_rows(rows, _header.back_button())
 
 
 func _clear_details() -> void:

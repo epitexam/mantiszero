@@ -59,8 +59,12 @@ static func event_label(event: InputEvent) -> String:
 		return "—"
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
-		var code: Key = key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
-		return OS.get_keycode_string(code)
+		if key_event.physical_keycode == 0:
+			return OS.get_keycode_string(key_event.keycode)
+		if DisplayServer.get_name() == "headless":
+			return OS.get_keycode_string(key_event.physical_keycode)
+		var label := DisplayServer.keyboard_get_label_from_physical(key_event.physical_keycode)
+		return OS.get_keycode_string(label if label != 0 else key_event.physical_keycode)
 	if event is InputEventJoypadButton:
 		return "PAD %d" % (event as InputEventJoypadButton).button_index
 	if event is InputEventJoypadMotion:

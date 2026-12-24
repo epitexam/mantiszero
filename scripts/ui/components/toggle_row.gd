@@ -8,6 +8,7 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 @export var label_text := "Option":
 	set(value):
 		label_text = value
+		accessibility_name = value
 		if is_node_ready():
 			_label.text = value
 
@@ -72,3 +73,4 @@ func _apply_description() -> void:
 func _refresh() -> void:
 	_off.theme_type_variation = &"ToggleCellActive" if not is_on else &"ToggleCell"
 	_on.theme_type_variation = &"ToggleCellActive" if is_on else &"ToggleCell"
+	accessibility_description = tr("ON") if is_on else tr("OFF")

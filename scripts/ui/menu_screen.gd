@@ -27,12 +27,16 @@ func focus_first() -> void:
 
 ## Enregistre les rangées interactives dans l'ordre visuel.
 ## À appeler depuis _ready() après la construction des contrôles dynamiques.
-func register_rows(rows: Array) -> void:
+## `back` est ajouté en fin de parcours pour que les flèches l'atteignent.
+func register_rows(rows: Array, back: Button = null) -> void:
 	if _focus_controller == null:
 		_focus_controller = MenuFocusController.new()
 		_focus_controller.name = "MenuFocusController"
 		add_child(_focus_controller)
-	_focus_controller.register_rows(rows)
+	var ordered := rows.duplicate()
+	if back != null:
+		ordered.append(MenuRow.for_button(back))
+	_focus_controller.register_rows(ordered)
 
 
 ## Reçoit le contexte de navigation transmis par le router.
@@ -49,6 +53,11 @@ func request_action(action: StringName, payload: Variant = null) -> void:
 func refresh_rows() -> void:
 	if _focus_controller != null:
 		_focus_controller.refresh_neighbors()
+
+
+## Une sous-classe signale ici des changements non enregistrés avant fermeture.
+func has_unsaved_changes() -> bool:
+	return false
 
 
 ## Fait suivre le focus par un ScrollContainer et force la visibilité du

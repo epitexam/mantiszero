@@ -253,11 +253,23 @@ func _test_menu_screens() -> void:
 		var backdrop := screen.get_node("Frame/Backdrop") as TextureRect
 		_check("Fond illustré %s" % path.get_file(), backdrop.texture != null
 			and backdrop.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+		if path.get_file() == "main_menu.tscn":
+			var scroll := _content(screen).get_node("ItemsScroll") as Control
+			var items := _content(screen).get_node("ItemsScroll/Items") as Control
+			_check("N01 : les rangées remplissent le panneau", is_equal_approx(items.size.x, scroll.size.x))
 		screen.focus_first()
 		await _wait(1)
 		var focused := screen.get_viewport().gui_get_focus_owner()
 		_check("focus initial %s" % path.get_file(),
 			focused != null and screen.is_ancestor_of(focused))
+		var unnamed: Array[String] = []
+		if screen._focus_controller != null:
+			for row: MenuRow in screen._focus_controller._rows:
+				var control := row.control
+				var text := str(control.get("text")) if "text" in control else ""
+				if text.strip_edges().is_empty() and control.accessibility_name.strip_edges().is_empty():
+					unnamed.append(String(control.name))
+		_check("noms accessibles %s" % path.get_file(), unnamed.is_empty())
 		screen.queue_free()
 		await _wait(2)
 
@@ -279,7 +291,7 @@ func _test_boot_screen_routing() -> void:
 	_check("N01 : titre masqué après le fondu", not title.visible)
 	var n01 := router.screens()[-1]
 	var n01_frame := n01.get_node("Frame") as MenuFrame
-	var new_game := n01_frame.content().get_node("Items/NewGame") as Control
+	var new_game := n01_frame.content().get_node("ItemsScroll/Items/NewGame") as Control
 	new_game.grab_focus()
 	await _wait(1)
 	_check("Ouverture des paramètres", router.push_screen(&"N03") != null)
@@ -315,6 +327,13 @@ func _test_menu_input() -> void:
 	joy_a.button_index = JOY_BUTTON_A
 	_check("conflit gameplay/UI ignoré",
 		InputBindingRegistry.find_conflict(joy_a, &"jump") == &"")
+	InputPromptManager._set_device(&"gamepad", "Test Pad", &"xbox")
+	var pad_hint := InputPromptManager.menu_hint("[↑↓]")
+	_check("hint manette sans flèches clavier",
+		not pad_hint.contains("↑") and pad_hint.contains(InputPromptManager.action_key(&"ui_up")))
+	InputPromptManager._set_device(&"keyboard", "", &"keyboard")
+	_check("hint clavier conserve les flèches",
+		InputPromptManager.menu_hint("[↑↓]").contains("↑"))
 
 
 func _test_button_states() -> void:
@@ -453,7 +472,14 @@ func _test_focus_rows() -> void:
 	tree.root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 14 rangées focusables", controller.row_count() == 14)
+	_check("N03 : 18 rangées focusables", controller.row_count() == 18)
+	_check("N03 : aucun volume UI orphelin",
+		not _content(screen).has_node("Scroll/BodyMargin/Body/AudioRows/UiRow"))
+	_check("bus UI supprimé", AudioServer.get_bus_index(&"UI") == -1)
+	var back := (screen.get_node("%Header") as MenuHeader).back_button()
+	controller.focus_row(controller.row_count() - 1)
+	await _wait(1)
+	_check("N03 : le retour est dans le parcours", tree.root.gui_get_focus_owner() == back)
 	var meter := _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MasterRow/MasterMeter") as BrutalMeter
 	_check("N03 : boutons internes non focusables",
 		(meter.get_node("%Minus") as Button).focus_mode == Control.FOCUS_NONE)
@@ -471,10 +497,12 @@ func _test_focus_rows() -> void:
 	_check("N03 : rangée 2 focusée",
 		tree.root.gui_get_focus_owner() == _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MusicRow/MusicMeter"))
 	var language := _content(screen).get_node("Scroll/BodyMargin/Body/GameRows/LanguageRow/Language") as OptionCycler
-	controller.focus_row(7)
+	controller.focus_row(8)
 	await _wait(1)
 	_check("N03 : la manette atteint le sélecteur de langue",
 		tree.root.gui_get_focus_owner() == language)
+	_check("N03 : description accessible de la langue", not language.accessibility_description.is_empty())
+	_check("N03 : description accessible du volume", not meter.accessibility_description.is_empty())
 	screen.queue_free()
 	await _wait(2)
 
@@ -522,8 +550,79 @@ func _test_binding_capture_switch() -> void:
 	cancel.pressed = true
 	list._input(cancel)
 	_check("capture annulée par Échap", not list._capturing)
+	list._binding_buttons[0].pressed.emit()
+	list._binding_buttons[0].focus_exited.emit()
+	_check("capture annulée par perte de focus", not list._capturing)
+	list._binding_buttons[0].pressed.emit()
+	list._on_controller_disconnected()
+	_check("capture annulée par déconnexion", not list._capturing)
 	list.queue_free()
 	await _wait(2)
+
+
+func _test_physical_key_binding() -> void:
+	var with_physical := InputEventKey.new()
+	with_physical.keycode = KEY_A
+	with_physical.physical_keycode = KEY_Q
+	var layout_label := 0
+	var expected := OS.get_keycode_string(KEY_Q)
+	if DisplayServer.get_name() != "headless":
+		layout_label = DisplayServer.keyboard_get_label_from_physical(KEY_Q)
+		expected = OS.get_keycode_string(layout_label if layout_label != 0 else KEY_Q)
+	_check("libellé de touche physique selon la disposition",
+		InputBindingRegistry.event_label(with_physical) == expected)
+	var logical := InputEventKey.new()
+	logical.keycode = KEY_A
+	_check("libellé de touche logique", InputBindingRegistry.event_label(logical) == "A")
+	var list := (load("res://scenes/ui/components/binding_list.tscn") as PackedScene).instantiate() as BindingList
+	tree.root.add_child(list)
+	await _wait(2)
+	list.setup(InputBindingRegistry.GAMEPLAY_ACTIONS, BindingList.GAMEPLAY_GROUPS)
+	await _wait(1)
+	var button := list._binding_buttons[0]
+	var action: StringName = button.get_meta(&"action")
+	button.pressed.emit()
+	var captured := InputEventKey.new()
+	captured.keycode = KEY_A
+	captured.physical_keycode = KEY_BACKSLASH
+	captured.pressed = true
+	list._input(captured)
+	var stored := InputMap.action_get_events(action)[0] as InputEventKey
+	_check("capture normalisée en touche physique",
+		stored != null and stored.physical_keycode == KEY_BACKSLASH
+		and stored.keycode == 0 and stored.key_label == 0)
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
+	list.queue_free()
+	await _wait(2)
+
+
+func _test_binding_dirty() -> void:
+	var router := UIRouter
+	var screen := router.push_screen(&"N06")
+	await _wait(2)
+	_check("N06 poussé", screen != null)
+	if screen == null:
+		return
+	var list := screen.get_node("%BindingList") as BindingList
+	list.reset_bindings()
+	await _wait(1)
+	_check("état modifié signalé", list.is_dirty() and screen.has_unsaved_changes())
+	router.pop_screen()
+	await _wait(2)
+	var modal := router.confirm_modal()
+	_check("sortie modifiée confirmée", modal != null and modal.visible)
+	if modal == null:
+		router.clear_stack()
+		return
+	modal.cancel_button().pressed.emit()
+	await _wait(2)
+	_check("annulation conserve N06", router.has_screen(&"N06"))
+	router.pop_screen()
+	await _wait(2)
+	router.confirm_modal().confirm_button().pressed.emit()
+	await _wait(2)
+	_check("confirmation ferme N06", not router.has_screen(&"N06"))
 
 
 func _test_localization() -> void:
@@ -533,6 +632,96 @@ func _test_localization() -> void:
 	TranslationServer.set_locale("en")
 	_check("traduction EN disponible", tr("CONTINUE") == "CONTINUE")
 	TranslationServer.set_locale(previous)
+
+
+func _test_resolutions() -> void:
+	var previous_size: Vector2i = tree.root.size
+	var previous_factor: float = tree.root.content_scale_factor
+	var paths := [
+		"res://scenes/ui/screens/main_menu.tscn",
+		"res://scenes/ui/screens/pause_menu.tscn",
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/level_select.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+	]
+	for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 1024),
+			Vector2i(1920, 1080), Vector2i(800, 600)]:
+		tree.root.size = resolution
+		for factor: float in [1.0, 2.0]:
+			tree.root.content_scale_factor = factor
+			await _wait(2)
+			var visible := tree.root.get_visible_rect().size
+			for path: String in paths:
+				var screen := (load(path) as PackedScene).instantiate() as MenuScreen
+				tree.root.add_child(screen)
+				await _wait(2)
+				var panel := screen.get_node("Frame/SafeMargin/Center/Panel") as Control
+				_check("%s tient en %s x%.2f" % [path.get_file(), str(resolution), factor],
+					panel.size.x <= visible.x + 0.5 and panel.size.y <= visible.y + 0.5)
+				screen.queue_free()
+				await _wait(1)
+	tree.root.content_scale_factor = previous_factor
+	tree.root.size = previous_size
+	await _wait(2)
+
+
+func _test_translation_keys() -> void:
+	var regex := RegEx.new()
+	var _compiled := regex.compile("tr\\(\"([^\"]+)\"\\)")
+	var keys: Dictionary[String, bool] = {}
+	_collect_tr_keys("res://scripts/ui", regex, keys)
+	var known: Dictionary[String, bool] = {}
+	for line: String in FileAccess.get_file_as_string("res://localization/ui.csv").split("\n"):
+		if line.is_empty() or line.begins_with("keys,"):
+			continue
+		known[_csv_first_field(line)] = true
+	var missing: Array[String] = []
+	for key: String in keys:
+		if not known.has(key):
+			missing.append(key)
+	_check("clés tr() littérales présentes au CSV (%d)" % keys.size(), missing.is_empty())
+
+
+func _collect_tr_keys(directory: String, regex: RegEx, keys: Dictionary[String, bool]) -> void:
+	for file in DirAccess.get_files_at(directory):
+		if file.get_extension() != "gd":
+			continue
+		var text := FileAccess.get_file_as_string(directory.path_join(file))
+		for entry in regex.search_all(text):
+			keys[entry.get_string(1)] = true
+	for folder in DirAccess.get_directories_at(directory):
+		_collect_tr_keys(directory.path_join(folder), regex, keys)
+
+
+func _csv_first_field(line: String) -> String:
+	if line.begins_with("\""):
+		return line.substr(1, line.find("\"", 1) - 1)
+	return line.get_slice(",", 0)
+
+
+func _test_focus_looping() -> void:
+	var previous: bool = SettingsManager.focus_loops
+	var controller := MenuFocusController.new()
+	tree.root.add_child(controller)
+	var first := Button.new()
+	var second := Button.new()
+	tree.root.add_child(first)
+	tree.root.add_child(second)
+	controller.register_rows([MenuRow.for_button(first), MenuRow.for_button(second)])
+	SettingsManager.focus_loops = false
+	controller.refresh_neighbors()
+	_check("focus sans bouclage aux extrémités",
+		first.focus_neighbor_top == first.get_path_to(first)
+		and second.focus_neighbor_bottom == second.get_path_to(second))
+	SettingsManager.focus_loops = true
+	controller.refresh_neighbors()
+	_check("focus bouclé rétabli", first.focus_neighbor_top == first.get_path_to(second))
+	SettingsManager.focus_loops = previous
+	controller.queue_free()
+	first.queue_free()
+	second.queue_free()
+	await _wait(1)
 
 
 func _test_controller_navigation() -> void:

@@ -19,6 +19,7 @@ func _ready() -> void:
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = DURATION
+	_label.accessibility_live = AccessibilityServer.LIVE_POLITE
 	Signals.attach(_timer.timeout, _on_timeout)
 	add_child(_timer)
 

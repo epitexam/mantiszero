@@ -24,8 +24,7 @@ L'ordre compte : un autoload ne doit lire que ceux qui le précèdent.
 | 5 | `SettingsManager` | `user://settings.cfg`, application audio/vidéo/inputs. |
 | 6 | `UIRouter` | Façade de navigation des menus et des fins de partie. |
 | 7 | `InputPromptManager` | Dernier périphérique actif, libellés de touches. |
-| 8 | `UIAudio` | Retours sonores d'interface sur le bus UI. |
-| 9 | `Debug` | Panneau N08, historique, export JSON (builds de debug). |
+| 8 | `Debug` | Panneau N08, historique, export JSON (builds de debug). |
 
 `UIRouter` délègue la pile d'écrans à `MenuStack` et les modales à `UIModals`
 (enfants de l'autoload, pas des autoloads). `scripts/autoload/trace_contracts.gd`
@@ -108,6 +107,25 @@ ne jamais écrire dedans à l'exécution.
   `flags`, `stats`, `hp`, `side`, `elapsed_ms`, `version`.
 - Les clés des requêtes de voyage en mémoire sont définies par `TravelRequest`.
 - Toute évolution du format doit rester rétrocompatible en lecture.
+
+## Accessibilité
+
+Implémenté et vérifiable en test :
+
+- noms accessibles sur les contrôles sans texte (`accessibility_name`) et
+  descriptions de valeur sur les rangées composites ;
+- régions live (`accessibility_live`) sur le toast et l'annonce d'esquive
+  parfaite, via AccessKit (Godot 4.8, support lecteur d'écran natif) ;
+- mouvement réduit, effets clignotants, bouclage du focus et échelle UI
+  jusqu'à 200 % réglables dans N03/N04 ; volumes par bus (Master, Music, SFX) ;
+- remapping complet, navigation clavier/manette, indices adaptés au
+  périphérique, pause en combat, retour universel Échap/B.
+
+Validation manuelle restante (non automatisable ici) : lancer le jeu avec un
+lecteur d'écran actif (Orca sous Linux, NVDA sous Windows), parcourir N00 → N11
+au clavier et à la manette, vérifier l'annonce du nom, du rôle et de la valeur
+de chaque rangée, l'interruption de la narration au changement de focus et
+l'annonce des toasts.
 
 ## Conventions et points sensibles
 

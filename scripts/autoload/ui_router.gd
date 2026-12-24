@@ -138,6 +138,14 @@ func pop_screen() -> void:
 	if _showing_result():
 		return_to_title()
 		return
+	var top := _menu.top_screen()
+	if top != null and top.has_unsaved_changes():
+		confirm(tr("DISCARD CHANGES?"), tr("Modified bindings will be restored."), _discard_and_pop)
+		return
+	var _popped := _menu.pop_screen()
+
+
+func _discard_and_pop() -> void:
 	var _popped := _menu.pop_screen()
 
 

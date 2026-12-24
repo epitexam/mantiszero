@@ -15,7 +15,7 @@ func _ready() -> void:
 	register_rows([
 		MenuRow.for_button(_action_bar.secondary_button()),
 		MenuRow.for_button(_action_bar.primary_button()),
-	])
+	], _header.back_button())
 
 
 func _on_back() -> void:

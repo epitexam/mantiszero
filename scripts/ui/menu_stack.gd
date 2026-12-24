@@ -107,6 +107,10 @@ func screens() -> Array[MenuScreen]:
 	return _stack
 
 
+func top_screen() -> MenuScreen:
+	return _stack.back() if not _stack.is_empty() else null
+
+
 func is_empty() -> bool:
 	return _stack.is_empty()
 

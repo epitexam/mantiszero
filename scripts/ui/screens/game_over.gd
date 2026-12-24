@@ -26,7 +26,7 @@ func _ready() -> void:
 	Signals.attach(_retry.pressed, _on_retry)
 	Signals.attach(_main_menu.pressed, _on_main_menu)
 	_unlock_at = Time.get_ticks_msec() + LOCK_MS
-	register_rows([MenuRow.for_button(_retry), MenuRow.for_button(_main_menu)])
+	register_rows([MenuRow.for_button(_retry), MenuRow.for_button(_main_menu)], _header.back_button())
 	focus_first.call_deferred()
 
 

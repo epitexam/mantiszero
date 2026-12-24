@@ -168,3 +168,27 @@ FINISH,FINISH,EXÉCUTION
 STAGGER,STAGGER,ÉTOURDI
 SAVE FAILED,SAVE FAILED,ÉCHEC DE LA SAUVEGARDE
 BACKUP RESTORED,BACKUP RESTORED,COPIE DE SECOURS RESTAURÉE
+Reduced motion,REDUCED MOTION,MOUVEMENT RÉDUIT
+Stops flashes and camera motion.,Stops flashes and camera motion.,Coupe les clignotements et les mouvements de caméra.
+DISCARD CHANGES?,DISCARD CHANGES?,ABANDONNER LES MODIFICATIONS ?
+Modified bindings will be restored.,Modified bindings will be restored.,Les commandes modifiées seront restaurées.
+APPLY *,APPLY *,APPLIQUER *
+MASTER VOLUME,MASTER VOLUME,VOLUME GÉNÉRAL
+MUSIC VOLUME,MUSIC VOLUME,VOLUME MUSIQUE
+SFX VOLUME,SFX VOLUME,VOLUME EFFETS
+CAMERA IMPACT,CAMERA IMPACT,IMPACT CAMÉRA
+LANGUAGE,LANGUAGE,LANGUE
+RESOLUTION,RESOLUTION,RÉSOLUTION
+DISPLAY MODE,DISPLAY MODE,MODE D'AFFICHAGE
+FPS LIMIT,FPS LIMIT,LIMITE FPS
+UI SCALE,UI SCALE,ÉCHELLE INTERFACE
+RIPOSTE,RIPOSTE,RIPOSTE
+STYLE,STYLE,STYLE
+TENSION,TENSION,TENSION
+SYSTEM,SYSTEM,SYSTÈME
+NAVIGATION,NAVIGATION,NAVIGATION
+VALIDATION,VALIDATION,VALIDATION
+Menu looping,MENU LOOPING,BOUCLAGE DES MENUS
+Wrap focus at the first and last row.,Wrap focus at the first and last row.,Boucle le focus entre la première et la dernière rangée.
+Flashing effects,FLASHING EFFECTS,EFFETS CLIGNOTANTS
+Blink and flash effects including enemy windups.,Blink and flash effects including enemy windups.,Clignotements et flashs y compris les préparations ennemies.

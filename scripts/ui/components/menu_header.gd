@@ -42,3 +42,7 @@ func _ready() -> void:
 
 func _on_back_pressed() -> void:
 	back_pressed.emit()
+
+
+func back_button() -> Button:
+	return _back

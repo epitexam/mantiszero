@@ -136,7 +136,7 @@ func _draw() -> void:
 		_card(24, "MANTISZERO", player.health, tr("GUARD"), "%d / 100" % flow.guard, _model.trail)
 	elif player.riposte_left > 0.0:
 		var key := InputPromptManager.action_key(&"attack")
-		_card(24, "MANTISZERO", player.health, "RIPOSTE", "[%s]" % key if key else tr("ATTACK"), _model.trail)
+		_card(24, "MANTISZERO", player.health, tr("RIPOSTE"), "[%s]" % key if key else tr("ATTACK"), _model.trail)
 	else:
 		_card(24, "MANTISZERO", player.health, tr("DASH"), _dash_text(), _model.trail)
 	if player.dodge_chain >= 3 and player.dodge_cooldown_timer > 0:
@@ -149,7 +149,7 @@ func _draw() -> void:
 		draw_rect(Rect2(24, 108, PANEL_WIDTH, 26), INK)
 		draw_string(MONO, Vector2(36, 126), "!  " + tr("CRITICAL"), HORIZONTAL_ALIGNMENT_LEFT, 280, 14, UiTokens.SURFACE)
 	if flow.style > 0 or flow.tension > 0:
-		_chip(24, 198, "STYLE %s   //   TENSION %03d" % [flow.rank(), flow.tension])
+		_chip(24, 198, "%s %s   //   %s %03d" % [tr("STYLE"), flow.rank(), tr("TENSION"), flow.tension])
 		draw_rect(Rect2(24, 234, 212 * flow.tension / 100.0, 3), INK)
 	if flow.finish_ready:
 		_chip(24, 246, "%s  [%s + %s]" % [tr("FINISH"), InputPromptManager.action_key(&"move_down"), InputPromptManager.action_key(&"heavy")])

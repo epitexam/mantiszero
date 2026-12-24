@@ -16,12 +16,14 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 @export var title_text := "SECTOR 01":
 	set(value):
 		title_text = value
+		accessibility_name = value
 		if is_node_ready():
 			_title.text = value
 
 @export var meta_text := "ACTIVE // 00:00:00":
 	set(value):
 		meta_text = value
+		accessibility_description = value
 		if is_node_ready():
 			_meta.text = value
 

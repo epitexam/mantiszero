@@ -28,7 +28,6 @@ GameState="*res://scripts/autoload/game_state.gd"
 SettingsManager="*res://scripts/autoload/settings_manager.gd"
 UIRouter="*res://scripts/autoload/ui_router.gd"
 InputPromptManager="*res://scripts/autoload/input_prompt_manager.gd"
-UIAudio="*res://scripts/autoload/ui_audio.gd"
 Debug="*res://scripts/autoload/debug.gd"
 
 [debug]

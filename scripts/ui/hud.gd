@@ -17,6 +17,7 @@ var _last_fps := -1
 
 func _ready() -> void:
 	display.bind_world(world, player)
+	perfect_label.accessibility_live = AccessibilityServer.LIVE_POLITE
 	Signals.attach(EventBus.player_died, hide)
 	Signals.attach(EventBus.mission_completed, hide.unbind(1))
 	Signals.attach(EventBus.perfect_dodge_performed, _on_perfect_dodge)
