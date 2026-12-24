@@ -47,7 +47,7 @@ func _get_camera() -> PlayerCamera:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return null
-	return tree.get_first_node_in_group(&"player_camera") as PlayerCamera
+	return tree.get_first_node_in_group(GameGroups.PLAYER_CAMERA) as PlayerCamera
 
 
 func _load_profiles() -> void:

@@ -5,6 +5,11 @@
 > **Branche** : `feat/ui-menus-debug`
 > **Statut** : plan validé, prêt à exécuter
 > **Dernière mise à jour** : 20 décembre 2026
+>
+> **Document historique** : ce plan décrit le périmètre initial du chantier. Les
+> références à `UIAudio`, au bus `UI` et à l'ordre des autoloads sont obsolètes :
+> les sons d'interface et l'autoload ont été supprimés dans `feat/menu-ux-a11y`.
+> Consulter [architecture.md](architecture.md) pour l'état actuel.
 
 ---
 
@@ -271,12 +276,12 @@ Les enfants décoratifs des boutons ont `mouse_filter = MOUSE_FILTER_IGNORE`.
 
 ### 3.8 Intégration gameplay
 
-- **Pause** : action `pause` → N02 ; `RESUME`, `RESTART` (recharge la salle courante), `SETTINGS`, `MAIN MENU`.
-- **Mort** : `player.gd` émet `EventBus.player_died` ; l'UIRouter met en pause et pousse N09 (verrou anti-clic 300 ms dans l'écran).
-- **Démarrage** : N05 écrit `GameState.pending_travel` (niveau + cellule) ; `LoadingScreen` charge `level.tscn` en threadé ; `WorldManager._ready()` consomme `pending_travel` s'il existe, sinon garde `start_level` (tests existants préservés).
-- **Continuer** : `GameState.load_from()` puis déploiement vers le niveau/cellule sauvegardés.
-- **Nouvelle partie** : confirmation d'écrasement si sauvegarde existante, `GameState.reset()`, puis N05.
-- **Retour titre** : `clear_stack()`, `paused = false`, changement de scène vers N00.
+- **Pause** ouvre N02. La reprise respecte une pause externe. Réessayer restaure l’état à l’entrée de la salle.
+- **Mort et fin de secteur** ouvrent respectivement N09 et N10 après le dernier événement de combat. Échap ou B ramène au titre.
+- **Démarrage** passe par `CampaignRoutes`. Le catalogue valide la destination avant de remplir `GameState.pending_travel`. Le chargement de scène reste sur le thread principal. Le monde consomme la demande et n’applique la progression qu’après instanciation de la salle.
+- **Continuer** tente le fichier principal puis la copie de secours. Une erreur laisse le menu et la progression en place.
+- **Nouvelle partie** demande confirmation si un profil existe. Le choix du secteur est annulable jusqu’au déploiement réussi.
+- **Retour au titre** vide la pile après acceptation du changement de scène et libère la pause détenue par le menu.
 - **Ordre des autoloads** : `EventBus`, `TimeDirector`, `Combat`, `GameState`, `SettingsManager`, `UIRouter`, `InputPromptManager`, `UIAudio`, `Debug`.
 
 ### 3.9 Responsive

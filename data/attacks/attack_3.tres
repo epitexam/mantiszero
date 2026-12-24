@@ -39,7 +39,7 @@ hit_group = 2
 [sub_resource type="Resource" id="Resource_motion_1"]
 script = ExtResource("3_motion_frame")
 frame = 3
-velocity = Vector2(120, 0)
+velocity = Vector2(320, 0)
 
 [resource]
 script = ExtResource("1_attack_data")

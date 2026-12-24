@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2"]
+[ext_resource type="Resource" path="res://data/attacks/air_2.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/slam.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/data/motion_frame.gd" id="5"]
+
+[sub_resource type="Resource" id="Hit"]
+script = ExtResource("2")
+frame_start = 3
+frame_end = 7
+rect = Rect2(-6, -78, 70, 92)
+damage = 7
+guard_damage = 18
+hitstun = 0.34
+knockback = Vector2(30, -175)
+hitstop = 0.028
+
+[sub_resource type="Resource" id="Motion"]
+script = ExtResource("5")
+frame = 1
+velocity = Vector2(100, -100)
+replace = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Volée I"
+duration = 0.26
+cancel_window = 0.174
+next_attack = ExtResource("3")
+heavy_followup = ExtResource("4")
+motion_frames = Array[ExtResource("5")]([SubResource("Motion")])
+hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

@@ -7,6 +7,7 @@ var attacker: Combatant
 var damage_dealt := 0
 var defender: Combatant
 var hit_frame: HitboxFrame
+var near_miss := false
 var direction := 1
 
 

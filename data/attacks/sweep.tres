@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2"]
+[ext_resource type="Resource" path="res://data/attacks/attack_3.tres" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/breaker.tres" id="4"]
+
+[sub_resource type="Resource" id="Hit"]
+script = ExtResource("2")
+frame_start = 5
+frame_end = 9
+rect = Rect2(-28, -35, 101, 34)
+damage = 14
+guard_damage = 55
+hitstun = 0.28
+knockback = Vector2(95, -90)
+hitstop = 0.056
+
+[resource]
+script = ExtResource("1")
+display_name = "Balayage"
+duration = 0.32
+cancel_window = 0.214
+next_attack = ExtResource("3")
+heavy_followup = ExtResource("4")
+hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

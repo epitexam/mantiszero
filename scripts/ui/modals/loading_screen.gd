@@ -1,11 +1,12 @@
 class_name LoadingScreen
 extends Control
 
-# Écran de chargement inter-scènes : barre segmentée 10 blocs et chargement
-# threadé via ResourceLoader (doc Godot 4.8, Background loading).
+# Écran de chargement inter-scènes : barre segmentée 10 blocs et chargement différé.
 
 signal load_completed(scene: PackedScene)
 signal load_failed(message: String)
+
+const Signals := preload("res://scripts/components/signal_link.gd")
 
 const SEGMENTS := 10
 
@@ -30,33 +31,31 @@ func _ready() -> void:
 	set_process(false)
 
 
-func start(path: String, title: String, code := "N05 // SECTOR") -> void:
+func start(path: String, title: String, code := "N05 // SECTOR", cached: PackedScene = null) -> void:
 	_path = path
 	_title.text = title
 	_code.text = code
 	visible = true
-	var error := ResourceLoader.load_threaded_request(path)
-	if error != OK:
-		load_failed.emit("LOAD FAILED: %s" % path)
-		return
 	_set_progress(0.0)
-	set_process(true)
+	Signals.attach(get_tree().process_frame, _load_scene.bind(cached), CONNECT_ONE_SHOT)
 
 
-func _process(_delta: float) -> void:
-	var progress: Array = []
-	var status := ResourceLoader.load_threaded_get_status(_path, progress)
-	match status:
-		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			if not progress.is_empty():
-				_set_progress(float(progress[0]))
-		ResourceLoader.THREAD_LOAD_LOADED:
-			set_process(false)
-			var scene := ResourceLoader.load_threaded_get(_path) as PackedScene
-			load_completed.emit(scene)
-		_:
-			set_process(false)
-			load_failed.emit("LOAD FAILED: %s" % _path)
+func _load_scene(cached: PackedScene) -> void:
+	# Godot 4.8 peut échouer au premier chargement threadé des scripts de scène.
+	# Laisser afficher la modale avant le chargement sur le thread principal.
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var scene := cached if cached else load(_path) as PackedScene
+	if scene == null:
+		load_failed.emit("LOAD FAILED: %s" % _path)
+		return
+	_set_progress(1.0)
+	# Séparer le premier chargement de l'instanciation et afficher les barres.
+	if not cached:
+		await get_tree().process_frame
+	if is_inside_tree():
+		load_completed.emit(scene)
 
 
 func _set_progress(value: float) -> void:

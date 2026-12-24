@@ -1,4 +1,4 @@
-extends State
+extends "res://scripts/player/dodgeable_state.gd"
 
 # Chute libre : après un saut, un bord de plateforme, ou un spawn en l'air.
 # Le coyote time permet encore de sauter juste après avoir quitté le sol ;
@@ -7,8 +7,12 @@ extends State
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
+	if try_dodge(player):
+		return
+	if player.flow.try_action(player, false):
+		return
 	player.apply_horizontal(delta)
-	player.body_movement.apply_gravity(delta)
+	player.body_movement.apply_gravity(delta, player.input_buffer.down)
 
 	if player.can_jump():
 		state_machine.transition_to("jump")

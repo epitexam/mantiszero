@@ -85,14 +85,6 @@ direction = 1
 position = Vector2(1268, 576)
 shape = SubResource("RectangleShape2D_exit_h")
 
-[node name="Label" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 300.0
-offset_bottom = 40.0
-theme_override_font_sizes/font_size = 20
-text = "Salle (1, 0)"
-
 [node name="Grunt" parent="." instance=ExtResource("4_grunt")]
 position = Vector2(900, 656)
 persistence_id = "grunt_1"

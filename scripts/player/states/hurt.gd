@@ -2,12 +2,16 @@ extends State
 
 # Réaction au hit : hitstun, knockback, i-frames de récupération.
 
+var remaining: float:
+	get:
+		return _timer
+
 var _timer := 0.0
 
 
 func enter(msg: Dictionary = {}) -> void:
 	var player := actor as Player
-	var result := msg.get("result") as HitResult
+	var result: HitResult = msg.get("result")
 	var frame := result.hit_frame if result else null
 	_timer = frame.hitstun if frame else 0.25
 	var direction: int = result.direction if result else 1
@@ -19,8 +23,8 @@ func enter(msg: Dictionary = {}) -> void:
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	_timer -= TimeDirector.real_delta(delta)
-	player.body_movement.apply_gravity(delta)
-	player.velocity.x = move_toward(player.velocity.x, 0.0, player.movement.friction * TimeDirector.real_delta(delta))
+	player.body_movement.apply_gravity(delta, player.input_buffer.down)
+	player.velocity.x = PlayerLocomotion.hurt_friction(player.velocity.x, TimeDirector.real_delta(delta), player.movement)
 	player.body_movement.move()
 
 	if _timer <= 0.0:

@@ -28,6 +28,7 @@ func collect() -> Array[DebugRow]:
 	rows.append(DebugRow.make("FACING", str(player.facing.direction)))
 	rows.append(DebugRow.make("AIR JUMPS / DASHES",
 		"%d / %d" % [player.air_jumps_left, player.air_dashes_left]))
+	rows.append(DebugRow.make("AIR DODGE / CHAIN", "%d / %d" % [player.air_dodges_left, player.dodge_chain]))
 	rows.append(DebugRow.make("DASH / DODGE CD",
 		"%.2f / %.2f" % [player.dash_cooldown_timer, player.dodge_cooldown_timer]))
 	var health_ratio := (
@@ -36,6 +37,12 @@ func collect() -> Array[DebugRow]:
 	rows.append(DebugRow.make("HEALTH",
 		"%d / %d" % [player.health.current, player.health.max_health],
 		DebugRow.Tone.ERROR if health_ratio < 0.3 else DebugRow.Tone.NORMAL))
+	rows.append(DebugRow.make("RIPOSTE", "%d ms" % roundi(player.riposte_left * 1000)))
+	var flow := player.flow
+	rows.append(DebugRow.make("PARRY / CONFIRM", "%d / %d ms" % [
+		roundi(flow.parry_left * 1000), roundi(flow.confirm_left * 1000)]))
+	rows.append(DebugRow.make("GUARD / AIR", "%d / %d" % [flow.guard, flow.air_left]))
+	rows.append(DebugRow.make("STYLE / TENSION", "%s / %d" % [flow.rank(), flow.tension]))
 	rows.append(DebugRow.make("COMBO",
 		player.combo.attack.display_name if player.combo.attack != null else "—"))
 	return rows
@@ -45,7 +52,7 @@ func _get_player() -> Player:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return null
-	return tree.get_first_node_in_group(&"player") as Player
+	return tree.get_first_node_in_group(GameGroups.PLAYER) as Player
 
 
 func _state_name(player: Player) -> String:

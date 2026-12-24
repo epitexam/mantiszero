@@ -13,10 +13,11 @@ var states: Dictionary[StringName, State] = {}
 
 func _ready() -> void:
 	for child in get_children():
-		if child is State:
-			states[_key(child.name)] = child
-			child.actor = owner as Node2D
-			child.state_machine = self
+		var state := child as State
+		if state:
+			states[_key(state.name)] = state
+			state.actor = owner as Node2D
+			state.state_machine = self
 	current_state = states.get(_key(initial_state_name))
 	if current_state == null and not states.is_empty():
 		current_state = states.values()[0]
@@ -26,6 +27,10 @@ func _ready() -> void:
 
 func _key(state_name: StringName) -> StringName:
 	return StringName(String(state_name).to_snake_case().to_lower())
+
+
+func is_state(state_name: StringName) -> bool:
+	return current_state != null and _key(current_state.name) == _key(state_name)
 
 
 func _process(delta: float) -> void:

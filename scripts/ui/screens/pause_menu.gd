@@ -2,26 +2,22 @@ extends MenuScreen
 
 # N02 - Menu pause. Ouvre au-dessus du gameplay figé (get_tree().paused).
 # Émet des actions vers l'UIRouter, ne connaît ni le router ni le monde.
-# Le contenu vit sous MenuFrame : résolution via _frame.content().
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _sector: Label = _frame.content().get_node("InfoMargin/InfoStrip/Sector") as Label
-@onready var _room: Label = _frame.content().get_node("InfoMargin/InfoStrip/Room") as Label
-@onready var _resume: MenuRowButton = _frame.content().get_node("Items/Resume") as MenuRowButton
-@onready var _restart: MenuRowButton = _frame.content().get_node("Items/Restart") as MenuRowButton
-@onready var _settings: MenuRowButton = _frame.content().get_node("Items/Settings") as MenuRowButton
-@onready var _main_menu: MenuRowButton = _frame.content().get_node("Items/MainMenu") as MenuRowButton
+@onready var _sector: Label = %Sector
+@onready var _room: Label = %Room
+@onready var _resume: MenuRowButton = %Resume
+@onready var _restart: MenuRowButton = %Restart
+@onready var _settings: MenuRowButton = %Settings
+@onready var _main_menu: MenuRowButton = %MainMenu
 
 
 func _ready() -> void:
 	screen_id = &"N02"
 	screen_title = "PAUSE"
-	_header.back_pressed.connect(_on_resume)
-	_resume.pressed.connect(_on_resume)
-	_restart.pressed.connect(_on_restart)
-	_settings.pressed.connect(_on_settings)
-	_main_menu.pressed.connect(_on_main_menu)
+	Signals.attach(_resume.pressed, _on_resume)
+	Signals.attach(_restart.pressed, _on_restart)
+	Signals.attach(_settings.pressed, _on_settings)
+	Signals.attach(_main_menu.pressed, _on_main_menu)
 	_sector.text = tr("SECTOR %s") % GameState.level_id.trim_prefix("level_").to_upper()
 	_room.text = tr("ROOM %d,%d") % [GameState.room_cell.x, GameState.room_cell.y]
 	register_rows([

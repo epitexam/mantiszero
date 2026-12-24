@@ -3,14 +3,21 @@ extends Control
 ## Le scénario fournit les répliques et garde la maîtrise de la pause.
 signal finished
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
+@onready var _line: Label = %Line
+@onready var _portrait: TextureRect = %Portrait
+@onready var _speaker: Label = %Speaker
+@onready var _continue: Button = %Continue
+
 var _lines: PackedStringArray
 var _index := 0
 var _previous_focus: Control
 
 
 func _ready() -> void:
-	%Continue.pressed.connect(_advance)
-	InputPromptManager.input_device_changed.connect(_refresh_prompt.unbind(2))
+	Signals.attach(_continue.pressed, _advance)
+	Signals.attach(InputPromptManager.input_device_changed, _refresh_prompt.unbind(2))
 
 
 func open(speaker: String, lines: PackedStringArray, portrait: Texture2D = null) -> void:
@@ -20,23 +27,23 @@ func open(speaker: String, lines: PackedStringArray, portrait: Texture2D = null)
 		_previous_focus = get_viewport().gui_get_focus_owner()
 	_lines = lines
 	_index = 0
-	%Speaker.text = speaker
-	%Portrait.texture = portrait
-	%Portrait.visible = portrait != null
-	%Line.text = _lines[0]
+	_speaker.text = speaker
+	_portrait.texture = portrait
+	_portrait.visible = portrait != null
+	_line.text = _lines[0]
 	_refresh_prompt()
 	show()
-	%Continue.grab_focus()
+	_continue.grab_focus()
 
 
 func _refresh_prompt() -> void:
-	%Continue.text = InputPromptManager.menu_hint("CONTINUE  [SPACE]")
+	_continue.text = InputPromptManager.menu_hint("CONTINUE  [SPACE]")
 
 
 func _advance() -> void:
 	_index += 1
 	if _index < _lines.size():
-		%Line.text = _lines[_index]
+		_line.text = _lines[_index]
 		return
 	hide()
 	if is_instance_valid(_previous_focus) and _previous_focus.is_visible_in_tree():

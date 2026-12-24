@@ -28,6 +28,7 @@ backdrop = ExtResource("2_bg")
 panel_min_size = Vector2(800, 510)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+unique_name_in_owner = true
 layout_mode = 2
 title = "SECTORS"
 screen_id = "N05"
@@ -65,6 +66,7 @@ horizontal_scroll_mode = 0
 follow_focus = true
 
 [node name="SectorList" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/ListScroll"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -84,12 +86,14 @@ theme_override_constants/separation = 8
 layout_mode = 2
 
 [node name="DossierCode" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/DetailsHeader"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "---"
 
 [node name="DossierStatus" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/DetailsHeader"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BadgeNumeric"
 text = "---"
@@ -97,11 +101,13 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="DossierName" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "SELECT A SECTOR"
 
 [node name="DossierBrief" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BodyMD"
 text = "Choose a sector to deploy."
@@ -123,6 +129,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "ROOMS"
 
 [node name="DossierRooms" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/RoomsRow"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "--"
@@ -138,12 +145,14 @@ theme_type_variation = &"MonoTelemetry"
 text = "THREAT"
 
 [node name="DossierThreat" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/Details/DetailsBox/ThreatRow"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "--"
 horizontal_alignment = 2
 
 [node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("7_action_bar")]
+unique_name_in_owner = true
 layout_mode = 2
 secondary_text = "MAIN MENU"
 primary_text = "DEPLOY  →"

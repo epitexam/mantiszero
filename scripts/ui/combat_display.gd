@@ -1,153 +1,77 @@
 extends Control
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const MONO := preload("res://assets/fonts/SpaceMono-Bold.ttf")
 const TITLE := preload("res://assets/fonts/unbounded_extra_bold.tres")
 const INK := UiTokens.ON_SURFACE
 const MUTED := UiTokens.ON_SURFACE_VARIANT
 const PANEL_WIDTH := 304
-const COMBO_WINDOW := 1.5
 const CRITICAL_RATIO := 0.25
-const NUMBER_LIFETIME := 0.65
-const HINTS := [&"jump", &"dash", &"attack", &"dodge"]
 
-@onready var world := get_parent().get_parent() as Node2D
-var player: Player
-var rival: Enemy
-var _sector := ""
-var _help_time := 0.0
-var _sector_time := 0.0
-var _scan_time := 0.0
-var _bindings := ""
-var _pause := ""
-var _last_state: Array = []
-var _trail := 0.0
-var _hits := 0
-var _combo_left := 0.0
-var _impact_left := 0.0
-var _numbers: Array[Dictionary] = []
-var _enemies: Array[Enemy] = []
-var _arrows: Array[Vector2] = []
-var _room_id := 0
+var _model := CombatHudModel.new()
 
 
 func _ready() -> void:
-	EventBus.hit_resolved.connect(_on_hit)
-	_scan()
-	InputPromptManager.input_device_changed.connect(_refresh_prompts.unbind(2))
-	visibility_changed.connect(_refresh_prompts)
-	EventBus.controller_disconnected.connect(_refresh_prompts)
-	SettingsManager.settings_changed.connect(_settings_changed)
+	Signals.attach(EventBus.hit_resolved, _on_hit)
+	set_process(false)
+	Signals.attach(InputPromptManager.input_device_changed, _refresh_prompts.unbind(2))
+	Signals.attach(SettingsManager.settings_changed, _settings_changed)
 	_refresh_prompts()
 
 
-func _refresh_prompts() -> void:
-	var items := PackedStringArray()
-	var left := InputPromptManager.action_key(&"move_left")
-	var right := InputPromptManager.action_key(&"move_right")
-	if left and right:
-		var move := left if left == right else left + "/" + right
-		items.append("[%s] %s" % [move, tr("MOVE")])
-	for action in HINTS:
-		var key := InputPromptManager.action_key(action)
-		if key:
-			items.append("[%s] %s" % [key, tr(String(action).to_upper())])
-	_bindings = "   //   ".join(items)
-	var pause_key := InputPromptManager.action_key(&"pause")
-	_pause = "[%s] %s" % [pause_key, tr("PAUSE")] if pause_key else ""
-	_help_time = 7.0
-	queue_redraw()
+func model() -> CombatHudModel:
+	return _model
+
+
+func bind_world(source: Node2D, hero: Player) -> void:
+	_model.bind_world(source, hero)
+	set_process(source != null and hero != null)
+	if is_processing():
+		_scan()
 
 
 func _scan() -> void:
-	var next_player := world.get_node_or_null("Player") as Player
-	var room: Node = world.current_room if world.has_method("travel_to") else world
-	var room_id := room.get_instance_id() if is_instance_valid(room) else 0
-	if next_player != player or room_id != _room_id:
-		player = next_player
-		_room_id = room_id
-		_trail = 0.0
-		_hits = 0
-		_combo_left = 0.0
-		_impact_left = 0.0
-		_numbers.clear()
+	if _model.scan():
 		queue_redraw()
-	_enemies.clear()
-	for target in get_tree().get_nodes_in_group(&"duel_target"):
-		if world.is_ancestor_of(target) and target.is_visible_in_tree() and not target.is_queued_for_deletion():
-			_enemies.append(target)
-	rival = _enemies.front() if _enemies.size() == 1 else null
 
 
-func _on_hit(hit: HitResult) -> void:
-	if not is_instance_valid(player) or hit.damage_dealt <= 0:
-		return
-	if hit.defender == player:
-		_hits = 0
-		_combo_left = 0.0
-		_impact_left = 0.24
-	elif hit.attacker == player and hit.defender is Enemy:
-		_hits += 1
-		_combo_left = COMBO_WINDOW
-		if SettingsManager.show_damage:
-			if _numbers.size() >= 8:
-				_numbers.pop_front()
-			_numbers.append({"point": hit.defender.global_position, "amount": hit.damage_dealt, "life": NUMBER_LIFETIME})
-	queue_redraw()
-
-
-func _tick_feedback(delta: float) -> void:
-	if _combo_left > 0 or _impact_left > 0 or not _numbers.is_empty():
-		_combo_left = maxf(0, _combo_left - delta)
-		_impact_left = maxf(0, _impact_left - delta)
-		if _combo_left == 0:
-			_hits = 0
-		for number in _numbers:
-			number.life -= delta
-		while not _numbers.is_empty() and _numbers[0].life <= 0:
-			_numbers.pop_front()
-		queue_redraw()
-	# Les positions du monde passent par la caméra, puis dans le repère du HUD.
-	var transform_to_hud := get_global_transform_with_canvas().affine_inverse() * world.get_canvas_transform()
-	var arrows: Array[Vector2] = []
-	for enemy in _enemies:
-		if not is_instance_valid(enemy) or enemy.health.current <= 0:
-			continue
-		var point := transform_to_hud * (enemy.global_position + Vector2.UP * 32)
-		if not Rect2(Vector2.ZERO, size).has_point(point):
-			arrows.append(point)
-	if arrows != _arrows:
-		_arrows = arrows
+func _refresh_prompts() -> void:
+	if _model.refresh_prompts():
 		queue_redraw()
 
 
 func _process(delta: float) -> void:
-	_scan_time -= delta
-	if _scan_time <= 0.0:
-		_scan()
-		_scan_time = 0.1
-	if not is_instance_valid(player):
-		_last_state.clear()
+	var redraw := _model.scan_if_due(delta)
+	if not _model.has_player():
+		set_process(false)
 		queue_redraw()
 		return
 	_tick_feedback(delta)
-	var sector := GameState.level_id if world.has_method("travel_to") else "SANDBOX"
-	if sector != _sector:
-		_sector = sector
-		_sector_time = 4.0
-	_help_time -= delta
-	_sector_time -= delta
-	var hp := player.health
-	var ratio := float(hp.current) / maxi(1, hp.max_health)
-	_trail = ratio if SettingsManager.reduced_motion else maxf(ratio, _trail - delta * 0.55)
-	var state := [hp.current, hp.max_health, _trail, _dash_text(), _sector, _sector_time > 0, _help_time > 0]
-	if is_instance_valid(rival):
-		state.append_array([rival.health.current, rival.health.max_health, rival.is_winding_up()])
-	if state != _last_state:
-		_last_state = state
+	if _model.advance(delta):
+		redraw = true
+	if _model.refresh_signature(delta):
+		redraw = true
+	if redraw:
+		queue_redraw()
+
+
+func _tick_feedback(delta: float) -> void:
+	if _model.tick_feedback(delta, hud_transform(), Rect2(Vector2.ZERO, size)):
+		queue_redraw()
+
+
+func hud_transform() -> Transform2D:
+	return get_global_transform_with_canvas().affine_inverse() * _model.world.get_canvas_transform()
+
+
+func _on_hit(hit: HitResult) -> void:
+	if _model.on_hit(hit):
 		queue_redraw()
 
 
 func _dash_text() -> String:
+	var player := _model.player
 	var air := not player.is_on_floor()
 	if air and (not player.abilities or not player.abilities.air_dash):
 		return "—"
@@ -191,49 +115,82 @@ func _chip(x: float, y: float, message: String, centered := false) -> void:
 	draw_string(MONO, Vector2(x + 14, y + 23), message, HORIZONTAL_ALIGNMENT_LEFT, width - 28, 13, INK)
 
 
+func _center_hint() -> String:
+	var center := _model.pause_hint if _model.help_time > 0 else ""
+	if _model.sector_time > 0 and size.x >= 1040:
+		var sector := _model.sector.to_upper().replace("LEVEL_", "SEC. ")
+		center = sector if center.is_empty() else sector + "   //   " + center
+	return center
+
+
 func _draw() -> void:
+	var player := _model.player
 	if not is_instance_valid(player):
 		return
+	var rival := _model.rival
 	var critical := player.health.current > 0 and player.health.current <= player.health.max_health * CRITICAL_RATIO
-	_card(24, "MANTISZERO", player.health, tr("DASH"), _dash_text(), _trail)
-	if critical or _impact_left > 0:
+	var flow := player.flow
+	if flow.counter_left > 0.0:
+		_card(24, "MANTISZERO", player.health, tr("COUNTER"), "[" + InputPromptManager.action_key(&"attack") + "]", _model.trail)
+	elif flow.guarding:
+		_card(24, "MANTISZERO", player.health, tr("GUARD"), "%d / 100" % flow.guard, _model.trail)
+	elif player.riposte_left > 0.0:
+		var key := InputPromptManager.action_key(&"attack")
+		_card(24, "MANTISZERO", player.health, tr("RIPOSTE"), "[%s]" % key if key else tr("ATTACK"), _model.trail)
+	else:
+		_card(24, "MANTISZERO", player.health, tr("DASH"), _dash_text(), _model.trail)
+	if player.dodge_chain >= 3 and player.dodge_cooldown_timer > 0:
+		_chip(size.x * 0.5, 68, "%s  %.1f s" % [tr("DODGE"), ceilf(player.dodge_cooldown_timer * 10) / 10], true)
+	elif not player.is_on_floor() and player.air_dodges_left == 0:
+		_chip(size.x * 0.5, 68, "%s  —" % tr("DODGE"), true)
+	if critical or _model.impact_left > 0:
 		draw_rect(Rect2(24, 24, PANEL_WIDTH, 84), INK, false, 3)
 	if critical:
 		draw_rect(Rect2(24, 108, PANEL_WIDTH, 26), INK)
 		draw_string(MONO, Vector2(36, 126), "!  " + tr("CRITICAL"), HORIZONTAL_ALIGNMENT_LEFT, 280, 14, UiTokens.SURFACE)
+	if flow.style > 0 or flow.tension > 0:
+		_chip(24, 198, "%s %s   //   %s %03d" % [tr("STYLE"), flow.rank(), tr("TENSION"), flow.tension])
+		draw_rect(Rect2(24, 234, 212 * flow.tension / 100.0, 3), INK)
+	if flow.finish_ready:
+		_chip(24, 246, "%s  [%s + %s]" % [tr("FINISH"), InputPromptManager.action_key(&"move_down"), InputPromptManager.action_key(&"heavy")])
 	_draw_feedback()
-	var center := _pause
-	if (_sector_time > 0 or is_instance_valid(rival)) and size.x >= 1040:
-		center = _sector.to_upper().replace("LEVEL_", "SEC. ") + "   //   " + center
-	_chip(size.x / 2, 24, center, true)
+	_chip(size.x / 2, 24, _center_hint(), true)
 	if is_instance_valid(rival):
-		var warning := tr("! WINDUP") if rival.is_winding_up() else ""
+		var warning := tr("! WINDUP") if rival.debug_phase() == "WINDUP" else ""
+		if rival.debug_phase() == "GUARD":
+			warning = tr("GUARD")
+		elif rival.debug_phase() == "STAGGER":
+			warning = tr("STAGGER")
 		_card(size.x - 24 - PANEL_WIDTH, tr("GRUNT"), rival.health, tr("MELEE"), warning)
-	if _help_time > 0:
-		_chip(24, size.y - 60, _bindings)
+	if _model.help_time > 0:
+		_chip(24, size.y - 60, _model.bindings)
 
 
 func _settings_changed(section: StringName) -> void:
 	if not SettingsManager.show_damage:
-		_numbers.clear()
+		_model.numbers.clear()
 		queue_redraw()
 	if section in [&"input", &"game", &"all"]:
 		_refresh_prompts()
 
 
 func _draw_feedback() -> void:
-	if _hits >= 2:
-		_chip(24, 150, "%02d  //  %s" % [_hits, tr("HITS")])
-		draw_rect(Rect2(24, 186, 120 * _combo_left / COMBO_WINDOW, 3), INK)
-	var to_hud := get_global_transform_with_canvas().affine_inverse() * world.get_canvas_transform()
+	var hits := _model.hits
+	var combo_left := _model.combo_left
+	var numbers := _model.numbers
+	var arrows := _model.arrows
+	if hits >= 2:
+		_chip(24, 150, "%02d  //  %s" % [hits, tr("HITS")])
+		draw_rect(Rect2(24, 186, 120 * combo_left / CombatHudModel.COMBO_WINDOW, 3), INK)
+	var to_hud := hud_transform()
 	var occupied: Array[Vector2] = []
-	for number in _numbers:
+	for number in numbers:
 		var point: Vector2 = to_hud * number.point
 		if not Rect2(Vector2.ZERO, size).has_point(point):
 			continue
 		point.y -= 86
 		if not SettingsManager.reduced_motion:
-			point.y -= 44 * (NUMBER_LIFETIME - number.life)
+			point.y -= 44 * (CombatHudModel.NUMBER_LIFETIME - number.life)
 		point = point.clamp(Vector2(32, 150), size - Vector2(32, 80))
 		for previous in occupied:
 			if absf(point.x - previous.x) < 60 and absf(point.y - previous.y) < 26:
@@ -245,7 +202,7 @@ func _draw_feedback() -> void:
 		draw_string(MONO, point + Vector2(-28, 6), str(number.amount), HORIZONTAL_ALIGNMENT_CENTER, 56, 16, INK)
 	var center := size / 2
 	var bounds := center - Vector2(24, 84)
-	for target in _arrows:
+	for target in arrows:
 		var dir := center.direction_to(target)
 		var distance := 1.0 / maxf(absf(dir.x) / bounds.x, absf(dir.y) / bounds.y)
 		var edge := center + distance * dir

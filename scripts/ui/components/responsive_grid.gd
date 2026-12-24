@@ -1,6 +1,8 @@
 class_name ResponsiveGrid
 extends GridContainer
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Passe de `wide_columns` à `compact_columns` selon la taille du viewport.
 # Ne réécrit `columns` que si la valeur change (pas d'allocation par frame).
 
@@ -9,7 +11,7 @@ extends GridContainer
 
 
 func _ready() -> void:
-	get_tree().root.size_changed.connect(_refresh)
+	Signals.attach(get_tree().root.size_changed, _refresh)
 	_refresh()
 
 

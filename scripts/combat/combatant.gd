@@ -6,6 +6,10 @@ extends CharacterBody2D
 # surchargent (le joueur gère les i-frames, les ennemis les réactions).
 
 
+@onready var visual: ColorRect = $VisualPivot/Visual
+@onready var health: Health = $Health
+
+
 func is_invulnerable() -> bool:
 	return false
 
@@ -16,6 +20,10 @@ func can_perfect_dodge() -> bool:
 
 func notify_dodged_hit(_result: HitResult) -> void:
 	pass
+
+
+func defend(_result: HitResult) -> String:
+	return ""
 
 
 func take_hit(_result: HitResult) -> void:

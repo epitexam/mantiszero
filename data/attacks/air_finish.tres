@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/motion_frame.gd" id="3"]
+
+[sub_resource type="Resource" id="Hit"]
+script = ExtResource("2")
+frame_start = 2
+frame_end = 9
+rect = Rect2(-12, -74, 118, 154)
+damage = 60
+guard_damage = 150
+hitstun = 0.7
+knockback = Vector2(50, 960)
+hitstop = 0.100
+
+[sub_resource type="Resource" id="Motion"]
+script = ExtResource("3")
+frame = 1
+velocity = Vector2(90, 490)
+replace = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Chute libre"
+duration = 0.44
+cancel_window = 0.295
+motion_frames = Array[ExtResource("3")]([SubResource("Motion")])
+hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

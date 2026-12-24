@@ -1,33 +1,31 @@
 extends MenuScreen
 
 # N01 - Menu principal. Hub racine vers le jeu et les sous-écrans.
-# Le contenu vit sous MenuFrame : les nœuds sont résolus via _frame.content().
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _continue: MenuRowButton = _frame.content().get_node("Items/Continue") as MenuRowButton
-@onready var _new_game: MenuRowButton = _frame.content().get_node("Items/NewGame") as MenuRowButton
-@onready var _settings: MenuRowButton = _frame.content().get_node("Items/Settings") as MenuRowButton
-@onready var _credits: MenuRowButton = _frame.content().get_node("Items/Credits") as MenuRowButton
-@onready var _quit: MenuRowButton = _frame.content().get_node("Items/Quit") as MenuRowButton
+@onready var _header: MenuHeader = %Header
+@onready var _continue: MenuRowButton = %Continue
+@onready var _new_game: MenuRowButton = %NewGame
+@onready var _settings: MenuRowButton = %Settings
+@onready var _credits: MenuRowButton = %Credits
+@onready var _quit: MenuRowButton = %Quit
 
 
 func _ready() -> void:
 	screen_id = &"N01"
 	screen_title = "MAIN MENU"
 	_continue.disabled = not GameState.has_save()
-	_header.back_pressed.connect(_on_back)
-	_continue.pressed.connect(_on_continue)
-	_new_game.pressed.connect(_on_new_game)
-	_settings.pressed.connect(_on_settings)
-	_credits.pressed.connect(_on_credits)
-	_quit.pressed.connect(_on_quit)
+	Signals.attach(_header.back_pressed, _on_back)
+	Signals.attach(_continue.pressed, _on_continue)
+	Signals.attach(_new_game.pressed, _on_new_game)
+	Signals.attach(_settings.pressed, _on_settings)
+	Signals.attach(_credits.pressed, _on_credits)
+	Signals.attach(_quit.pressed, _on_quit)
 	var rows: Array = []
 	if not _continue.disabled:
 		rows.append(MenuRow.for_button(_continue))
-	for button in [_new_game, _settings, _credits, _quit]:
+	for button: MenuRowButton in [_new_game, _settings, _credits, _quit]:
 		rows.append(MenuRow.for_button(button))
-	register_rows(rows)
+	register_rows(rows, _header.back_button())
 
 
 func focus_first() -> void:

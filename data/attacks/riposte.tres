@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/motion_frame.gd" id="3"]
+[ext_resource type="Resource" path="res://data/attacks/attack_2.tres" id="4"]
+
+[sub_resource type="Resource" id="Strike"]
+script = ExtResource("2")
+frame_start = 3
+frame_end = 7
+rect = Rect2(0, -56, 68, 50)
+damage = 18
+knockback = Vector2(90, -110)
+hitstun = 0.3
+hitstop = 0.065
+
+[sub_resource type="Resource" id="Lunge"]
+script = ExtResource("3")
+frame = 1
+velocity = Vector2(440, 0)
+replace = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Riposte"
+duration = 0.28
+cancel_window = 0.13
+next_attack = ExtResource("4")
+hitbox_frames = Array[ExtResource("2")]([SubResource("Strike")])
+motion_frames = Array[ExtResource("3")]([SubResource("Lunge")])

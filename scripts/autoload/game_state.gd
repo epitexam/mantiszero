@@ -6,7 +6,11 @@ extends Node
 # Les flags stockent des Variant : has_flag teste la véracité (== true).
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 1
+const Store := preload("res://scripts/levels/checkpoint_store.gd")
+const SAVE_VERSION := Store.VERSION
+
+var campaign_path := SAVE_PATH
+var checkpoint: Dictionary = {}
 
 var level_id := "level_01"
 var room_cell := Vector2i.ZERO
@@ -15,23 +19,23 @@ var flags: Dictionary[String, Variant] = {}
 var pending_travel: Dictionary = {}
 ## Statistiques de la run courante (temps, dégâts, éliminations...).
 var run_stats: Dictionary[StringName, int] = {}
-var run_started_msec := Time.get_ticks_msec()
+var active_seconds := 0.0
 
 
-func has_save(path := SAVE_PATH) -> bool:
-	return FileAccess.file_exists(path)
+func has_save(path := campaign_path) -> bool:
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
 
 func record_stat(key: StringName, amount: int = 1) -> void:
-	run_stats[key] = int(run_stats.get(key, 0)) + amount
+	run_stats[key] = get_stat(key) + amount
 
 
 func get_stat(key: StringName) -> int:
-	return int(run_stats.get(key, 0))
+	return run_stats[key] if run_stats.has(key) else 0
 
 
 func get_run_seconds() -> int:
-	return int((Time.get_ticks_msec() - run_started_msec) / 1000)
+	return floori(active_seconds + 0.000001)
 
 
 func format_run_time() -> String:
@@ -45,7 +49,7 @@ func format_run_time() -> String:
 
 func set_flag(key: String, value: Variant = true) -> void:
 	if value == null:
-		flags.erase(key)
+		var _removed := flags.erase(key)
 	else:
 		flags[key] = value
 
@@ -54,63 +58,57 @@ func has_flag(key: String) -> bool:
 	return flags.get(key, false) == true
 
 
-func save_to(path := SAVE_PATH) -> bool:
-	var data := {
-		"version": SAVE_VERSION,
-		"level_id": level_id,
-		"room_cell": [room_cell.x, room_cell.y],
-		"flags": flags,
-	}
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		push_error("GameState : impossible d'écrire %s" % path)
-		return false
-	return file.store_string(JSON.stringify(data, "\t"))
+func snapshot(hp: int, side := -1) -> Dictionary:
+	return {"level_id": level_id, "cell": room_cell, "flags": flags.duplicate(true),
+			"stats": run_stats.duplicate(), "hp": hp, "side": side,
+			"elapsed_ms": roundi(active_seconds * 1000.0)}
 
 
-func load_from(path := SAVE_PATH, validate_destination := Callable()) -> bool:
-	if not FileAccess.file_exists(path):
-		return false
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return false
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not (parsed is Dictionary) or parsed.get("version") != SAVE_VERSION:
-		return false
-	var level: Variant = parsed.get("level_id")
-	var cell: Variant = parsed.get("room_cell")
-	if not level is String or not parsed.get("flags") is Dictionary:
-		return false
-	if not cell is Array or cell.size() != 2:
-		return false
-	for coordinate in cell:
-		if not (coordinate is float or coordinate is int) or coordinate != floorf(coordinate):
+func begin_room(hp: int, side: int, persist: bool) -> bool:
+	checkpoint = snapshot(hp, side)
+	return not persist or Store.write(campaign_path, checkpoint)
+
+
+func save_to(path := campaign_path, hp := Store.MAX_INT) -> bool:
+	return Store.write(path, snapshot(hp))
+
+
+func read_save(path := campaign_path, validate_destination := Callable()) -> Dictionary:
+	return Store.read(path, validate_destination)
+
+
+func load_from(path := campaign_path, validate_destination := Callable()) -> bool:
+	var catalog: LevelCatalog
+	if not validate_destination.is_valid():
+		catalog = load("res://data/levels/catalog.tres") as LevelCatalog
+		if not catalog:
 			return false
-		if coordinate < -2147483648 or coordinate > 2147483647:
-			return false
-	var destination := Vector2i(int(cell[0]), int(cell[1]))
-	if validate_destination.is_valid() and not validate_destination.call(level, destination):
+		validate_destination = catalog.can_restore
+	var saved := read_save(path, validate_destination)
+	if saved.is_empty():
 		return false
-	level_id = level
-	room_cell = destination
-	flags = _normalize_flags(parsed.flags)
+	restore(saved)
 	return true
+
+
+func restore(saved: Dictionary) -> void:
+	level_id = saved.level_id
+	room_cell = saved.cell
+	var saved_flags: Dictionary = saved.flags
+	var saved_stats: Dictionary = saved.stats
+	flags.assign(saved_flags)
+	run_stats.assign(saved_stats)
+	active_seconds = saved.elapsed_ms / 1000.0
+
+
+func reset_attempt() -> void:
+	run_stats.clear()
+	active_seconds = 0.0
 
 
 func reset() -> void:
 	level_id = "level_01"
 	room_cell = Vector2i.ZERO
 	flags.clear()
-	run_stats.clear()
-	run_started_msec = Time.get_ticks_msec()
-
-
-# JSON ne distingue pas int et float : on restaure les entiers au chargement.
-func _normalize_flags(raw: Dictionary) -> Dictionary[String, Variant]:
-	var normalized: Dictionary[String, Variant] = {}
-	for key in raw:
-		var value: Variant = raw[key]
-		if value is float and value == floorf(value):
-			value = int(value)
-		normalized[str(key)] = value
-	return normalized
+	checkpoint = {}
+	reset_attempt()

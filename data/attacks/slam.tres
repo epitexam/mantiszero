@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/motion_frame.gd" id="3"]
+
+[sub_resource type="Resource" id="Hit"]
+script = ExtResource("2")
+frame_start = 3
+frame_end = 14
+rect = Rect2(-12, -66, 88, 125)
+damage = 17
+guard_damage = 75
+hitstun = 0.45
+knockback = Vector2(65, 880)
+hitstop = 0.068
+
+[sub_resource type="Resource" id="Motion"]
+script = ExtResource("3")
+frame = 1
+velocity = Vector2(100, 550)
+replace = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Pilon"
+duration = 0.36
+cancel_window = 0.241
+motion_frames = Array[ExtResource("3")]([SubResource("Motion")])
+hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

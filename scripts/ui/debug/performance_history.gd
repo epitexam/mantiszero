@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://scripts/autoload/trace_contracts.gd".PerformanceLog
 
 # Intervalles réels entre deux passages de _process, indépendants du time_scale.
 const WINDOW_US := 10000000
@@ -7,12 +7,11 @@ var _times := PackedInt64Array()
 var _intervals := PackedFloat32Array()
 var _last := 0
 var _head := 0
-var count := 0
 
 
 func _init() -> void:
-	_times.resize(LIMIT)
-	_intervals.resize(LIMIT)
+	if _times.resize(LIMIT) != OK or _intervals.resize(LIMIT) != OK:
+		push_error("Allocation impossible pour l’historique des performances")
 
 
 func clear() -> void:
@@ -34,7 +33,8 @@ func sample(now: int) -> void:
 
 func snapshot() -> Dictionary:
 	var values := PackedFloat32Array()
-	values.resize(count)
+	if values.resize(count) != OK:
+		return {"intervals_ms": values, "p95_ms": 0.0, "peak_ms": 0.0}
 	for i in count:
 		values[i] = _intervals[posmod(_head - count + i, LIMIT)]
 	var sorted := values.duplicate()

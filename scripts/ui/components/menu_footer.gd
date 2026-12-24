@@ -1,6 +1,8 @@
 class_name MenuFooter
 extends VBoxContainer
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var left_hint := "[↑↓] NAVIGATE · [ENTER] VALIDATE"
 @export var right_hint := "[ESC] BACK"
 
@@ -9,8 +11,8 @@ extends VBoxContainer
 
 
 func _ready() -> void:
-	InputPromptManager.input_device_changed.connect(_refresh.unbind(2))
-	SettingsManager.settings_changed.connect(_refresh.unbind(1))
+	Signals.attach(InputPromptManager.input_device_changed, _refresh.unbind(2))
+	Signals.attach(SettingsManager.settings_changed, _refresh.unbind(1))
 	_refresh()
 
 

@@ -9,17 +9,23 @@ signal overlay_toggled(is_visible: bool)
 signal mode_changed(compact: bool)
 signal layer_changed(layer: StringName, enabled: bool)
 
+const Trace := preload("res://scripts/autoload/trace_contracts.gd")
+const World := preload("res://scripts/levels/world_manager.gd")
+const PERFORMANCE_PATH := "res://scripts/ui/debug/performance_history.gd"
+const HISTORY_PATH := "res://scripts/ui/debug/frame_history.gd"
 const OVERLAY_PATH := "res://scenes/ui/debug/debug_overlay.tscn"
 
-enum Mode { FULL, COMPACT }
+enum Mode { FULL, COMPACT, FIELD }
 
 const QUICK_PATH := "user://debug_quick.json"
 
 signal trace_changed
 
-var performance_history: RefCounted
+const Signals := preload("res://scripts/components/signal_link.gd")
+
+var performance_history: Trace.PerformanceLog
 var _postmortem := false
-var history: RefCounted
+var history: Trace.Frames
 var recording := false
 var _step_pending := false
 var _stepping := false
@@ -27,7 +33,7 @@ var _owns_pause := false
 var _status: Label
 var _status_timer: Timer
 var _available := false
-var _overlay: Control
+var _overlay: DebugOverlayContract
 var _mode := Mode.FULL
 var _layers: Dictionary[StringName, bool] = {
 	&"boxes": true,
@@ -44,16 +50,17 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_physics_process(false)
 	process_physics_priority = 10000
-	_available = OS.is_debug_build()
+	_available = OS.is_debug_build() and ResourceLoader.exists(OVERLAY_PATH) \
+			and ResourceLoader.exists(HISTORY_PATH) and ResourceLoader.exists(PERFORMANCE_PATH)
 	if not _available:
 		visible = false
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	performance_history = load("res://scripts/ui/debug/performance_history.gd").new()
-	history = load("res://scripts/ui/debug/frame_history.gd").new()
-	get_tree().scene_changed.connect(_reset_trace)
-	get_tree().physics_frame.connect(_begin_tick)
+	performance_history = (load(PERFORMANCE_PATH) as GDScript).new()
+	history = (load(HISTORY_PATH) as GDScript).new()
+	Signals.attach(get_tree().scene_changed, _reset_trace)
+	Signals.attach(get_tree().physics_frame, _begin_tick)
 	_status = Label.new()
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.theme_type_variation = &"MonoTelemetry"
@@ -66,10 +73,10 @@ func _ready() -> void:
 	_status_timer = Timer.new()
 	_status_timer.one_shot = true
 	_status_timer.ignore_time_scale = true
-	_status_timer.timeout.connect(_refresh_status)
+	Signals.attach(_status_timer.timeout, _refresh_status)
 	add_child(_status_timer)
-	EventBus.hit_resolved.connect(_on_hit_resolved)
-	EventBus.perfect_dodge_performed.connect(_on_perfect_dodge)
+	Signals.attach(EventBus.hit_resolved, _on_hit_resolved)
+	Signals.attach(EventBus.perfect_dodge_performed, _on_perfect_dodge)
 
 
 func is_available() -> bool:
@@ -94,6 +101,8 @@ func toggle() -> void:
 		performance_history.clear()
 	trace_changed.emit()
 	if not overlay.visible:
+		if _mode == Mode.FIELD:
+			set_mode(Mode.FULL)
 		release_pause()
 		_status.text = ""
 	overlay_toggled.emit(overlay.visible)
@@ -104,20 +113,19 @@ func set_mode(mode: Mode) -> void:
 		return
 	_mode = mode
 	var overlay := _ensure_overlay()
-	if overlay != null and overlay.has_method("set_compact"):
-		overlay.call("set_compact", _mode == Mode.COMPACT)
+	if overlay != null:
+		overlay.set_compact(_mode == Mode.COMPACT, _mode == Mode.FIELD)
 	mode_changed.emit(_mode == Mode.COMPACT)
 
 
 func toggle_mode() -> void:
-	set_mode(Mode.FULL if _mode == Mode.COMPACT else Mode.COMPACT)
+	set_mode(Mode.COMPACT if _mode == Mode.FULL else Mode.FULL)
 
 
 func cycle_section() -> void:
 	if not _available or _overlay == null or not is_instance_valid(_overlay):
 		return
-	if _overlay.has_method("cycle_section"):
-		_overlay.call("cycle_section")
+	_overlay.cycle_section()
 
 
 func toggle_layer(layer: StringName) -> void:
@@ -125,8 +133,8 @@ func toggle_layer(layer: StringName) -> void:
 		return
 	_layers[layer] = not _layers.get(layer, false)
 	layer_changed.emit(layer, _layers[layer])
-	if _overlay != null and is_instance_valid(_overlay) and _overlay.has_method("refresh_layers"):
-		_overlay.call("refresh_layers")
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.refresh_layers()
 
 
 func is_layer_enabled(layer: StringName) -> bool:
@@ -137,13 +145,18 @@ func get_counters() -> Dictionary[StringName, int]:
 	return {&"hits": _hit_count, &"perfect_dodges": _perfect_dodge_count}
 
 
-func _ensure_overlay() -> Control:
+func _ensure_overlay() -> DebugOverlayContract:
 	if _overlay != null and is_instance_valid(_overlay):
 		return _overlay
 	var scene := load(OVERLAY_PATH) as PackedScene
 	if scene == null:
 		return null
-	_overlay = scene.instantiate() as Control
+	var instance := scene.instantiate()
+	if not (instance is DebugOverlayContract):
+		instance.free()
+		return null
+	var contract: DebugOverlayContract = instance
+	_overlay = contract
 	add_child(_overlay)
 	_overlay.visible = false
 	return _overlay
@@ -154,17 +167,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if key.pressed and not key.echo and key.ctrl_pressed and key.physical_keycode == KEY_F12:
-		export_report()
+		request_report()
 		get_viewport().set_input_as_handled()
 		return
-	if UIRouter.is_blocking():
+	if not visible or UIRouter.is_blocking():
 		return
 	if not key.pressed or key.echo:
 		return
 	if get_viewport().is_input_handled():
 		return
 	if event.is_action_pressed(&"debug_toggle"):
-		toggle()
+		if key.shift_pressed and not _postmortem and _mode != Mode.FIELD:
+			set_mode(Mode.FIELD)
+			if not is_open():
+				toggle()
+		else:
+			toggle()
 		get_viewport().set_input_as_handled()
 		return
 	if not is_open():
@@ -193,19 +211,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_END:
 			browse(-history.count)
 		KEY_F7:
-			if _overlay != null and _overlay.has_method("focus_filter"):
-				_overlay.call("focus_filter")
+			if _overlay != null:
+				_overlay.focus_filter()
 		KEY_F8:
-			if _overlay != null and _overlay.has_method("reopen_all"):
-				_overlay.call("reopen_all")
+			if _overlay != null:
+				_overlay.reopen_all()
 		KEY_F5:
 			quick_save()
 		KEY_F9:
-			quick_load()
+			get_viewport().set_input_as_handled()
+			await quick_load()
+			return
 		_:
 			var digit := key.physical_keycode - KEY_1
-			if digit >= 0 and digit <= 6 and _overlay != null and _overlay.has_method("apply_camera_profile"):
-				_overlay.call("apply_camera_profile", digit)
+			if digit >= 0 and digit <= 6 and _overlay != null:
+				_overlay.apply_camera_profile(digit)
 			else:
 				return
 	get_viewport().set_input_as_handled()
@@ -231,7 +251,7 @@ func toggle_pause() -> void:
 
 func _reset_trace() -> void:
 	release_pause()
-	if _postmortem and is_open():
+	if (_postmortem or get_tree().current_scene is MenuScreen) and is_open():
 		toggle()
 	_postmortem = false
 	recording = is_open()
@@ -278,7 +298,7 @@ func _begin_tick() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if recording and not get_tree().paused:
-		history.capture(get_tree().get_first_node_in_group(&"player"))
+		history.capture(get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
 
 
 func release_pause() -> void:
@@ -295,26 +315,29 @@ func release_pause() -> void:
 func quick_save() -> void:
 	if not _available:
 		return
-	var world := get_tree().current_scene
-	if world == null or not world.has_method("can_restore") or not world.can_restore(GameState.level_id, GameState.room_cell):
+	var world := get_tree().current_scene as World
+	if world == null or not world.can_restore(GameState.level_id, GameState.room_cell):
 		_refresh_status("F5 // NO ACTIVE ROOM")
 		return
-	_refresh_status("F5 // DEBUG SAVED" if GameState.save_to(QUICK_PATH) else "F5 // SAVE FAILED")
+	_refresh_status("F5 // DEBUG SAVED" if GameState.save_to(QUICK_PATH, world.player.health.current) else "F5 // SAVE FAILED")
 
 
 func quick_load() -> void:
 	if not _available:
 		return
-	var world := get_tree().current_scene
-	if world == null or not world.has_method("can_restore") or UIRouter.is_blocking() or (get_tree().paused and not _owns_pause):
+	var world := get_tree().current_scene as World
+	if world == null or UIRouter.is_blocking() or (get_tree().paused and not _owns_pause):
 		_refresh_status("F9 // NO ACTIVE ROOM")
 		return
-	if not GameState.load_from(QUICK_PATH, world.can_restore):
+	var saved := GameState.read_save(QUICK_PATH, world.can_restore)
+	if saved.is_empty():
 		_refresh_status("F9 // MISSING OR INVALID DEBUG SAVE")
 		return
 	_reset_trace()
-	_refresh_status("F9 // DEBUG LOADED")
-	world.travel_to(GameState.level_id, GameState.room_cell)
+	var level_id: String = saved.level_id
+	var cell: Vector2i = saved.cell
+	var loaded := await world.travel_to(level_id, cell, RoomExit.Direction.NONE, saved)
+	_refresh_status("F9 // DEBUG LOADED" if loaded else "F9 // MISSING OR INVALID DEBUG SAVE")
 
 
 func _on_hit_resolved(_result: HitResult) -> void:
@@ -338,7 +361,7 @@ func finish_run() -> void:
 	if not _available:
 		return
 	if recording:
-		history.capture(get_tree().get_first_node_in_group(&"player"))
+		history.capture(get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
 	_postmortem = true
 	if is_open():
 		toggle()
@@ -347,6 +370,11 @@ func finish_run() -> void:
 func leave_result() -> void:
 	if _postmortem:
 		_reset_trace()
+
+
+func request_report() -> void:
+	if export_report().is_empty():
+		_refresh_status("EXPORT FAILED")
 
 
 func export_report() -> String:

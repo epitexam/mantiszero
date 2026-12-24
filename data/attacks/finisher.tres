@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/hitbox_frame.gd" id="2"]
+
+[sub_resource type="Resource" id="Hit"]
+script = ExtResource("2")
+frame_start = 6
+frame_end = 10
+rect = Rect2(-6, -88, 108, 100)
+damage = 60
+guard_damage = 150
+hitstun = 0.7
+knockback = Vector2(530, -240)
+hitstop = 0.100
+
+[resource]
+script = ExtResource("1")
+display_name = "Rupture"
+duration = 0.5
+cancel_window = 0.335
+dash_frames = Vector2i(7, -1)
+dodge_frames = Vector2i(3, -1)
+hitbox_frames = Array[ExtResource("2")]([SubResource("Hit")])

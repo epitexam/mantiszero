@@ -1,6 +1,8 @@
 class_name SectorCard
 extends Button
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Carte de secteur de N05 : index, nom, statut, verrou, état actif persistant.
 # Les libellés enfants s'inversent quand le fond passe en clair (actif, focus,
 # hover), sinon on obtient du blanc sur blanc.
@@ -14,12 +16,14 @@ extends Button
 @export var title_text := "SECTOR 01":
 	set(value):
 		title_text = value
+		accessibility_name = value
 		if is_node_ready():
 			_title.text = value
 
 @export var meta_text := "ACTIVE // 00:00:00":
 	set(value):
 		meta_text = value
+		accessibility_description = value
 		if is_node_ready():
 			_meta.text = value
 
@@ -46,12 +50,12 @@ func _ready() -> void:
 	_meta.text = meta_text
 	_refresh_variation()
 	_refresh_lock()
-	focus_entered.connect(_refresh_tone)
-	focus_exited.connect(_refresh_tone)
-	mouse_entered.connect(_on_mouse_entered)
-	mouse_exited.connect(_on_mouse_exited)
-	button_down.connect(_refresh_tone)
-	button_up.connect(_refresh_tone)
+	Signals.attach(focus_entered, _refresh_tone)
+	Signals.attach(focus_exited, _refresh_tone)
+	Signals.attach(mouse_entered, _on_mouse_entered)
+	Signals.attach(mouse_exited, _on_mouse_exited)
+	Signals.attach(button_down, _refresh_tone)
+	Signals.attach(button_up, _refresh_tone)
 	_refresh_tone()
 
 

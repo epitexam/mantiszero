@@ -1,7 +1,10 @@
+@tool
 class_name MenuHeader
 extends VBoxContainer
 
 signal back_pressed
+
+const Signals := preload("res://scripts/components/signal_link.gd")
 
 @export var title := "MENU":
 	set(value):
@@ -34,8 +37,12 @@ func _ready() -> void:
 		_title.add_theme_font_size_override("font_size", 36 if screen_id == "N01" else 29)
 	_badge.text = screen_id
 	_back.visible = show_back
-	_back.pressed.connect(_on_back_pressed)
+	Signals.attach(_back.pressed, _on_back_pressed)
 
 
 func _on_back_pressed() -> void:
 	back_pressed.emit()
+
+
+func back_button() -> Button:
+	return _back

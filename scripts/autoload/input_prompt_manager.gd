@@ -6,7 +6,15 @@ extends Node
 
 signal input_device_changed(device: StringName, joy_name: String)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 const DEADZONE := 0.25
+const DPAD_GLYPHS := {
+	JOY_BUTTON_DPAD_UP: "▲",
+	JOY_BUTTON_DPAD_DOWN: "▼",
+	JOY_BUTTON_DPAD_LEFT: "◀",
+	JOY_BUTTON_DPAD_RIGHT: "▶",
+}
 
 var current_device: StringName = &"keyboard"
 var joy_name := ""
@@ -14,7 +22,7 @@ var joy_brand: StringName = &"xbox"
 
 
 func _ready() -> void:
-	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	Signals.attach(Input.joy_connection_changed, _on_joy_connection_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -63,18 +71,22 @@ func action_key(action: StringName) -> String:
 		if not pad and (event is InputEventKey or event is InputEventMouseButton):
 			return InputBindingRegistry.event_label(event).to_upper()
 		if pad and event is InputEventJoypadMotion:
-			if event.axis == JOY_AXIS_LEFT_X:
+			var motion := event as InputEventJoypadMotion
+			if motion.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 				return "LS"
 			return InputBindingRegistry.event_label(event)
 		if pad and event is InputEventJoypadButton:
+			var button := (event as InputEventJoypadButton).button_index
+			if DPAD_GLYPHS.has(button):
+				return DPAD_GLYPHS[button]
 			var names := ["A", "B", "X", "Y", "BACK", "GUIDE", "START", "LS", "RS", "LB", "RB"]
 			match joy_brand:
 				&"playstation":
 					names = ["CROSS", "CIRCLE", "SQUARE", "TRIANGLE", "SHARE", "PS", "OPTIONS", "L3", "R3", "L1", "R1"]
 				&"nintendo":
 					names = ["B", "A", "Y", "X", "-", "HOME", "+", "LS", "RS", "L", "R"]
-			if event.button_index >= 0 and event.button_index < names.size():
-				return names[event.button_index]
+			if button >= 0 and button < names.size():
+				return names[button]
 			return InputBindingRegistry.event_label(event)
 	return ""
 
@@ -85,6 +97,13 @@ func menu_hint(source: String) -> String:
 		return localized
 	var accept := "[" + action_key(&"ui_accept") + "]"
 	var cancel := "[" + action_key(&"ui_cancel") + "]"
+	var up := action_key(&"ui_up")
+	var down := action_key(&"ui_down")
+	var left := action_key(&"ui_left")
+	var right := action_key(&"ui_right")
+	var vertical := "[%s/%s]" % [up, down] if up and down else "[↑↓]"
+	var horizontal := "[%s/%s]" % [left, right] if left and right else "[←→]"
 	return localized.replace("[ENTER]", accept).replace("[ENTRÉE]", accept) \
 			.replace("[ESC]", cancel).replace("[ÉCHAP]", cancel) \
-			.replace("[SPACE]", accept).replace("[ESPACE]", accept)
+			.replace("[SPACE]", accept).replace("[ESPACE]", accept) \
+			.replace("[↑↓]", vertical).replace("[←→]", horizontal)

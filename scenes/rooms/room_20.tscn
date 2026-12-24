@@ -1,8 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/room.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/levels/room_exit.gd" id="2_exit"]
 [ext_resource type="Resource" path="res://data/camera/camera_default.tres" id="3_camera"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/grunt.tscn" id="4_grunt"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground_left"]
 size = Vector2(560, 64)
@@ -115,10 +116,18 @@ direction = 3
 position = Vector2(640, 736)
 shape = SubResource("RectangleShape2D_exit_v")
 
-[node name="Label" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 300.0
-offset_bottom = 40.0
-theme_override_font_sizes/font_size = 20
-text = "Salle (2, 0)"
+[node name="Grunt_1" parent="." instance=ExtResource("4_grunt")]
+position = Vector2(860, 656)
+persistence_id = "grunt_1"
+
+[node name="Grunt_2" parent="." instance=ExtResource("4_grunt")]
+position = Vector2(950, 656)
+persistence_id = "grunt_2"
+
+[node name="Grunt_3" parent="." instance=ExtResource("4_grunt")]
+position = Vector2(1040, 656)
+persistence_id = "grunt_3"
+
+[node name="Grunt_4" parent="." instance=ExtResource("4_grunt")]
+position = Vector2(1130, 656)
+persistence_id = "grunt_4"

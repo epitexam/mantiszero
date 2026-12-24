@@ -9,6 +9,8 @@ extends Node
 
 signal row_changed(index: int)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 var _rows: Array[MenuRow] = []
 var _index := 0
 var _connected: Dictionary[Control, bool] = {}
@@ -23,7 +25,7 @@ func register_rows(rows: Array) -> void:
 		row.control.focus_mode = Control.FOCUS_ALL
 		if _connected.has(row.control):
 			continue
-		row.control.focus_entered.connect(_on_focus_entered.bind(row))
+		Signals.attach(row.control.focus_entered, _on_focus_entered.bind(row))
 		_connected[row.control] = true
 	_install_neighbors()
 	if _rows.is_empty():
@@ -71,10 +73,19 @@ func _is_valid(row: MenuRow) -> bool:
 
 func _nearest_valid(start: int, direction: int) -> int:
 	var count := _rows.size()
-	for offset in count:
-		var index := wrapi(start + offset * direction, 0, count)
+	if count == 0:
+		return -1
+	if SettingsManager.focus_loops:
+		for offset in count:
+			var index := wrapi(start + offset * direction, 0, count)
+			if _is_valid(_rows[index]):
+				return index
+		return -1
+	var index := clampi(start, 0, count - 1)
+	while index >= 0 and index < count:
 		if _is_valid(_rows[index]):
 			return index
+		index += direction
 	return -1
 
 
@@ -89,6 +100,11 @@ func _install_neighbors() -> void:
 		var control := _rows[valid[position]].control
 		var previous := _rows[valid[(position - 1 + valid.size()) % valid.size()]].control
 		var next := _rows[valid[(position + 1) % valid.size()]].control
+		if not SettingsManager.focus_loops:
+			if position == 0:
+				previous = control
+			if position == valid.size() - 1:
+				next = control
 		control.focus_previous = control.get_path_to(previous)
 		control.focus_next = control.get_path_to(next)
 		control.focus_neighbor_top = control.get_path_to(previous)

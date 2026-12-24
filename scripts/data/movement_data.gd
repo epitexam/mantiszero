@@ -38,15 +38,31 @@ extends Resource
 
 @export_group("Dodge (défensif)")
 ## Vitesse initiale de l'esquive (px/s).
-@export var dodge_speed := 420.0
+@export var dodge_speed := 500.0
 ## Durée totale de l'esquive (s).
-@export var dodge_duration := 0.3
+@export var dodge_duration := 0.25
+## Fin de l’impulsion à pleine vitesse (s).
+@export var dodge_burst := 0.0667
+## Première sortie vers une attaque, un saut ou un dash (s).
+@export var dodge_cancel := 0.10
+## Reprise de la course ou de la garde après la protection (s).
+@export var dodge_recovery_cancel := 0.15
 ## Fenêtre d'invulnérabilité en début d'esquive (s).
 @export var dodge_iframes := 0.15
-## Grâce après les i-frames pendant laquelle un hit compte encore comme perfect dodge (s).
-@export var perfect_dodge_grace := 0.1
+## Début des i-frames donnant droit à une riposte (s).
+@export var perfect_window := 0.083
+@export var riposte_window := 0.45
+## Distance maximale de poursuite de l'attaquant esquivé (px).
+@export var riposte_range := 144.0
+## Impulsion supplémentaire maximale de la riposte lointaine (px/s).
+@export var riposte_boost := 220.0
 ## Délai entre deux esquives (s).
-@export var dodge_cooldown := 0.4
+@export var dodge_cooldown := 0.32
+## Intervalle entre deux départs qui entretient la fatigue.
+@export var dodge_chain_window := 0.65
+## Recharge supplémentaire à partir de la troisième esquive.
+@export var dodge_fatigue_delay := 0.16
+@export_range(0, 3) var max_air_dodges := 1
 
 @export_group("Wall slide / wall jump")
 ## Vitesse de chute maximale en glissade sur un mur (px/s).

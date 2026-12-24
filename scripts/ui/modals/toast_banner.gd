@@ -1,6 +1,8 @@
 class_name ToastBanner
 extends Control
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Bandeau de notification non bloquant, ancré en haut à droite.
 # Un seul toast à la fois : un nouveau message remplace l'ancien et relance
 # le timer de 2400 ms.
@@ -17,7 +19,8 @@ func _ready() -> void:
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = DURATION
-	_timer.timeout.connect(_on_timeout)
+	_label.accessibility_live = AccessibilityServer.LIVE_POLITE
+	Signals.attach(_timer.timeout, _on_timeout)
 	add_child(_timer)
 
 

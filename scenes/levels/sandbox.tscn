@@ -133,7 +133,9 @@ color = Color(0.25, 0.25, 0.3, 1)
 [node name="Grunt" parent="." instance=ExtResource("12_grunt")]
 position = Vector2(420, 656)
 
-[node name="HUD" parent="." instance=ExtResource("13_hud")]
+[node name="HUD" parent="." node_paths=PackedStringArray("world", "player") instance=ExtResource("13_hud")]
+world = NodePath("..")
+player = NodePath("../Player")
 
 [node name="NpcA" type="ColorRect" parent="Room" groups=["dialogue_focus"]]
 offset_left = 604.0

@@ -3,9 +3,12 @@ extends HBoxContainer
 
 signal toggled(on: bool)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var label_text := "Option":
 	set(value):
 		label_text = value
+		accessibility_name = value
 		if is_node_ready():
 			_label.text = value
 
@@ -32,10 +35,10 @@ func _ready() -> void:
 	_on.focus_mode = Control.FOCUS_NONE
 	_label.text = label_text
 	_apply_description()
-	_off.pressed.connect(set_on.bind(false))
-	_on.pressed.connect(set_on.bind(true))
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	Signals.attach(_off.pressed, set_on.bind(false))
+	Signals.attach(_on.pressed, set_on.bind(true))
+	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_exited, queue_redraw)
 	_refresh()
 
 
@@ -48,22 +51,11 @@ func row_adjust(direction: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not has_focus() or not event.is_pressed() or event.is_echo():
-		return
-	if event.is_action_pressed(&"ui_left"):
-		row_adjust(-1)
-		accept_event()
-	elif event.is_action_pressed(&"ui_right"):
-		row_adjust(1)
-		accept_event()
-	elif event.is_action_pressed(&"ui_accept"):
-		row_activate()
-		accept_event()
+	MenuRowInput.handle(self, event, row_adjust, row_activate)
 
 
 func _draw() -> void:
-	if has_focus():
-		draw_rect(Rect2(Vector2.ZERO, size), UiTokens.PRIMARY, false, 2.0)
+	MenuRowInput.draw_focus(self, UiTokens.PRIMARY)
 
 
 func set_on(value: bool, emit_signal := true) -> void:
@@ -81,3 +73,4 @@ func _apply_description() -> void:
 func _refresh() -> void:
 	_off.theme_type_variation = &"ToggleCellActive" if not is_on else &"ToggleCell"
 	_on.theme_type_variation = &"ToggleCellActive" if is_on else &"ToggleCell"
+	accessibility_description = tr("ON") if is_on else tr("OFF")

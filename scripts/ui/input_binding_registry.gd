@@ -5,18 +5,18 @@ extends RefCounted
 # La persistance est assurée par SettingsManager : l'InputMap runtime
 # n'est jamais sauvegardé par le moteur (doc Godot 4.8, Using InputEvent).
 
-const GAMEPLAY_ACTIONS := [
+const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"attack", &"heavy", &"dodge", &"dash", &"pause",
+	&"jump", &"attack", &"heavy", &"guard", &"dodge", &"dash", &"pause",
 ]
 
-const MENU_ACTIONS := [
+const MENU_ACTIONS: Array[StringName] = [
 	&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel",
 ]
 
-const REMAPPABLE_ACTIONS := [
+const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"attack", &"heavy", &"dodge", &"dash", &"pause",
+	&"jump", &"attack", &"heavy", &"guard", &"dodge", &"dash", &"pause",
 	&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel",
 ]
 
@@ -59,8 +59,12 @@ static func event_label(event: InputEvent) -> String:
 		return "—"
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
-		var code: Key = key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
-		return OS.get_keycode_string(code)
+		if key_event.physical_keycode == 0:
+			return OS.get_keycode_string(key_event.keycode)
+		if DisplayServer.get_name() == "headless":
+			return OS.get_keycode_string(key_event.physical_keycode)
+		var label := DisplayServer.keyboard_get_label_from_physical(key_event.physical_keycode)
+		return OS.get_keycode_string(label if label != 0 else key_event.physical_keycode)
 	if event is InputEventJoypadButton:
 		return "PAD %d" % (event as InputEventJoypadButton).button_index
 	if event is InputEventJoypadMotion:
@@ -79,7 +83,7 @@ static func set_binding(action: StringName, slot: int, event: InputEvent) -> voi
 		events.append(event)
 	else:
 		events[slot] = event
-	_apply_events(action, events)
+	apply_events(action, events)
 
 
 static func clear_binding(action: StringName, slot: int) -> void:
@@ -87,7 +91,7 @@ static func clear_binding(action: StringName, slot: int) -> void:
 	if slot < 0 or slot >= events.size():
 		return
 	events.remove_at(slot)
-	_apply_events(action, events)
+	apply_events(action, events)
 
 
 # Échange atomique : la nouvelle touche est donnée à l'action capturée et
@@ -114,7 +118,7 @@ static func rebind_with_swap(action: StringName, slot: int,
 	return result
 
 
-static func _apply_events(action: StringName, events: Array[InputEvent]) -> void:
+static func apply_events(action: StringName, events: Array[InputEvent]) -> void:
 	InputMap.action_erase_events(action)
 	for event in events:
 		InputMap.action_add_event(action, event)

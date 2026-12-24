@@ -1,5 +1,8 @@
+@tool
 class_name MenuFrame
 extends Control
+
+const Signals := preload("res://scripts/components/signal_link.gd")
 
 # Cadre commun des écrans de menu : fond illustré, voile dégradé directionnel
 # (MenuScrim) et panneau central. Les écrans ajoutent leur contenu sous `Content`.
@@ -22,7 +25,7 @@ extends Control
 
 func _ready() -> void:
 	_backdrop.texture = backdrop
-	resized.connect(_fit_panel)
+	Signals.attach(resized, _fit_panel)
 	_fit_panel()
 
 

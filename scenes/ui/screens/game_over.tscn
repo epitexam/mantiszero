@@ -27,6 +27,7 @@ backdrop = ExtResource("2_bg")
 panel_min_size = Vector2(552, 0)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+unique_name_in_owner = true
 layout_mode = 2
 title = "MISSION FAILED"
 screen_id = "N09"
@@ -40,6 +41,7 @@ theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 8
 
 [node name="Reason" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/ReasonMargin"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ErrorLabel"
 text = "INTEGRITY ZERO // SECTOR 01"
@@ -66,6 +68,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "TIME"
 
 [node name="TimeValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "00:00:00"
@@ -81,6 +84,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "KILLS"
 
 [node name="KillsValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
@@ -96,6 +100,7 @@ theme_type_variation = &"MonoTelemetry"
 text = "DAMAGE"
 
 [node name="DamageValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
@@ -105,16 +110,16 @@ layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="Retry" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "01"
 label_text = "RETRY"
-shortcut_text = "[ENTER]"
 
 [node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "02"
 label_text = "MAIN MENU"
-shortcut_text = "[Q]"
 
 [node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2

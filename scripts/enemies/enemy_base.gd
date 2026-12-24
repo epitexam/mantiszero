@@ -1,6 +1,8 @@
 class_name Enemy
 extends Combatant
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Base des ennemis : gravité, réception des hits, flash et knockback.
 # Les sous-classes ajoutent leur IA et leur hitbox.
 # Convention : VisualPivot/Visual pour le visuel, Health et Hurtbox en enfants.
@@ -8,20 +10,18 @@ extends Combatant
 # Persistance : si persistence_id est renseigné, la mort de l'ennemi est
 # enregistrée dans GameState et il ne réapparaît plus dans sa salle.
 
-@onready var visual: ColorRect = $VisualPivot/Visual
-@onready var health: Health = $Health
 
 ## Identifiant stable dans la salle (vide = non persistant).
 @export var persistence_id := ""
 
 var _base_color := Color.WHITE
 var _flash_tween: Tween
-var _gravity := float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0))
+var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)
 
 
 func _ready() -> void:
 	_base_color = visual.color
-	health.died.connect(_on_died)
+	Signals.attach(health.died, _on_died)
 	# Déjà tué lors d'une visite précédente : on disparaît proprement.
 	# Convention : les sous-classes vérifient is_queued_for_deletion()
 	# après super() dans leur _ready.
@@ -50,16 +50,19 @@ func find_room() -> Room:
 	return null
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if TimeDirector.hitstop_active:
 		return
-	apply_gravity(delta)
-	velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
-	move_and_slide()
+	var delta := TimeDirector.world_delta()
+	velocity = coasting_velocity(velocity, delta)
+	BodyMovement.move_for_tick(self, delta)
 
 
-func apply_gravity(delta: float) -> void:
-	velocity.y += _gravity * delta
+func coasting_velocity(speed: Vector2, delta: float, chasing := false) -> Vector2:
+	if not chasing:
+		speed.x = move_toward(speed.x, 0.0, 1200.0 * delta)
+	speed.y += _gravity * delta
+	return speed
 
 
 func take_hit(result: HitResult) -> void:
@@ -72,9 +75,13 @@ func take_hit(result: HitResult) -> void:
 	flash()
 
 
+func debug_phase() -> String:
+	return "IDLE"
+
+
 func flash() -> void:
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
 	visual.color = Color.WHITE
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(visual, "color", _base_color, 0.12)
+	var _color_animation := _flash_tween.tween_property(visual, "color", _base_color, 0.12)

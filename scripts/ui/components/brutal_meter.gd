@@ -6,6 +6,8 @@ extends HBoxContainer
 
 signal value_changed(value: int)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var max_value := 10
 @export var value := 8
 @export var percent_format := true
@@ -21,10 +23,10 @@ var _segments: Array[Panel] = []
 func _ready() -> void:
 	_minus.focus_mode = Control.FOCUS_NONE
 	_plus.focus_mode = Control.FOCUS_NONE
-	_minus.pressed.connect(_step.bind(-1))
-	_plus.pressed.connect(_step.bind(1))
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	Signals.attach(_minus.pressed, _step.bind(-1))
+	Signals.attach(_plus.pressed, _step.bind(1))
+	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_exited, queue_redraw)
 	_rebuild()
 	_update()
 
@@ -38,22 +40,11 @@ func row_adjust(direction: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not has_focus() or not event.is_pressed() or event.is_echo():
-		return
-	if event.is_action_pressed(&"ui_left"):
-		row_adjust(-1)
-		accept_event()
-	elif event.is_action_pressed(&"ui_right"):
-		row_adjust(1)
-		accept_event()
-	elif event.is_action_pressed(&"ui_accept"):
-		row_activate()
-		accept_event()
+	MenuRowInput.handle(self, event, row_adjust, row_activate)
 
 
 func _draw() -> void:
-	if has_focus():
-		draw_rect(Rect2(Vector2.ZERO, size), UiTokens.PRIMARY, false, 2.0)
+	MenuRowInput.draw_focus(self, UiTokens.PRIMARY)
 
 
 func set_value(new_value: int, emit_signal := true) -> void:
@@ -76,7 +67,7 @@ func _rebuild() -> void:
 		segment.custom_minimum_size = Vector2(0, 20)
 		segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		segment.mouse_filter = Control.MOUSE_FILTER_STOP
-		segment.gui_input.connect(_on_segment_input.bind(index + 1))
+		Signals.attach(segment.gui_input, _on_segment_input.bind(index + 1))
 		_bars.add_child(segment)
 		_segments.append(segment)
 
@@ -91,6 +82,7 @@ func _update() -> void:
 		_output.text = "%d%%" % roundi(100.0 * value / max_value)
 	else:
 		_output.text = "%d/%d" % [value, max_value]
+	accessibility_description = _output.text
 
 
 func _on_segment_input(event: InputEvent, segment_value: int) -> void:

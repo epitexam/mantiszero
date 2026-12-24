@@ -8,6 +8,8 @@ extends Control
 signal confirmed
 signal cancelled
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @onready var _eyebrow: Label = %Eyebrow
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
@@ -21,9 +23,10 @@ var _previous_focus: Control
 
 func _ready() -> void:
 	visible = false
-	_cancel.pressed.connect(_on_cancel)
-	_confirm.pressed.connect(_on_confirm)
-	_close.pressed.connect(_on_cancel)
+	_close.accessibility_name = tr("CLOSE")
+	Signals.attach(_cancel.pressed, _on_cancel)
+	Signals.attach(_confirm.pressed, _on_confirm)
+	Signals.attach(_close.pressed, _on_cancel)
 	_trap_focus()
 
 
@@ -47,7 +50,7 @@ func confirm_button() -> Button:
 
 func close() -> void:
 	visible = false
-	if is_instance_valid(_previous_focus):
+	if is_instance_valid(_previous_focus) and _previous_focus.is_inside_tree():
 		_previous_focus.grab_focus()
 
 
@@ -70,7 +73,7 @@ func _on_confirm() -> void:
 
 
 func _trap_focus() -> void:
-	for source in [_cancel, _confirm]:
+	for source: Button in [_cancel, _confirm]:
 		var target: Button = _confirm if source == _cancel else _cancel
 		var path := target.get_path()
 		source.focus_neighbor_left = path

@@ -2,7 +2,6 @@ extends MenuScreen
 
 # N04 - Paramètres vidéo : résolution, mode d'affichage, limite FPS,
 # échelle UI et synchronisation verticale.
-# Contenu sous MenuFrame : résolution via _frame.content().
 
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720),
@@ -12,32 +11,35 @@ const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(2560, 1440),
 ]
 const FPS_OPTIONS: Array[int] = [30, 60, 120, 0]
-const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25]
+const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25, 1.5, 2.0]
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _scroll: ScrollContainer = _frame.content().get_node("Scroll") as ScrollContainer
-@onready var _resolution: OptionCycler = _frame.content().get_node("Scroll/BodyMargin/Body/OutputRows/ResolutionRow/Resolution") as OptionCycler
-@onready var _display_mode: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/OutputRows/DisplayModeRow/DisplayMode") as SegmentedGroup
-@onready var _fps_limit: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/OutputRows/FpsRow/FpsLimit") as SegmentedGroup
-@onready var _ui_scale: SegmentedGroup = _frame.content().get_node("Scroll/BodyMargin/Body/QualityRows/UiScaleRow/UiScale") as SegmentedGroup
-@onready var _vsync: ToggleRow = _frame.content().get_node("Scroll/BodyMargin/Body/SignalRows/VSync") as ToggleRow
-@onready var _action_bar: MenuActionBar = _frame.content().get_node("ActionBar") as MenuActionBar
+@onready var _header: MenuHeader = %Header
+@onready var _scroll: ScrollContainer = %Scroll
+@onready var _resolution: OptionCycler = %Resolution
+@onready var _display_mode: SegmentedGroup = %DisplayMode
+@onready var _fps_limit: SegmentedGroup = %FpsLimit
+@onready var _ui_scale: SegmentedGroup = %UiScale
+@onready var _vsync: ToggleRow = %VSync
+@onready var _action_bar: MenuActionBar = %ActionBar
 
 
 func _ready() -> void:
 	screen_id = &"N04"
 	screen_title = "VIDEO"
-	_header.back_pressed.connect(_on_back)
+	_resolution.accessibility_name = tr("RESOLUTION")
+	_display_mode.accessibility_name = tr("DISPLAY MODE")
+	_fps_limit.accessibility_name = tr("FPS LIMIT")
+	_ui_scale.accessibility_name = tr("UI SCALE")
+	Signals.attach(_header.back_pressed, _on_back)
 	_resolution.options = _resolution_labels()
-	_resolution.option_changed.connect(_on_resolution_changed)
-	_display_mode.option_selected.connect(SettingsManager.set_window_mode)
-	_fps_limit.option_selected.connect(_on_fps_changed)
-	_ui_scale.option_selected.connect(_on_ui_scale_changed)
-	_vsync.toggled.connect(SettingsManager.set_vsync)
-	_action_bar.secondary_pressed.connect(_on_reset)
-	_action_bar.primary_pressed.connect(_on_apply)
-	SettingsManager.settings_changed.connect(_on_settings_changed)
+	Signals.attach(_resolution.option_changed, _on_resolution_changed)
+	Signals.attach(_display_mode.option_selected, SettingsManager.set_window_mode)
+	Signals.attach(_fps_limit.option_selected, _on_fps_changed)
+	Signals.attach(_ui_scale.option_selected, _on_ui_scale_changed)
+	Signals.attach(_vsync.toggled, SettingsManager.set_vsync)
+	Signals.attach(_action_bar.secondary_pressed, _on_reset)
+	Signals.attach(_action_bar.primary_pressed, _on_apply)
+	Signals.attach(SettingsManager.settings_changed, _on_settings_changed)
 	register_rows([
 		MenuRow.for_composite(_resolution),
 		MenuRow.for_composite(_display_mode),
@@ -46,16 +48,16 @@ func _ready() -> void:
 		MenuRow.for_composite(_vsync),
 		MenuRow.for_button(_action_bar.secondary_button()),
 		MenuRow.for_button(_action_bar.primary_button()),
-	])
+	], _header.back_button())
 	setup_scroll_follow(_scroll)
 	_refresh()
 
 
 func _resolution_labels() -> PackedStringArray:
-	var labels := PackedStringArray()
+	var labels: Array[String] = []
 	for size in RESOLUTIONS:
 		labels.append("%d × %d" % [size.x, size.y])
-	return labels
+	return PackedStringArray(labels)
 
 
 func _refresh() -> void:

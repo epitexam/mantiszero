@@ -6,6 +6,8 @@ extends HBoxContainer
 
 signal option_selected(index: int)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var options: PackedStringArray = PackedStringArray(
 	["WINDOWED", "BORDERLESS", "FULLSCREEN"])
 @export var selected := 0
@@ -15,8 +17,8 @@ var _buttons: Array[Button] = []
 
 func _ready() -> void:
 	add_theme_constant_override(&"separation", 0)
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	Signals.attach(focus_entered, queue_redraw)
+	Signals.attach(focus_exited, queue_redraw)
 	_rebuild()
 
 
@@ -29,22 +31,11 @@ func row_adjust(direction: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not has_focus() or not event.is_pressed() or event.is_echo():
-		return
-	if event.is_action_pressed(&"ui_left"):
-		row_adjust(-1)
-		accept_event()
-	elif event.is_action_pressed(&"ui_right"):
-		row_adjust(1)
-		accept_event()
-	elif event.is_action_pressed(&"ui_accept"):
-		row_activate()
-		accept_event()
+	MenuRowInput.handle(self, event, row_adjust, row_activate)
 
 
 func _draw() -> void:
-	if has_focus():
-		draw_rect(Rect2(Vector2.ZERO, size), UiTokens.PRIMARY, false, 2.0)
+	MenuRowInput.draw_focus(self, UiTokens.PRIMARY)
 
 
 func select(index: int, emit_signal := true) -> void:
@@ -65,7 +56,7 @@ func _rebuild() -> void:
 		button.text = options[index]
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(0, UiTokens.MIN_TARGET_HEIGHT)
-		button.pressed.connect(select.bind(index))
+		Signals.attach(button.pressed, select.bind(index))
 		add_child(button)
 		_buttons.append(button)
 	_refresh()
@@ -75,3 +66,4 @@ func _refresh() -> void:
 	for index in _buttons.size():
 		_buttons[index].theme_type_variation = (
 			&"SegmentCellActive" if index == selected else &"SegmentCell")
+	accessibility_description = options[selected] if not options.is_empty() else ""

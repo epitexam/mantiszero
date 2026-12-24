@@ -1,21 +1,19 @@
 extends MenuScreen
 
 # N10 - Bilan de secteur : rang tactique, télémétrie de run et navigation.
-# Contenu sous MenuFrame : résolution via _frame.content().
 
 const CATALOG_PATH := "res://data/levels/catalog.tres"
 
-@onready var _frame: MenuFrame = $Frame
-@onready var _header: MenuHeader = _frame.content().get_node("Header") as MenuHeader
-@onready var _rank: Label = _frame.content().get_node("RankMargin/RankStrip/Rank") as Label
-@onready var _time: Label = _frame.content().get_node("TelemetryMargin/Telemetry/TimeCell/TimeValue") as Label
-@onready var _damage: Label = _frame.content().get_node("TelemetryMargin/Telemetry/DamageCell/DamageValue") as Label
-@onready var _kills: Label = _frame.content().get_node("TelemetryMargin/Telemetry/KillsCell/KillsValue") as Label
-@onready var _dodges: Label = _frame.content().get_node("TelemetryMargin/Telemetry/DodgesCell/DodgesValue") as Label
-@onready var _next: Label = _frame.content().get_node("NextMargin/NextStrip/NextValue") as Label
-@onready var _next_sector: MenuRowButton = _frame.content().get_node("Items/NextSector") as MenuRowButton
-@onready var _replay: MenuRowButton = _frame.content().get_node("Items/Replay") as MenuRowButton
-@onready var _main_menu: MenuRowButton = _frame.content().get_node("Items/MainMenu") as MenuRowButton
+@onready var _header: MenuHeader = %Header
+@onready var _rank: Label = %Rank
+@onready var _time: Label = %TimeValue
+@onready var _damage: Label = %DamageValue
+@onready var _kills: Label = %KillsValue
+@onready var _dodges: Label = %DodgesValue
+@onready var _next: Label = %NextValue
+@onready var _next_sector: MenuRowButton = %NextSector
+@onready var _replay: MenuRowButton = %Replay
+@onready var _main_menu: MenuRowButton = %MainMenu
 
 
 func _ready() -> void:
@@ -27,14 +25,14 @@ func _ready() -> void:
 	_kills.text = str(GameState.get_stat(&"kills"))
 	_dodges.text = str(GameState.get_stat(&"perfect_dodges"))
 	_next.text = tr("%s // UNLOCKED") % tr(_next_sector_name())
-	_next_sector.pressed.connect(_on_next_sector)
-	_replay.pressed.connect(_on_replay)
-	_main_menu.pressed.connect(_on_main_menu)
+	Signals.attach(_next_sector.pressed, _on_next_sector)
+	Signals.attach(_replay.pressed, _on_replay)
+	Signals.attach(_main_menu.pressed, _on_main_menu)
 	register_rows([
 		MenuRow.for_button(_next_sector),
 		MenuRow.for_button(_replay),
 		MenuRow.for_button(_main_menu),
-	])
+	], _header.back_button())
 
 
 func _compute_rank() -> String:

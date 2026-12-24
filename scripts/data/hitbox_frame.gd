@@ -12,6 +12,7 @@ extends Resource
 ## AABB locale : coin haut-gauche + taille, en coordonnées « facing à droite ».
 @export var rect := Rect2(8, -40, 36, 28)
 @export var damage := 10
+@export var guard_damage := 24
 ## Durée du stun infligé à la cible (s).
 @export var hitstun := 0.25
 @export var knockback := Vector2(180, -80)
@@ -20,3 +21,7 @@ extends Resource
 
 ## Les segments d'un même groupe ne peuvent toucher une cible qu'une fois.
 @export var hit_group := 0
+
+
+func overlaps_scan(first: int, last: int) -> bool:
+	return frame_start <= last and frame_end >= first and frame_end >= frame_start and rect.has_area()

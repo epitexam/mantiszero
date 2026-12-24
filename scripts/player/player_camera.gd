@@ -1,11 +1,13 @@
 class_name PlayerCamera
 extends Camera2D
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 # Caméra du joueur : suivi avec look-ahead, profils de zoom (CameraProfile)
 # et zoom plancher pour ne jamais montrer hors des limites de la salle.
 # Les profils cinématiques peuvent ignorer les limites et cadrer un groupe.
 # La caméra suit le joueur car elle est enfant de player.tscn ; les limites
-# par salle sont appliquées par le LevelManager.
+# par salle sont appliquées par le WorldManager.
 
 @export var look_ahead := 56.0
 @export var smoothing := 4.0
@@ -23,7 +25,24 @@ func _ready() -> void:
 	_default_zoom = zoom
 	_default_look_ahead = look_ahead
 	_requested_zoom = zoom
-	get_window().size_changed.connect(_on_window_size_changed)
+	Signals.attach(get_window().size_changed, _on_window_size_changed)
+	Signals.attach(EventBus.hit_resolved, _on_hit)
+
+
+# Un léger resserrement du cadre évite de découvrir le vide en bord de salle.
+func _on_hit(hit: HitResult) -> void:
+	if _cinematic or SettingsManager.reduced_motion or SettingsManager.camera_impact == 0:
+		return
+	if hit.damage_dealt <= 0 or (hit.defender != player and hit.attacker != player):
+		return
+	if _zoom_tween and _zoom_tween.is_valid():
+		return
+	var base := _effective_zoom()
+	var amount := SettingsManager.camera_impact * (0.005 if hit.defender == player else 0.003)
+	_zoom_tween = create_tween().set_ignore_time_scale(true) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _zoom_impact := _zoom_tween.tween_property(self, "zoom", base * (1.0 + amount), 0.035)
+	var _zoom_restore := _zoom_tween.tween_property(self, "zoom", base, 0.11)
 
 
 func _physics_process(delta: float) -> void:
@@ -131,8 +150,6 @@ func _tween_zoom(target: Vector2, duration: float) -> void:
 	if duration <= 0.0:
 		zoom = target
 		return
-	_zoom_tween = create_tween()
-	_zoom_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_zoom_tween.set_trans(Tween.TRANS_QUAD)
-	_zoom_tween.set_ease(Tween.EASE_OUT)
-	_zoom_tween.tween_property(self, "zoom", target, duration)
+	_zoom_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _zoom_restore := _zoom_tween.tween_property(self, "zoom", target, duration)

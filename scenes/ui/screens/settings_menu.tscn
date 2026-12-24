@@ -32,11 +32,13 @@ backdrop = ExtResource("2_bg")
 panel_min_size = Vector2(688, 650)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
+unique_name_in_owner = true
 layout_mode = 2
 title = "SETTINGS"
 screen_id = "N03"
 
 [node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -74,6 +76,7 @@ theme_type_variation = &"BodyMD"
 text = "Master"
 
 [node name="MasterMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/MasterRow" instance=ExtResource("6_meter")]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
@@ -89,6 +92,7 @@ theme_type_variation = &"BodyMD"
 text = "Music"
 
 [node name="MusicMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/MusicRow" instance=ExtResource("6_meter")]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
@@ -104,6 +108,7 @@ theme_type_variation = &"BodyMD"
 text = "SFX"
 
 [node name="SfxMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows/SfxRow" instance=ExtResource("6_meter")]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
@@ -124,17 +129,26 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Fullscreen" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
 layout_mode = 2
 label_text = "Fullscreen"
 
 [node name="VSync" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
 layout_mode = 2
 label_text = "V-Sync"
 
 [node name="ShowFps" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
 layout_mode = 2
 label_text = "Show FPS"
 description = "Minimal counter in the top-right corner."
+
+[node name="ReducedMotion" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Reduced motion"
+description = "Stops flashes and camera motion."
 
 [node name="DisplayRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
@@ -162,6 +176,7 @@ theme_type_variation = &"BodyMD"
 text = "Camera impact"
 
 [node name="CameraMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/CameraRow" instance=ExtResource("6_meter")]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 max_value = 4
@@ -180,12 +195,26 @@ theme_type_variation = &"BodyMD"
 text = "Language"
 
 [node name="Language" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow" instance=ExtResource("10_cycler")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="ShowDamage" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
 layout_mode = 2
 label_text = "Damage numbers"
 description = "Show damage dealt above enemies."
+
+[node name="MenuLooping" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Menu looping"
+description = "Wrap focus at the first and last row."
+
+[node name="FlashEffects" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Flashing effects"
+description = "Blink and flash effects including enemy windups."
 
 [node name="GameRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
@@ -198,24 +227,25 @@ layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="VideoButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "→"
 label_text = "VIDEO"
-shortcut_text = "[V]"
 
 [node name="ControlsButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "→"
 label_text = "CONTROLS"
-shortcut_text = "[C]"
 
 [node name="MenuControlsButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
+unique_name_in_owner = true
 layout_mode = 2
 index_text = "→"
 label_text = "MENU CONTROLS"
-shortcut_text = "[M]"
 
 [node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("11_action_bar")]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]

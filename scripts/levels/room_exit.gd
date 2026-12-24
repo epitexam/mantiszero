@@ -9,18 +9,22 @@ enum Direction { NONE = -1, LEFT, RIGHT, TOP, BOTTOM }
 
 signal exit_requested(exit: RoomExit)
 
+const Signals := preload("res://scripts/components/signal_link.gd")
+
 @export var direction: Direction = Direction.RIGHT
 
 @export_group("Changement de niveau")
+## Déclenche le bilan avant le passage au secteur suivant en campagne.
+@export var finishes_sector := false
 ## Vide = transition de salle normale dans le niveau courant.
 @export var target_level := ""
 @export var target_cell := Vector2i.ZERO
 
 
 func _ready() -> void:
-	body_entered.connect(_on_body_entered)
+	Signals.attach(body_entered, _on_body_entered)
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if body.is_in_group("player"):
+	if body.is_in_group(GameGroups.PLAYER):
 		exit_requested.emit(self)

@@ -15,10 +15,4 @@ signal player_died
 @warning_ignore("unused_signal")
 signal mission_completed(stats: Dictionary[StringName, int])
 @warning_ignore("unused_signal")
-signal restart_requested
-@warning_ignore("unused_signal")
-signal return_to_title_requested
-@warning_ignore("unused_signal")
-signal toast_requested(message: String)
-@warning_ignore("unused_signal")
 signal controller_disconnected
