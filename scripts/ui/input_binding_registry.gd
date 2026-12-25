@@ -4,6 +4,8 @@ extends RefCounted
 # Aide à la détection de conflits et à la manipulation des bindings.
 # La persistance est assurée par SettingsManager : l'InputMap runtime
 # n'est jamais sauvegardé par le moteur (doc Godot 4.8, Using InputEvent).
+# Seul ce module écrit dans l'InputMap global ; les autres scripts passent
+# par ses méthodes.
 
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
@@ -28,6 +30,19 @@ const RESERVED_KEYS := [
 	KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8,
 	KEY_F9, KEY_F10, KEY_F11, KEY_F12,
 ]
+
+
+static func reset_from_project_settings() -> void:
+	InputMap.load_from_project_settings()
+
+
+static func ensure_action(action: StringName) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+
+
+static func add_event(action: StringName, event: InputEvent) -> void:
+	InputMap.action_add_event(action, event)
 
 
 static func is_reserved(event: InputEvent) -> bool:

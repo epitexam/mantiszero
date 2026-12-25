@@ -19,6 +19,7 @@ func check() -> void:
 			return
 	for path: String in [
 		"res://tests/run_tests.gd", "res://tests/suites/run_tests.gd", "res://theme/build_theme.gd",
+		"res://addons/data_validator/plugin.gd", "res://scripts/data/data_validator.gd",
 	]:
 		if ResourceLoader.exists(path):
 			push_error("Ressource de développement embarquée " + path)

@@ -256,7 +256,7 @@ func _draw_grunt(pos: Vector2, grunt: GruntScript) -> void:
 			return
 	var guide: Guide = guides.get(grunt.get_instance_id())
 	var wind := guide.wind_time if guide else grunt.windup_time
-	var end := wind + grunt.active_time
+	var end := wind + grunt.active_duration()
 	var duration := maxf(0.001, end + grunt.recovery_time)
 	var now := timer
 	if grunt.current_phase == GruntScript.Phase.ACTIVE:

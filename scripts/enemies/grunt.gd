@@ -11,8 +11,8 @@ enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY, GUARD, STAGGER }
 
 @export var attack_period := 1.2
 @export var windup_time := 0.45
-## Plafond indépendant de la ressource. À 60 Hz, la récupération précède
-## le huitième scan, pour une fenêtre effective F0 à F6 sur grunt_swipe.
+## Durée active de repli si AttackData.playable_active_time vaut 0.
+## grunt_swipe.tres déclare 0.12 s : à 60 Hz, la fenêtre jouée reste F0–F6.
 @export var active_time := 0.12
 @export var recovery_time := 0.35
 @export var chase_speed := 90.0
@@ -107,7 +107,7 @@ func _physics_process(_delta: float) -> void:
 			if _timer >= windup_time:
 				_set_phase(Phase.ACTIVE)
 		Phase.ACTIVE:
-			if _timer >= active_time:
+			if _timer >= active_duration():
 				_set_phase(Phase.RECOVERY)
 		Phase.STAGGER:
 			if _timer >= _stagger_duration:
@@ -171,6 +171,12 @@ func _player_in_range() -> bool:
 func _has_floor_ahead(direction: int) -> bool:
 	_floor_query.transform = Transform2D(0.0, global_position + Vector2(direction * 20, 4))
 	return not get_world_2d().direct_space_state.intersect_shape(_floor_query, 1).is_empty()
+
+
+func active_duration() -> float:
+	if attack_data != null and attack_data.playable_active_time > 0.0:
+		return attack_data.playable_active_time
+	return active_time
 
 
 func is_attacking() -> bool:

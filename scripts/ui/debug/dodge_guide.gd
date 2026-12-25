@@ -121,7 +121,7 @@ func _forecast(grunt: GruntScript, path: DodgeProjection, horizon: int, perfect_
 	for tick in range(1, horizon + 1):
 		var dt := (TimeDirector.bullet_factor if tick <= slow else 1.0) / hz
 		timer += dt
-		if not winding and timer >= grunt.active_time:
+		if not winding and timer >= grunt.active_duration():
 			break
 		# Une fois le Grunt immobile, seul le dernier regard avant ACTIVE
 		# détermine le côté frappé. Les pas de temps restent identiques.

@@ -25,22 +25,20 @@ static func ensure_defaults() -> void:
 
 
 static func _ensure_button(action: StringName, button: int) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
+	InputBindingRegistry.ensure_action(action)
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
 	for existing in InputMap.action_get_events(action):
 		if existing.is_match(event):
 			return
-	InputMap.action_add_event(action, event)
+	InputBindingRegistry.add_event(action, event)
 
 
 static func _ensure_key(action: StringName, keycode: int) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
+	InputBindingRegistry.ensure_action(action)
 	var event := InputEventKey.new()
 	event.keycode = keycode
 	for existing in InputMap.action_get_events(action):
 		if existing.is_match(event):
 			return
-	InputMap.action_add_event(action, event)
+	InputBindingRegistry.add_event(action, event)

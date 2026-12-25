@@ -764,17 +764,54 @@ func _test_translation_keys() -> void:
 	var regex := RegEx.new()
 	var _compiled := regex.compile("tr\\(\"([^\"]+)\"\\)")
 	var keys: Dictionary[String, bool] = {}
-	_collect_tr_keys("res://scripts/ui", regex, keys)
+	_collect_tr_keys("res://scripts", regex, keys)
 	var known: Dictionary[String, bool] = {}
-	for line: String in FileAccess.get_file_as_string("res://localization/ui.csv").split("\n"):
-		if line.is_empty() or line.begins_with("keys,"):
+	var file := FileAccess.open("res://localization/ui.csv", FileAccess.READ)
+	_check("CSV de traduction lisible", file != null)
+	if file == null:
+		return
+	var header := file.get_csv_line()
+	_check("CSV de traduction : colonnes keys/en/fr",
+		header.size() == 3 and header[0] == "keys" and header[1] == "en" and header[2] == "fr")
+	var malformed := 0
+	var incomplete := 0
+	var duplicates := 0
+	while not file.eof_reached():
+		var row := file.get_csv_line()
+		if row.size() == 1 and row[0].is_empty():
 			continue
-		known[_csv_first_field(line)] = true
+		if row.size() != 3:
+			malformed += 1
+			continue
+		if row[0].is_empty() or row[1].is_empty() or row[2].is_empty():
+			incomplete += 1
+		if known.has(row[0]):
+			duplicates += 1
+		known[row[0]] = true
+	_check("CSV de traduction : lignes complètes (%d clés)" % known.size(),
+		malformed == 0 and incomplete == 0 and duplicates == 0)
 	var missing: Array[String] = []
 	for key: String in keys:
 		if not known.has(key):
 			missing.append(key)
 	_check("clés tr() littérales présentes au CSV (%d)" % keys.size(), missing.is_empty())
+	var missing_labels: Array[String] = []
+	for action: StringName in InputBindingRegistry.REMAPPABLE_ACTIONS:
+		var label := InputBindingRegistry.action_label(action)
+		if not known.has(label):
+			missing_labels.append(label)
+	_check("libellés d'actions générés présents au CSV", missing_labels.is_empty())
+	var missing_levels: Array[String] = []
+	var catalog := load("res://data/levels/catalog.tres") as LevelCatalog
+	if catalog != null:
+		for level_id: String in catalog.levels:
+			var level: LevelData = catalog.levels[level_id]
+			if level == null:
+				continue
+			for text: String in [level.display_name, level.description]:
+				if not text.is_empty() and not known.has(text):
+					missing_levels.append(text)
+	_check("noms et descriptions de niveaux présents au CSV", missing_levels.is_empty())
 
 
 func _collect_tr_keys(directory: String, regex: RegEx, keys: Dictionary[String, bool]) -> void:
@@ -786,12 +823,6 @@ func _collect_tr_keys(directory: String, regex: RegEx, keys: Dictionary[String, 
 			keys[entry.get_string(1)] = true
 	for folder in DirAccess.get_directories_at(directory):
 		_collect_tr_keys(directory.path_join(folder), regex, keys)
-
-
-func _csv_first_field(line: String) -> String:
-	if line.begins_with("\""):
-		return line.substr(1, line.find("\"", 1) - 1)
-	return line.get_slice(",", 0)
 
 
 func _test_focus_looping() -> void:

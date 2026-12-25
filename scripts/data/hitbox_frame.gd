@@ -1,3 +1,4 @@
+@tool
 class_name HitboxFrame
 extends Resource
 
@@ -25,3 +26,28 @@ extends Resource
 
 func overlaps_scan(first: int, last: int) -> bool:
 	return frame_start <= last and frame_end >= first and frame_end >= frame_start and rect.has_area()
+
+
+func validate(max_frames: int) -> Array[String]:
+	var errors: Array[String] = []
+	if frame_start < 0:
+		errors.append("frame_start négative")
+	if frame_end < frame_start:
+		errors.append("frame_end avant frame_start")
+	if max_frames > 0 and (frame_start >= max_frames or frame_end >= max_frames):
+		errors.append("frames %d-%d hors durée (%d frames)" % [frame_start, frame_end, max_frames])
+	if not rect.has_area() or not rect.position.is_finite() or not rect.size.is_finite():
+		errors.append("rect doit avoir une surface finie")
+	if damage <= 0:
+		errors.append("damage doit être > 0")
+	if guard_damage < 0:
+		errors.append("guard_damage doit être >= 0")
+	if not is_finite(hitstun) or hitstun < 0.0:
+		errors.append("hitstun doit être >= 0")
+	if not is_finite(hitstop) or hitstop < 0.0:
+		errors.append("hitstop doit être >= 0")
+	if not knockback.is_finite():
+		errors.append("knockback doit être fini")
+	if hit_group < 0:
+		errors.append("hit_group doit être >= 0")
+	return errors

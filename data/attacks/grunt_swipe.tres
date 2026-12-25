@@ -17,6 +17,7 @@ script = ExtResource("1_attack_data")
 display_name = "Fauchage"
 duration = 0.3
 cancel_window = 0.3
+playable_active_time = 0.12
 dash_cancelable = false
 dodge_cancelable = false
 hitbox_frames = Array[ExtResource("2_hitbox_frame")]([SubResource("Resource_hit_1")])

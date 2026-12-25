@@ -45,7 +45,7 @@ static func apply_video(host: Node, window_mode: int, resolution: Vector2i,
 
 static func apply_input_overrides(config: ConfigFile,
 		defaults: Dictionary[StringName, Array]) -> void:
-	InputMap.load_from_project_settings()
+	InputBindingRegistry.reset_from_project_settings()
 	MenuInput.ensure_defaults()
 	for action: StringName in InputBindingRegistry.REMAPPABLE_ACTIONS:
 		defaults[action] = InputMap.action_get_events(action)

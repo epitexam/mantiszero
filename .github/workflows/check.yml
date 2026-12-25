@@ -1,0 +1,39 @@
+name: Vérification Linux
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/godot"
+          mkdir -p "$directory"
+          curl -fsSL \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" \
+            -o "$directory/godot.zip"
+          unzip -q "$directory/godot.zip" -d "$directory/bin"
+          binary="$(find "$directory/bin" -maxdepth 1 -type f -name 'Godot_v*linux.x86_64' | head -n 1)"
+          chmod +x "$binary"
+          "$binary" --headless --version
+          echo "GODOT=$binary" >> "$GITHUB_ENV"
+
+      - name: Vérifier le projet
+        shell: bash
+        run: tests/check_project.sh
