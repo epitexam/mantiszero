@@ -16,6 +16,7 @@ const SEGMENTS := 10
 @onready var _tip: Label = %Tip
 
 var _path := ""
+var _loader := Callable()
 var _bars: Array[Panel] = []
 
 
@@ -31,8 +32,10 @@ func _ready() -> void:
 	set_process(false)
 
 
-func start(path: String, title: String, code := "N05 // SECTOR", cached: PackedScene = null) -> void:
+func start(path: String, title: String, code := "N05 // SECTOR",
+		cached: PackedScene = null, loader := Callable()) -> void:
 	_path = path
+	_loader = loader
 	_title.text = title
 	_code.text = code
 	visible = true
@@ -46,7 +49,14 @@ func _load_scene(cached: PackedScene) -> void:
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
-	var scene := cached if cached else load(_path) as PackedScene
+	var scene: PackedScene = cached
+	if scene == null:
+		if _loader.is_valid():
+			var loaded: Variant = _loader.call(_path)
+			if loaded is PackedScene:
+				scene = loaded
+		else:
+			scene = load(_path) as PackedScene
 	if scene == null:
 		load_failed.emit("LOAD FAILED: %s" % _path)
 		return

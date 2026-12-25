@@ -66,7 +66,8 @@ func toast(message: String) -> void:
 	_toast.show_message(message)
 
 
-func show_loading(path: String, title := "LOADING", cached: PackedScene = null) -> void:
+func show_loading(path: String, title := "LOADING", cached: PackedScene = null,
+		loader := Callable()) -> void:
 	if _loading != null and is_instance_valid(_loading):
 		return
 	var scene := load(LOADING_SCENE) as PackedScene
@@ -77,7 +78,7 @@ func show_loading(path: String, title := "LOADING", cached: PackedScene = null) 
 	Signals.attach(_loading.load_completed, _on_load_completed)
 	Signals.attach(_loading.load_failed, _on_load_failed)
 	blocking_changed.emit(true)
-	_loading.start(path, title, LOADING_CODE, cached)
+	_loading.start(path, title, LOADING_CODE, cached, loader)
 
 
 func _on_load_completed(scene: PackedScene) -> void:

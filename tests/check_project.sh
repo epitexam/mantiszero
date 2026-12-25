@@ -26,6 +26,7 @@ run_check 'Godot Engine v4.8' --import
 run_check 'TYPAGE OK' --script tests/check_types.gd
 run_check 'ARCHITECTURE OK' --script tests/check_architecture.gd
 run_check 'DATA OK' --script tests/validate_data.gd
+run_check 'ROUTER 0' --fixed-fps 60 --script tests/router_tests.gd
 run_check 'PASS Chargement, sol et déplacement' --fixed-fps 60 --script tests/boot_level.gd
 run_check 'CAMPAGNE 0' --fixed-fps 60 --script tests/campaign.gd
 run_check 'SALLES OK' --fixed-fps 60 --script tests/resume_rooms.gd -- write

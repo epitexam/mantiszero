@@ -14,11 +14,18 @@ const TITLE_SCENE := "res://scenes/ui/screens/title_screen.tscn"
 var _modals: UIModals
 var _tree: SceneTree
 var _game_scene: PackedScene
+var title_scene: String
+var gameplay_scene: String
+var scene_loader := Callable()
 
 
-func _init(modals: UIModals, tree: SceneTree) -> void:
+func _init(modals: UIModals, tree: SceneTree, title_path := TITLE_SCENE,
+		gameplay_path := GAMEPLAY_SCENE, loader := Callable()) -> void:
 	_modals = modals
 	_tree = tree
+	title_scene = title_path
+	gameplay_scene = gameplay_path
+	scene_loader = loader
 	Signals.attach(_modals.load_completed, _on_load_completed)
 	Signals.attach(_modals.load_failed, _on_load_failed)
 
@@ -30,7 +37,7 @@ func request_travel(request: Dictionary) -> bool:
 	if _modals.has_loading():
 		return false
 	GameState.pending_travel = request
-	show_loading(GAMEPLAY_SCENE, "SECTOR")
+	show_loading(gameplay_scene, "SECTOR")
 	if not _modals.has_loading():
 		GameState.pending_travel = {}
 		return false
@@ -38,11 +45,12 @@ func request_travel(request: Dictionary) -> bool:
 
 
 func return_to_title() -> void:
-	show_loading(TITLE_SCENE, "MANTISZERO")
+	show_loading(title_scene, "MANTISZERO")
 
 
 func show_loading(path: String, title := "LOADING") -> void:
-	_modals.show_loading(path, title, _game_scene if path == GAMEPLAY_SCENE else null)
+	_modals.show_loading(path, title,
+			_game_scene if path == gameplay_scene else null, scene_loader)
 
 
 func reload_scene() -> bool:
@@ -57,7 +65,7 @@ func _on_load_completed(scene: PackedScene) -> void:
 		GameState.pending_travel = {}
 		toast_requested.emit(tr("LOAD FAILED"))
 		return
-	if scene.resource_path == GAMEPLAY_SCENE:
+	if scene.resource_path == gameplay_scene:
 		_game_scene = scene
 	scene_committed.emit()
 
