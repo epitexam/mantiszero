@@ -1,5 +1,9 @@
 extends "res://tests/suites/combat_tests.gd"
 
+const DebugInputRouter := preload("res://scripts/debug/debug_input_router.gd")
+const DebugSession := preload("res://scripts/debug/debug_session.gd")
+const FrameHistory := preload("res://scripts/ui/debug/frame_history.gd")
+
 
 func _test_entity_panels() -> void:
 	for file: String in ["attack_warning", "debug/dodge_guide", "debug/entity_panels"]:
@@ -201,3 +205,137 @@ func _test_precise_boxes() -> void:
 	box.queue_free()
 	enemy.queue_free()
 	await _wait(2)
+
+
+func _test_debug_services() -> void:
+	await _test_debug_input_router()
+	_test_debug_session()
+
+
+func _test_debug_input_router() -> void:
+	var viewport := SubViewport.new()
+	tree.root.add_child(viewport)
+	var host := CanvasLayer.new()
+	host.name = "DebugInputRouterHost"
+	viewport.add_child(host)
+	var router := DebugInputRouter.new()
+	router.setup(host)
+	var reports: Array[bool] = []
+	var toggles: Array[bool] = []
+	var actions: Array[StringName] = []
+	var cameras: Array[int] = []
+	Signals.attach(router.report_requested, func() -> void: reports.append(true))
+	Signals.attach(router.toggle_requested, func(field: bool) -> void: toggles.append(field))
+	Signals.attach(router.action_requested,
+			func(action: StringName) -> void: actions.append(action))
+	Signals.attach(router.camera_profile_requested,
+			func(slot: int) -> void: cameras.append(slot))
+
+	router.set_open(true)
+	router.set_available(false)
+	_route_event(viewport, router, _key_event(KEY_F11))
+	check("DebugInputRouter : indisponible ignoré", actions.is_empty())
+	router.set_available(true)
+	router.set_blocked(true)
+	_route_event(viewport, router, _key_event(KEY_F1))
+	check("DebugInputRouter : bloqué ignoré", actions.is_empty())
+	router.set_blocked(false)
+	host.visible = false
+	_route_event(viewport, router, _key_event(KEY_F6))
+	check("DebugInputRouter : panneau masqué ignoré", actions.is_empty())
+	router.set_available(true)
+	_route_event(viewport, router, _key_event(KEY_F12, true, false, true))
+	check("DebugInputRouter : export Ctrl+F12 prioritaire", reports.size() == 1)
+	host.visible = true
+	router.set_open(false)
+	_route_event(viewport, router, _key_event(KEY_F11))
+	check("DebugInputRouter : raccourci panneau fermé ignoré", actions.is_empty())
+	_route_event(viewport, router, _key_event(KEY_F3))
+	_route_event(viewport, router, _key_event(KEY_F3, true, true))
+	check("DebugInputRouter : F3 et Maj+F3", toggles == [false, true])
+
+	router.set_open(true)
+	_route_event(viewport, router, _key_event(KEY_F11))
+	_route_event(viewport, router, _key_event(KEY_PAGEUP))
+	_route_event(viewport, router, _key_event(KEY_F6))
+	check("DebugInputRouter : actions F11/PageUp/F6",
+			actions == [&"toggle_mode", &"browse_newer", &"toggle_pause"])
+	_route_event(viewport, router, _key_event(KEY_1))
+	check("DebugInputRouter : profil caméra", cameras == [0])
+	_route_event(viewport, router, _key_event(KEY_F11, true, false, false, true))
+	_route_event(viewport, router, _key_event(KEY_F11, false))
+	check("DebugInputRouter : écho et relâchement ignorés", actions.size() == 3)
+	_route_event(viewport, router, InputEventMouseButton.new())
+	check("DebugInputRouter : événement non clavier ignoré", actions.size() == 3)
+	viewport.queue_free()
+	await ticks(2)
+
+
+func _route_event(viewport: SubViewport, router: DebugInputRouter,
+		event: InputEvent) -> void:
+	# Un événement neutre réarme l'état « input handled » entre appels directs.
+	viewport.push_input(InputEventMouseMotion.new())
+	router.handle(event)
+
+
+func _key_event(keycode: Key, pressed := true, shift := false, ctrl := false,
+		echo := false) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = keycode
+	event.pressed = pressed
+	event.shift_pressed = shift
+	event.ctrl_pressed = ctrl
+	event.echo = echo
+	return event
+
+
+func _test_debug_session() -> void:
+	var session := DebugSession.new()
+	session.setup(FrameHistory, PerfLog)
+	check("DebugSession : état initial",
+			session.history != null and session.performance_history != null
+			and not session.recording and not session.is_postmortem())
+	session.record_hit()
+	session.record_hit()
+	session.record_perfect_dodge()
+	var counters := session.counters()
+	check("DebugSession : compteurs combat",
+			counters[&"hits"] == 2 and counters[&"perfect_dodges"] == 1)
+	session.capture_player(tree)
+	check("DebugSession : capture sans enregistrement", session.history.count == 0)
+	var now := Time.get_ticks_usec()
+	session.performance_history.sample(now - 2000)
+	session.performance_history.sample(now - 1000)
+	var before_count := session.performance_history.count
+	session.record_performance()
+	check("DebugSession : perf sans enregistrement",
+			before_count == 1 and session.performance_history.count == 1)
+	session.recording = true
+	session.capture_player(tree)
+	check("DebugSession : capture enregistrée", session.history.count == 1)
+	session.record_performance()
+	check("DebugSession : perf enregistrée", session.performance_history.count == 2)
+	var normal := Node.new()
+	var screen := MenuScreen.new()
+	check("DebugSession : fermeture sur menu",
+			session.should_close_for_scene(screen, true))
+	check("DebugSession : panneau fermé conservé",
+			not session.should_close_for_scene(screen, false))
+	check("DebugSession : jeu conservé",
+			not session.should_close_for_scene(normal, true))
+	session.reset_scene(false)
+	check("DebugSession : scène réinitialisée",
+			session.history.count == 0 and not session.recording
+			and not session.is_postmortem())
+	session.reset_scene(true)
+	check("DebugSession : fin de partie ouverte", session.finish_run(tree, true))
+	check("DebugSession : post-mortem armé",
+			session.is_postmortem() and session.should_leave_result())
+	session.reset_scene(false)
+	check("DebugSession : fin de partie fermée", not session.finish_run(tree, false))
+	session.reset_scene(false)
+	check("DebugSession : sortie du résultat",
+			not session.is_postmortem() and not session.should_leave_result()
+			and not session.recording)
+	normal.free()
+	screen.free()
