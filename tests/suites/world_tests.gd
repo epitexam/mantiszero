@@ -62,3 +62,16 @@ func _test_level() -> void:
 	# Cache de salles borné
 	_check("salles mises en cache", not level._room_cache.is_empty())
 	_check("cache de salles borné", level._room_cache.size() <= 5)
+
+	# F5/F9 : sauvegarde et reprise rapide de debug.
+	var previous_scene := tree.current_scene
+	tree.current_scene = level
+	level_player.health.current = 64
+	debug_node.quick_save()
+	_check("F5 écrit la sauvegarde rapide", FileAccess.file_exists(debug_node.QUICK_PATH))
+	level_player.health.current = 10
+	await debug_node.quick_load()
+	_check("F9 restaure la sauvegarde rapide", level_player.health.current == 64)
+	if FileAccess.file_exists(debug_node.QUICK_PATH):
+		var _quick_removed := DirAccess.remove_absolute(debug_node.QUICK_PATH)
+	tree.current_scene = previous_scene

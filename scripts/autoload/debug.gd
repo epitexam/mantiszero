@@ -1,48 +1,65 @@
 extends CanvasLayer
 
-# Autoload "Debug" : panneau N08 (télémétrie, calques de dessin, actions de
-# debug, profils caméra). Isolé de l'UI de jeu et actif uniquement en build de
-# debug : OS.is_debug_build() est faux dans un export release.
+# Autoload "Debug" : façade du panneau N08 (télémétrie, calques de dessin,
+# actions de debug, profils caméra). Les sous-systèmes vivent dans
+# scripts/debug/ : temps, enregistreur, hôte overlay, raccourcis, actions
+# rapides et export de rapport. Isolé de l'UI de jeu et actif uniquement en
+# build de debug : OS.is_debug_build() est faux dans un export release.
 # Ne jamais libérer cet autoload au runtime (doc Godot 4.8 : crash moteur).
 
 signal overlay_toggled(is_visible: bool)
 signal mode_changed(compact: bool)
 signal layer_changed(layer: StringName, enabled: bool)
+signal trace_changed
 
 const Trace := preload("res://scripts/autoload/trace_contracts.gd")
 const World := preload("res://scripts/levels/world_manager.gd")
+const Signals := preload("res://scripts/components/signal_link.gd")
+const TimeControls := preload("res://scripts/debug/debug_time_controls.gd")
+const Recorder := preload("res://scripts/debug/debug_recorder.gd")
+const OverlayHost := preload("res://scripts/debug/debug_overlay_host.gd")
+const ReportExporter := preload("res://scripts/debug/debug_report_exporter.gd")
+const QuickActions := preload("res://scripts/debug/debug_quick_actions.gd")
+const Shortcuts := preload("res://scripts/debug/debug_shortcuts.gd")
+
 const PERFORMANCE_PATH := "res://scripts/ui/debug/performance_history.gd"
 const HISTORY_PATH := "res://scripts/ui/debug/frame_history.gd"
 const OVERLAY_PATH := "res://scenes/ui/debug/debug_overlay.tscn"
+const QUICK_PATH := QuickActions.QUICK_PATH
 
 enum Mode { FULL, COMPACT, FIELD }
 
-const QUICK_PATH := "user://debug_quick.json"
-
-signal trace_changed
-
-const Signals := preload("res://scripts/components/signal_link.gd")
-
-var performance_history: Trace.PerformanceLog
+var _time_controls := TimeControls.new()
+var _recorder := Recorder.new()
+var _overlay_host := OverlayHost.new()
 var _postmortem := false
-var history: Trace.Frames
-var recording := false
-var _step_pending := false
-var _stepping := false
-var _owns_pause := false
-var _status: Label
-var _status_timer: Timer
 var _available := false
-var _overlay: DebugOverlayContract
-var _mode := Mode.FULL
-var _layers: Dictionary[StringName, bool] = {
-	&"boxes": true,
-	&"labels": true,
-	&"velocities": false,
-	&"ai": true,
-}
-var _hit_count := 0
-var _perfect_dodge_count := 0
+
+var recording: bool:
+	get:
+		return _recorder.recording
+	set(value):
+		_recorder.recording = value
+
+var history: Trace.Frames:
+	get:
+		return _recorder.history
+
+var performance_history: Trace.PerformanceLog:
+	get:
+		return _recorder.performance_history
+
+var _mode: int:
+	get:
+		return _overlay_host.mode()
+
+var _overlay: DebugOverlayContract:
+	get:
+		return _overlay_host.overlay()
+
+var _status: Label:
+	get:
+		return _overlay_host.status()
 
 
 func _ready() -> void:
@@ -57,24 +74,10 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	performance_history = (load(PERFORMANCE_PATH) as GDScript).new()
-	history = (load(HISTORY_PATH) as GDScript).new()
+	_recorder.setup(load(HISTORY_PATH) as GDScript, load(PERFORMANCE_PATH) as GDScript)
 	Signals.attach(get_tree().scene_changed, _reset_trace)
 	Signals.attach(get_tree().physics_frame, _begin_tick)
-	_status = Label.new()
-	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status.theme_type_variation = &"MonoTelemetry"
-	_status.add_theme_constant_override("outline_size", 6)
-	_status.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_status.offset_left = 16
-	_status.offset_top = -24
-	_status.z_index = 100
-	add_child(_status)
-	_status_timer = Timer.new()
-	_status_timer.one_shot = true
-	_status_timer.ignore_time_scale = true
-	Signals.attach(_status_timer.timeout, _refresh_status)
-	add_child(_status_timer)
+	_overlay_host.setup_status(self, Callable(self, "_refresh_status"))
 	Signals.attach(EventBus.hit_resolved, _on_hit_resolved)
 	Signals.attach(EventBus.perfect_dodge_performed, _on_perfect_dodge)
 	Signals.attach(EventBus.result_opened, finish_run)
@@ -88,82 +91,60 @@ func is_available() -> bool:
 
 
 func is_open() -> bool:
-	return _overlay != null and is_instance_valid(_overlay) and _overlay.visible
+	var overlay := _overlay_host.overlay()
+	return overlay != null and is_instance_valid(overlay) and overlay.visible
 
 
 func toggle() -> void:
 	if not _available:
 		return
-	var overlay := _ensure_overlay()
+	var overlay := _overlay_host.ensure_overlay(self, OVERLAY_PATH)
 	if overlay == null:
 		return
 	overlay.visible = not overlay.visible
 	recording = overlay.visible and not _postmortem
 	set_physics_process(recording)
 	if not _postmortem:
-		history.clear()
-		performance_history.clear()
+		_recorder.clear()
 	trace_changed.emit()
 	if not overlay.visible:
-		if _mode == Mode.FIELD:
+		if _overlay_host.mode() == Mode.FIELD:
 			set_mode(Mode.FULL)
 		release_pause()
-		_status.text = ""
+		_overlay_host.clear_status()
 	overlay_toggled.emit(overlay.visible)
 
 
 func set_mode(mode: Mode) -> void:
 	if not _available:
 		return
-	_mode = mode
-	var overlay := _ensure_overlay()
-	if overlay != null:
-		overlay.set_compact(_mode == Mode.COMPACT, _mode == Mode.FIELD)
-	mode_changed.emit(_mode == Mode.COMPACT)
+	_overlay_host.set_mode(int(mode), self, OVERLAY_PATH)
+	mode_changed.emit(mode == Mode.COMPACT)
 
 
 func toggle_mode() -> void:
-	set_mode(Mode.COMPACT if _mode == Mode.FULL else Mode.FULL)
+	set_mode(Mode.COMPACT if _overlay_host.mode() == Mode.FULL else Mode.FULL)
 
 
 func cycle_section() -> void:
-	if not _available or _overlay == null or not is_instance_valid(_overlay):
+	if not _available:
 		return
-	_overlay.cycle_section()
+	_overlay_host.cycle_section()
 
 
 func toggle_layer(layer: StringName) -> void:
 	if not _available:
 		return
-	_layers[layer] = not _layers.get(layer, false)
-	layer_changed.emit(layer, _layers[layer])
-	if _overlay != null and is_instance_valid(_overlay):
-		_overlay.refresh_layers()
+	var enabled := _overlay_host.toggle_layer(layer)
+	layer_changed.emit(layer, enabled)
 
 
 func is_layer_enabled(layer: StringName) -> bool:
-	return _available and _layers.get(layer, false)
+	return _available and _overlay_host.is_layer_enabled(layer)
 
 
 func get_counters() -> Dictionary[StringName, int]:
-	return {&"hits": _hit_count, &"perfect_dodges": _perfect_dodge_count}
-
-
-func _ensure_overlay() -> DebugOverlayContract:
-	if _overlay != null and is_instance_valid(_overlay):
-		return _overlay
-	var scene := load(OVERLAY_PATH) as PackedScene
-	if scene == null:
-		return null
-	var instance := scene.instantiate()
-	if not (instance is DebugOverlayContract):
-		instance.free()
-		return null
-	var contract: DebugOverlayContract = instance
-	_overlay = contract
-	add_child(_overlay)
-	_overlay.visible = false
-	return _overlay
+	return _recorder.counters()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -181,7 +162,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if get_viewport().is_input_handled():
 		return
 	if event.is_action_pressed(&"debug_toggle"):
-		if key.shift_pressed and not _postmortem and _mode != Mode.FIELD:
+		if key.shift_pressed and not _postmortem and _overlay_host.mode() != Mode.FIELD:
 			set_mode(Mode.FIELD)
 			if not is_open():
 				toggle()
@@ -191,66 +172,62 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not is_open():
 		return
-	match key.physical_keycode:
-		KEY_F11:
+	var action := Shortcuts.action_for(key.physical_keycode)
+	match action:
+		&"toggle_mode":
 			toggle_mode()
-		KEY_F10:
+		&"cycle_section":
 			cycle_section()
-		KEY_F1:
+		&"toggle_boxes":
 			toggle_layer(&"boxes")
-		KEY_F2:
+		&"toggle_labels":
 			toggle_layer(&"labels")
-		KEY_F4:
+		&"toggle_velocities":
 			toggle_layer(&"velocities")
-		KEY_F12:
+		&"toggle_ai":
 			toggle_layer(&"ai")
-		KEY_F6:
+		&"toggle_pause":
 			toggle_pause()
-		KEY_INSERT:
+		&"step_once":
 			step_once()
-		KEY_PAGEUP:
+		&"browse_newer":
 			browse(1)
-		KEY_PAGEDOWN:
+		&"browse_older":
 			browse(-1)
-		KEY_END:
-			browse(-history.count)
-		KEY_F7:
-			if _overlay != null:
-				_overlay.focus_filter()
-		KEY_F8:
-			if _overlay != null:
-				_overlay.reopen_all()
-		KEY_F5:
+		&"browse_oldest":
+			browse(-_recorder.history.count)
+		&"focus_filter":
+			_overlay_host.focus_filter()
+		&"reopen_all":
+			_overlay_host.reopen_all()
+		&"quick_save":
 			quick_save()
-		KEY_F9:
+		&"quick_load":
 			get_viewport().set_input_as_handled()
 			await quick_load()
 			return
 		_:
-			var digit := key.physical_keycode - KEY_1
-			if digit >= 0 and digit <= 6 and _overlay != null:
-				_overlay.apply_camera_profile(digit)
+			var slot := Shortcuts.camera_profile_for(key.physical_keycode)
+			if slot >= 0:
+				_overlay_host.apply_camera_profile(slot)
 			else:
 				return
 	get_viewport().set_input_as_handled()
 
 
 func _refresh_status(message := "") -> void:
-	_status.text = ("F6 // PAUSED   " if _owns_pause else "") + message
-	if message:
-		_status_timer.start(2.4)
+	_overlay_host.refresh_status(message, _time_controls.owns_pause())
 
 
 func toggle_pause() -> void:
 	if not is_open() or UIRouter.is_blocking():
 		return
-	if _owns_pause:
+	if _time_controls.owns_pause():
 		release_pause()
 	elif not get_tree().paused:
-		_owns_pause = true
-		PauseCoordinator.acquire(PauseCoordinator.DEBUG)
-		_refresh_status()
-		trace_changed.emit()
+		if _time_controls.acquire_debug():
+			_refresh_status()
+			trace_changed.emit()
 
 
 func _reset_trace() -> void:
@@ -260,100 +237,88 @@ func _reset_trace() -> void:
 	_postmortem = false
 	recording = is_open()
 	set_physics_process(recording)
-	performance_history.clear()
-	history.clear()
+	_recorder.clear()
 	trace_changed.emit()
 
 
 func browse(amount: int) -> void:
-	if not is_open() or not history.count or _stepping or UIRouter.is_blocking():
+	if not is_open() or not _recorder.history.count \
+			or _time_controls.is_stepping() or UIRouter.is_blocking():
 		return
-	if not _owns_pause and not _postmortem:
+	if not _time_controls.owns_pause() and not _postmortem:
 		toggle_pause()
-	if _owns_pause or _postmortem:
-		history.offset = clampi(history.offset + amount, 0, history.count - 1)
+	if _time_controls.owns_pause() or _postmortem:
+		_recorder.history.offset = clampi(
+			_recorder.history.offset + amount, 0, _recorder.history.count - 1)
 		trace_changed.emit()
 
 
 func pressed_during_pause(action: StringName) -> bool:
-	return _stepping and history.newly_held(action)
+	return _time_controls.is_stepping() and _recorder.history.newly_held(action)
 
 
 func step_once() -> void:
-	if recording and _owns_pause and not _stepping and not UIRouter.is_blocking():
-		_step_pending = true
+	_time_controls.step_once(recording, UIRouter.is_blocking())
 
 
 # physics_frame précède les callbacks physiques et le traitement des timers.
 # On libère un seul tick, même si plusieurs ticks partagent le même rendu.
 func _begin_tick() -> void:
-	if not _owns_pause:
-		return
-	if _stepping:
-		_stepping = false
-		PauseCoordinator.resume(PauseCoordinator.DEBUG)
+	if _time_controls.begin_tick(UIRouter.is_blocking()):
 		trace_changed.emit()
-	elif _step_pending:
-		_step_pending = false
-		if not UIRouter.is_blocking():
-			_stepping = true
-			PauseCoordinator.suspend(PauseCoordinator.DEBUG)
 
 
 func _physics_process(_delta: float) -> void:
 	if recording and not get_tree().paused:
-		history.capture(get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
+		_recorder.history.capture(
+			get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
 
 
 func release_pause() -> void:
-	if _owns_pause:
-		_step_pending = false
-		_stepping = false
-		history.offset = 0
-		_owns_pause = false
-		PauseCoordinator.release(PauseCoordinator.DEBUG)
-		_refresh_status()
-		trace_changed.emit()
+	if not _time_controls.release_pause():
+		return
+	if _recorder.history != null:
+		_recorder.history.offset = 0
+	_refresh_status()
+	trace_changed.emit()
 
 
 func quick_save() -> void:
 	if not _available:
 		return
 	var world := get_tree().current_scene as World
-	if world == null or not world.can_restore(GameState.level_id, GameState.room_cell):
-		_refresh_status("F5 // NO ACTIVE ROOM")
-		return
-	_refresh_status("F5 // DEBUG SAVED" if GameState.save_to(QUICK_PATH, world.player.health.current) else "F5 // SAVE FAILED")
+	var message := QuickActions.save_message(world, true)
+	if not message.is_empty():
+		_refresh_status(message)
 
 
 func quick_load() -> void:
 	if not _available:
 		return
 	var world := get_tree().current_scene as World
-	if world == null or UIRouter.is_blocking() or (get_tree().paused and not _owns_pause):
+	if world == null or UIRouter.is_blocking() \
+			or (get_tree().paused and not _time_controls.owns_pause()):
 		_refresh_status("F9 // NO ACTIVE ROOM")
 		return
-	var saved := GameState.read_save(QUICK_PATH, world.can_restore)
+	var saved := QuickActions.read_snapshot(world)
 	if saved.is_empty():
 		_refresh_status("F9 // MISSING OR INVALID DEBUG SAVE")
 		return
 	_reset_trace()
-	var level_id: String = saved.level_id
-	var cell: Vector2i = saved.cell
-	var loaded := await world.travel_to(level_id, cell, RoomExit.Direction.NONE, saved)
+	var loaded := await QuickActions.travel_to_snapshot(world, saved)
 	_refresh_status("F9 // DEBUG LOADED" if loaded else "F9 // MISSING OR INVALID DEBUG SAVE")
 
 
 func _on_hit_resolved(_result: HitResult) -> void:
-	_hit_count += 1
+	_recorder.record_hit()
 
 
 func _on_perfect_dodge(_result: HitResult) -> void:
-	_perfect_dodge_count += 1
+	_recorder.record_perfect_dodge()
 
 
 func owns_pause() -> bool:
-	return _owns_pause
+	return _time_controls.owns_pause()
 
 
 func _on_debug_layer_requested(wanted: bool) -> void:
@@ -361,20 +326,21 @@ func _on_debug_layer_requested(wanted: bool) -> void:
 
 
 func _on_pause_reason_acquired(reason: StringName) -> void:
-	if reason != PauseCoordinator.DEBUG and _owns_pause:
+	if reason != PauseCoordinator.DEBUG and _time_controls.owns_pause():
 		release_pause()
 
 
 func _process(_delta: float) -> void:
 	if recording:
-		performance_history.sample(Time.get_ticks_usec())
+		_recorder.performance_history.sample(Time.get_ticks_usec())
 
 
 func finish_run() -> void:
 	if not _available:
 		return
 	if recording:
-		history.capture(get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
+		_recorder.history.capture(
+			get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player)
 	_postmortem = true
 	if is_open():
 		toggle()
@@ -393,25 +359,11 @@ func request_report() -> void:
 func export_report() -> String:
 	if not _available:
 		return ""
-	var frames: Array = []
-	for age in range(history.count - 1, -1, -1):
-		frames.append(history.at(age))
-	var report := {
-		"version": 1, "utc": Time.get_datetime_string_from_system(true),
-		"godot": Engine.get_version_info().string, "level": GameState.level_id,
-		"room": [GameState.room_cell.x, GameState.room_cell.y],
-		"ui": UIRouter.inspect_ui(), "combat": get_counters(),
-		"performance": performance_history.snapshot(), "physics_frames": frames,
-		"selected_age": history.offset, "postmortem": _postmortem,
-		"fps": Engine.get_frames_per_second(),
-		"physics_ms": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
-		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-	}
-	var path := "user://diagnostic_%d_%d.json" % [Time.get_unix_time_from_system(), Time.get_ticks_usec()]
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null or not file.store_string(JSON.stringify(report, "  ")):
+	var path := ReportExporter.export(
+		_recorder.history, _recorder.performance_history,
+		get_counters(), _postmortem)
+	if path.is_empty():
 		_refresh_status("EXPORT FAILED")
 		return ""
-	file.close()
 	_refresh_status("SAVED  " + path)
 	return path

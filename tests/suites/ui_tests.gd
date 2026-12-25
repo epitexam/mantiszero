@@ -131,6 +131,52 @@ func _test_debug() -> void:
 	debug_node.toggle()
 	await _wait(2)
 	_check("Debug ouvre le panneau N08", debug_node.is_open())
+	# Raccourcis physiques : F11 bascule compact/full, F1 bascule un calque.
+	var shortcut := InputEventKey.new()
+	shortcut.physical_keycode = KEY_F11
+	shortcut.pressed = true
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
+	shortcut = InputEventKey.new()
+	shortcut.physical_keycode = KEY_F11
+	shortcut.pressed = false
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
+	_check("F11 compacte le panneau", debug_node._mode == debug_node.Mode.COMPACT)
+	shortcut = InputEventKey.new()
+	shortcut.physical_keycode = KEY_F11
+	shortcut.pressed = true
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
+	shortcut = InputEventKey.new()
+	shortcut.physical_keycode = KEY_F11
+	shortcut.pressed = false
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
+	_check("F11 restaure le panneau complet", debug_node._mode == debug_node.Mode.FULL)
+	var boxes_before_shortcut: bool = debug_node.is_layer_enabled(&"boxes")
+	shortcut = InputEventKey.new()
+	shortcut.physical_keycode = KEY_F1
+	shortcut.pressed = true
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
+	shortcut = InputEventKey.new()
+	shortcut.physical_keycode = KEY_F1
+	shortcut.pressed = false
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
+	_check("F1 bascule le calque boxes",
+			debug_node.is_layer_enabled(&"boxes") != boxes_before_shortcut)
+	shortcut = InputEventKey.new()
+	shortcut.physical_keycode = KEY_F1
+	shortcut.pressed = true
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
+	shortcut = InputEventKey.new()
+	shortcut.physical_keycode = KEY_F1
+	shortcut.pressed = false
+	Input.parse_input_event(shortcut)
+	await tree.process_frame
 	debug_node.toggle_pause()
 	_check("F6 suspend la simulation", tree.paused)
 	debug_node.toggle()
