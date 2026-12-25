@@ -7,7 +7,8 @@ const Trace := preload("res://scripts/autoload/trace_contracts.gd")
 
 
 static func export(history: Trace.Frames, performance_history: Trace.PerformanceLog,
-		counters: Dictionary[StringName, int], postmortem: bool) -> String:
+		counters: Dictionary[StringName, int], postmortem: bool,
+		ui_snapshot: Dictionary) -> String:
 	var frames: Array = []
 	for age in range(history.count - 1, -1, -1):
 		frames.append(history.at(age))
@@ -15,7 +16,7 @@ static func export(history: Trace.Frames, performance_history: Trace.Performance
 		"version": 1, "utc": Time.get_datetime_string_from_system(true),
 		"godot": Engine.get_version_info().string, "level": GameState.level_id,
 		"room": [GameState.room_cell.x, GameState.room_cell.y],
-		"ui": UIRouter.inspect_ui(), "combat": counters,
+		"ui": ui_snapshot, "combat": counters,
 		"performance": performance_history.snapshot(), "physics_frames": frames,
 		"selected_age": history.offset, "postmortem": postmortem,
 		"fps": Engine.get_frames_per_second(),

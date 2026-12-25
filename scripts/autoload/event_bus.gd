@@ -24,3 +24,5 @@ signal result_closed
 signal debug_layer_requested(visible: bool)
 @warning_ignore("unused_signal")
 signal travel_failed(message: String, fatal: bool)
+@warning_ignore("unused_signal")
+signal ui_blocking_changed(blocked: bool)

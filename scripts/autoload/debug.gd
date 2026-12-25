@@ -34,6 +34,7 @@ var _recorder := Recorder.new()
 var _overlay_host := OverlayHost.new()
 var _postmortem := false
 var _available := false
+var _ui_blocking := false
 
 var recording: bool:
 	get:
@@ -71,6 +72,7 @@ func _ready() -> void:
 	Signals.attach(EventBus.result_closed, leave_result)
 	Signals.attach(EventBus.debug_layer_requested, _on_debug_layer_requested)
 	Signals.attach(PauseCoordinator.reason_acquired, _on_pause_reason_acquired)
+	Signals.attach(EventBus.ui_blocking_changed, _on_ui_blocking_changed)
 
 
 func is_available() -> bool:
@@ -154,7 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		request_report()
 		get_viewport().set_input_as_handled()
 		return
-	if not visible or UIRouter.is_blocking():
+	if not visible or _ui_blocking:
 		return
 	if not key.pressed or key.echo:
 		return
@@ -219,7 +221,7 @@ func _refresh_status(message := "") -> void:
 
 
 func toggle_pause() -> void:
-	if not is_open() or UIRouter.is_blocking():
+	if not is_open() or _ui_blocking:
 		return
 	if _time_controls.owns_pause():
 		release_pause()
@@ -242,7 +244,7 @@ func _reset_trace() -> void:
 
 func browse(amount: int) -> void:
 	if not is_open() or not _recorder.history.count \
-			or _time_controls.is_stepping() or UIRouter.is_blocking():
+			or _time_controls.is_stepping() or _ui_blocking:
 		return
 	if not _time_controls.owns_pause() and not _postmortem:
 		toggle_pause()
@@ -257,13 +259,13 @@ func pressed_during_pause(action: StringName) -> bool:
 
 
 func step_once() -> void:
-	_time_controls.step_once(recording, UIRouter.is_blocking())
+	_time_controls.step_once(recording, _ui_blocking)
 
 
 # physics_frame précède les callbacks physiques et le traitement des timers.
 # On libère un seul tick, même si plusieurs ticks partagent le même rendu.
 func _begin_tick() -> void:
-	if _time_controls.begin_tick(UIRouter.is_blocking()):
+	if _time_controls.begin_tick(_ui_blocking):
 		trace_changed.emit()
 
 
@@ -295,7 +297,7 @@ func quick_load() -> void:
 	if not _available:
 		return
 	var world := get_tree().current_scene as World
-	if world == null or UIRouter.is_blocking() \
+	if world == null or _ui_blocking \
 			or (get_tree().paused and not _time_controls.owns_pause()):
 		_refresh_status("F9 // NO ACTIVE ROOM")
 		return
@@ -329,6 +331,10 @@ func _on_pause_reason_acquired(reason: StringName) -> void:
 		release_pause()
 
 
+func _on_ui_blocking_changed(blocked: bool) -> void:
+	_ui_blocking = blocked
+
+
 func _process(_delta: float) -> void:
 	if recording:
 		_recorder.performance_history.sample(Time.get_ticks_usec())
@@ -360,7 +366,7 @@ func export_report() -> String:
 		return ""
 	var path := ReportExporter.export(
 		_recorder.history, _recorder.performance_history,
-		get_counters(), _postmortem)
+		get_counters(), _postmortem, UIRouter.inspect_ui())
 	if path.is_empty():
 		_refresh_status("EXPORT FAILED")
 		return ""
