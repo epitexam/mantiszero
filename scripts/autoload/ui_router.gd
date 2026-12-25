@@ -60,6 +60,7 @@ func _ready() -> void:
 	Signals.attach(EventBus.controller_disconnected, _on_controller_disconnected)
 	Signals.attach(EventBus.player_died, _on_player_died)
 	Signals.attach(EventBus.mission_completed, _on_mission_completed)
+	Signals.attach(EventBus.travel_failed, _on_travel_failed)
 	_transition = TransitionGate.new(_modals, get_tree())
 	Signals.attach(_transition.scene_committed, clear_stack)
 	Signals.attach(_transition.toast_requested, toast)
@@ -336,6 +337,12 @@ func _on_player_died() -> void:
 
 func _on_mission_completed(_stats: Dictionary[StringName, int]) -> void:
 	_finish_run(&"N10")
+
+
+func _on_travel_failed(message: String, fatal: bool) -> void:
+	toast(message)
+	if fatal:
+		return_to_title()
 
 
 func _finish_run(id: StringName) -> void:

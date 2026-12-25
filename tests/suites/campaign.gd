@@ -94,5 +94,29 @@ func run() -> void:
 		check("Reprise du secours", game.level_id == "level_01" and game.room_cell == Vector2i(1, 2))
 	check("Nettoyage de la campagne", DirAccess.remove_absolute(path) == OK)
 	check("Nettoyage du secours", DirAccess.remove_absolute(path + ".bak") == OK)
+	await check_failed_initial_travel()
 	print("CAMPAGNE ", failures)
 	tree.quit(1 if failures else 0)
+
+
+func check_failed_initial_travel() -> void:
+	var game := GameState
+	var ui := UIRouter
+	game.pending_travel = {}
+	# Un premier chargement de salle défaillant demande le retour au titre :
+	# le monde doit libérer son verrou, le joueur et le fondu malgré l'échec.
+	var broken := (load("res://scenes/levels/level.tscn") as PackedScene).instantiate() as World
+	broken.start_level = "secteur_introuvable"
+	tree.root.add_child(broken)
+	for i in 120:
+		await ticks(1)
+		if not broken._transitioning and not ui.is_blocking():
+			break
+	check("Échec initial : transition libérée", not broken._transitioning)
+	check("Échec initial : joueur réactivé", broken.player.can_process())
+	check("Échec initial : fondu refermé",
+			not broken.fade_rect.visible and is_zero_approx(broken.fade_rect.modulate.a))
+	check("Échec initial : retour à l'écran titre",
+			tree.current_scene != null and tree.current_scene.name == "TitleScreen")
+	broken.queue_free()
+	await ticks(2)

@@ -22,3 +22,5 @@ signal result_opened
 signal result_closed
 @warning_ignore("unused_signal")
 signal debug_layer_requested(visible: bool)
+@warning_ignore("unused_signal")
+signal travel_failed(message: String, fatal: bool)

@@ -91,6 +91,47 @@ func load_from(path := campaign_path, validate_destination := Callable()) -> boo
 	return true
 
 
+func advance_active_time(delta: float) -> void:
+	active_seconds += delta
+
+
+func forget_level(level_id_to_forget: String) -> void:
+	for key: String in flags.keys():
+		if key.begins_with(level_id_to_forget + "/"):
+			var _removed := flags.erase(key)
+
+
+func validate_travel(request: Dictionary) -> bool:
+	if not TravelRequest.is_snapshot(request):
+		return true
+	var saved_flags: Variant = request.get(TravelRequest.FLAGS)
+	var saved_stats: Variant = request.get(TravelRequest.STATS)
+	var saved_elapsed: Variant = request.get(TravelRequest.ELAPSED_MS)
+	var saved_hp: Variant = request.get(TravelRequest.HP)
+	return saved_flags is Dictionary and saved_stats is Dictionary \
+		and (saved_hp is int or saved_hp is float) \
+		and (saved_elapsed is int or saved_elapsed is float) \
+		and request.get(TravelRequest.LEVEL_ID) is String and request.get(TravelRequest.CELL) is Vector2i
+
+
+# Applique une transition de salle après validation complète du snapshot.
+func apply_travel(level_id_to_load: String, cell: Vector2i, request: Dictionary) -> bool:
+	if not validate_travel(request):
+		return false
+	if TravelRequest.is_snapshot(request):
+		restore(request)
+	elif request.get(TravelRequest.MODE) == TravelRequest.MODE_NEW:
+		reset()
+	elif request.get(TravelRequest.MODE) == TravelRequest.MODE_REPLAY:
+		forget_level(level_id_to_load)
+		reset_attempt()
+	elif level_id_to_load != level_id or request.get(TravelRequest.MODE) == TravelRequest.MODE_NEXT:
+		reset_attempt()
+	level_id = level_id_to_load
+	room_cell = cell
+	return true
+
+
 func restore(saved: Dictionary) -> void:
 	level_id = saved.level_id
 	room_cell = saved.cell

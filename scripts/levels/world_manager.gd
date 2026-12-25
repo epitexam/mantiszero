@@ -5,8 +5,8 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 # WorldManager : orchestre plusieurs niveaux (LevelData) et charge une salle
 # à la fois depuis leur grille Dictionary[Vector2i, String].
 # Le joueur est persistant, les salles jetables, l'état vit dans GameState.
-
-const MAX_CACHED_ROOMS := 5
+# Les transitions sont préparées avant toute mutation et libèrent toujours
+# le verrou de transition, le fondu et le joueur en cas d'échec.
 
 @export var catalog: LevelCatalog
 @export var start_level := "level_01"
@@ -24,9 +24,7 @@ var current_room: Room
 var _campaign := false
 var _transitioning := false
 var _last_spawn := Vector2.ZERO
-var _room_cache: Dictionary[String, PackedScene] = {}
-var _cache_order: Array[String] = []
-var _prefetch: Array[String] = []
+var _room_cache := RoomCache.new()
 
 
 func _ready() -> void:
@@ -61,7 +59,7 @@ func _physics_process(_delta: float) -> void:
 	# Sécurité : si le joueur tombe hors de la salle, retour au dernier spawn.
 	if _transitioning or not is_instance_valid(current_room):
 		return
-	GameState.active_seconds += 1.0 / Engine.physics_ticks_per_second
+	GameState.advance_active_time(1.0 / Engine.physics_ticks_per_second)
 	if player.global_position.y > current_room.camera_bounds.end.y + 300.0:
 		player.global_position = _last_spawn
 		player.reset_physics_interpolation()
@@ -110,29 +108,29 @@ func can_restore(level_id: String, cell: Vector2i) -> bool:
 # Les appelants qui enchaînent une action peuvent vérifier le résultat.
 func travel_to(level_id: String, cell: Vector2i,
 		arrival_side: RoomExit.Direction = RoomExit.Direction.NONE, request: Dictionary = {}) -> bool:
+	var result := await _perform_travel(level_id, cell, arrival_side, request)
+	return result.ok
+
+
+func _perform_travel(level_id: String, cell: Vector2i,
+		arrival_side: RoomExit.Direction, request: Dictionary) -> TravelResult:
 	if _transitioning:
-		return false
-	_prefetch.clear()
+		return TravelResult.failure()
+	_room_cache.clear_prefetch()
 	set_process(false)
 	_transitioning = true
 	_set_player_locked(true)
 	await _fade(1.0)
 
+	var had_room := is_instance_valid(current_room)
 	if not _switch_level(level_id, cell, request):
-		UIRouter.toast(tr("LOAD FAILED"))
-		if not is_instance_valid(current_room):
-			# Un premier chargement défaillant ne doit jamais relâcher le joueur.
-			UIRouter.return_to_title()
-			return false
-		await _fade(0.0)
-		_transitioning = false
-		_set_player_locked(false)
-		return false
+		await _fail_travel(had_room)
+		return TravelResult.failure(not had_room, tr("LOAD FAILED"))
 
-	_spawn_player(arrival_side)
+	_last_spawn = RoomSpawner.spawn(player, current_room, arrival_side, current_cell)
 	var persist := _campaign and not TravelRequest.is_snapshot(request)
 	if not GameState.begin_room(player.health.current, arrival_side, persist):
-		UIRouter.toast(tr("SAVE FAILED"))
+		EventBus.travel_failed.emit(tr("SAVE FAILED"), false)
 	CameraRig.apply(current_room, player_camera)
 	_prefetch_neighbors()
 
@@ -140,7 +138,18 @@ func travel_to(level_id: String, cell: Vector2i,
 	_set_player_locked(false)
 	await _fade(0.0)
 	_transitioning = false
-	return true
+	return TravelResult.success()
+
+
+func _fail_travel(had_room: bool) -> void:
+	if had_room:
+		await _fade(0.0)
+	else:
+		fade_rect.visible = false
+		fade_rect.modulate.a = 0.0
+	_transitioning = false
+	_set_player_locked(false)
+	EventBus.travel_failed.emit(tr("LOAD FAILED"), not had_room)
 
 
 func _unload_room() -> void:
@@ -153,10 +162,13 @@ func _switch_level(level_id: String, cell: Vector2i, request: Dictionary) -> boo
 	var level := _catalog_level(level_id)
 	if level == null or not level.rooms.has(cell):
 		return false
-
 	var path: String = level.rooms[cell]
-	var room := LevelCatalog.instantiate_room(_scene_for(path))
+	if not GameState.validate_travel(request):
+		return false
+	var room := LevelCatalog.instantiate_room(_room_cache.room_scene(path))
 	if room == null:
+		return false
+	if not GameState.apply_travel(level_id, cell, request):
 		return false
 
 	# Un transfert de salle conserve la scène principale et son joueur.
@@ -165,21 +177,9 @@ func _switch_level(level_id: String, cell: Vector2i, request: Dictionary) -> boo
 		player.reset_room_combat()
 	_unload_room()
 	if TravelRequest.is_snapshot(request):
-		GameState.restore(request)
 		var hp: int = request[TravelRequest.HP]
 		player.health.current = mini(player.health.max_health, hp)
-	elif request.get(TravelRequest.MODE) == TravelRequest.MODE_NEW:
-		GameState.reset()
-	elif request.get(TravelRequest.MODE) == TravelRequest.MODE_REPLAY:
-		for key: String in GameState.flags.keys():
-			if key.begins_with(level_id + "/"):
-				var _removed := GameState.flags.erase(key)
-		GameState.reset_attempt()
-	elif level_id != GameState.level_id or request.get(TravelRequest.MODE) == TravelRequest.MODE_NEXT:
-		GameState.reset_attempt()
 	current_level = level
-	GameState.level_id = level_id
-	GameState.room_cell = cell
 	current_cell = cell
 
 	room.cell = cell
@@ -187,34 +187,6 @@ func _switch_level(level_id: String, cell: Vector2i, request: Dictionary) -> boo
 	current_room = room
 	Signals.attach(room.exit_requested, _on_exit_requested)
 	return true
-
-
-# Comme pour le niveau, charger les scripts sur le thread principal sous le fondu.
-func _scene_for(path: String) -> PackedScene:
-	if _room_cache.has(path):
-		_touch_cache(path)
-		return _room_cache[path]
-	if not ResourceLoader.exists(path, "PackedScene"):
-		return null
-	var scene := load(path) as PackedScene
-	if scene:
-		_cache_put(path, scene)
-	return scene
-
-
-func _cache_put(path: String, scene: PackedScene) -> void:
-	if scene == null:
-		return
-	_room_cache[path] = scene
-	_touch_cache(path)
-	while _cache_order.size() > MAX_CACHED_ROOMS:
-		var evicted: String = _cache_order.pop_front()
-		var _removed := _room_cache.erase(evicted)
-
-
-func _touch_cache(path: String) -> void:
-	_cache_order.erase(path)
-	_cache_order.append(path)
 
 
 # Répartir les chargements voisins sur plusieurs images pendant le fondu.
@@ -231,34 +203,17 @@ func _prefetch_neighbors() -> void:
 			var cell := current_cell + _offset_for(exit.direction)
 			if current_level.rooms.has(cell):
 				path = current_level.rooms[cell]
-		if not path.is_empty() and not _room_cache.has(path) and not _prefetch.has(path):
-			_prefetch.append(path)
-	set_process(not _prefetch.is_empty())
+		_room_cache.queue_prefetch(path)
+	set_process(_room_cache.has_pending())
 
 
 func _process(_delta: float) -> void:
-	if not _prefetch.is_empty():
-		var path: String = _prefetch.pop_front()
-		if not _scene_for(path):
-			push_warning("Préchargement impossible %s" % path)
-	if _prefetch.is_empty():
+	if _room_cache.has_pending():
+		var failed := _room_cache.prefetch_step()
+		if not failed.is_empty():
+			push_warning("Préchargement impossible %s" % failed)
+	if not _room_cache.has_pending():
 		set_process(false)
-
-
-func _spawn_player(arrival_side: RoomExit.Direction) -> void:
-	var spawn: Marker2D = (
-		current_room.get_start_marker() if arrival_side == RoomExit.Direction.NONE
-		else current_room.get_entry(arrival_side))
-	if spawn == null:
-		push_warning("WorldManager : entrée manquante côté %d en %s" % [arrival_side, current_cell])
-		spawn = current_room.get_start_marker()
-	_last_spawn = spawn.global_position if spawn else current_room.global_position + Vector2(640, 360)
-	player.global_position = _last_spawn
-	player.reset_physics_interpolation()
-	player.velocity = Vector2.ZERO
-	# Le Facing est horizontal : on ne l'oriente que pour les arrivées latérales.
-	if arrival_side == RoomExit.Direction.LEFT or arrival_side == RoomExit.Direction.RIGHT:
-		player.facing.set_direction(1 if arrival_side == RoomExit.Direction.LEFT else -1)
 
 
 func _set_player_locked(locked: bool) -> void:
