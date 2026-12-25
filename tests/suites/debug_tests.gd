@@ -16,7 +16,7 @@ func _test_entity_panels() -> void:
 	key.pressed = false
 	Input.parse_input_event(key)
 	await tree.process_frame
-	_check("Maj + F3 ouvre la vue combat", debug.recording and debug._mode == debug.Mode.FIELD)
+	_check("Maj + F3 ouvre la vue combat", debug.recording and debug.mode() == debug.Mode.FIELD)
 	if not debug.recording:
 		return
 	var overlay := debug.overlay() as DebugOverlay
@@ -46,7 +46,7 @@ func _test_entity_panels() -> void:
 	await _test_moving_guide(debug, panels)
 	await _test_multi_guide(panels)
 	for factor: float in [1.0, 0.25]:
-		for ticks: int in [6, 5, 1]:
+		for tick_count: int in [6, 5, 1]:
 			var arena: Sandbox = (load("res://scenes/levels/sandbox.tscn") as PackedScene).instantiate()
 			tree.root.add_child(arena)
 			var p: Player = arena.get_node("Player")
@@ -60,10 +60,10 @@ func _test_entity_panels() -> void:
 			e._set_phase(e.Phase.WINDUP)
 			var id := e.get_instance_id()
 			var reached := await _wait_until(func() -> bool:
-				return panels.guides.has(id) and panels.guides[id].impact_ticks == ticks, 135)
-			var title := "Guide x%.2f T-%d" % [factor, ticks]
+				return panels.guides.has(id) and panels.guides[id].impact_ticks == tick_count, 135)
+			var title := "Guide x%.2f T-%d" % [factor, tick_count]
 			_check(title + " prédit la fenêtre", reached and panels.guides[id].perfect_ticks == 5
-					and panels.guides[id].cue == (panels.Guide.Cue.WAIT if ticks == 6 else panels.Guide.Cue.NOW))
+					and panels.guides[id].cue == (panels.Guide.Cue.WAIT if tick_count == 6 else panels.Guide.Cue.NOW))
 			# Maintenir la commande en pause pour l'appliquer au tick indiqué.
 			debug.toggle_pause()
 			await _wait(2)
@@ -72,9 +72,9 @@ func _test_entity_panels() -> void:
 			await _wait(3)
 			Input.action_release("dodge")
 			debug.toggle_pause()
-			await _wait(ticks - 1)
+			await _wait(tick_count - 1)
 			_check(title + " correspond au premier contact", e.hitbox.is_active()
-					and (p.riposte_left > 0) == (ticks <= 5) and p.health.current == p.health.max_health)
+					and (p.riposte_left > 0) == (tick_count <= 5) and p.health.current == p.health.max_health)
 			TimeDirector.reset_effects()
 			arena.queue_free()
 			await _wait(2)

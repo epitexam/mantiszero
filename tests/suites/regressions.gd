@@ -74,7 +74,7 @@ func run() -> void:
 	Input.action_release("move_right")
 	check("Commandes rétablies", player.position.x > start.x)
 	await check_movement(player, grunt)
-	await check_settings()
+	check_settings()
 	await check_results()
 	print("RÉGRESSIONS ", failures)
 	tree.quit(1 if failures else 0)
@@ -106,16 +106,16 @@ func check_settings() -> void:
 	check("Relecture des réglages", stored.load(path) == OK)
 	check("Autres entrées préservées", str(stored.get_value("input", "dodge")) == "bad data")
 	# Aller-retour d'un remappage.
-	var remap := InputEventKey.new()
-	remap.physical_keycode = KEY_Q
-	InputBindingRegistry.set_binding(&"jump", 0, remap)
+	var remapped := InputEventKey.new()
+	remapped.physical_keycode = KEY_Q
+	InputBindingRegistry.set_binding(&"jump", 0, remapped)
 	check("Sauvegarde du remappage",
 			settings.save_input_overrides(InputBindingRegistry.GAMEPLAY_ACTIONS, path) == OK)
 	InputMap.load_from_project_settings()
 	MenuInput.ensure_defaults()
 	settings.load_settings(path)
 	settings.apply_input_overrides()
-	check("Remappage restauré", InputMap.action_has_event(&"jump", remap))
+	check("Remappage restauré", InputMap.action_has_event(&"jump", remapped))
 	check("Nettoyage des réglages", DirAccess.remove_absolute(path) == OK)
 
 	# Écriture atomique, secours .bak, fichier corrompu et reset persistant.

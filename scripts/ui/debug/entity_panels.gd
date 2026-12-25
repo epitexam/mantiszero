@@ -57,8 +57,8 @@ func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(GameGroups.PLAYER) as Player
 	if player and _visible_actor(player):
 		var canvas := get_global_transform_with_canvas().affine_inverse()
-		var path: Guide.DodgeProjection
-		var dodge: Guide.DodgeProjection
+		var path: Guide.DodgeProjection = null
+		var dodge: Guide.DodgeProjection = null
 		for node in get_tree().get_nodes_in_group(GameGroups.ENEMY):
 			var enemy := node as GruntScript
 			if not enemy or not _visible_actor(enemy):
@@ -82,7 +82,7 @@ func _physics_process(_delta: float) -> void:
 # Une seule consigne par tick. En cas d'égalité, l'ordre de l'arbre
 # départage les panneaux, sans imposer de cible au résolveur de combat.
 func _prioritize() -> void:
-	var primary: Guide
+	var primary: Guide = null
 	for guide: Guide in guides.values():
 		if guide.cue not in [Guide.Cue.NOW, Guide.Cue.WAIT]:
 			continue

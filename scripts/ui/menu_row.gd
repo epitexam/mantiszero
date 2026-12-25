@@ -22,8 +22,8 @@ static func for_button(button: BaseButton) -> MenuRow:
 
 
 ## Rangée composite : le script du composant expose row_activate / row_adjust.
-static func for_composite(control: Control) -> MenuRow:
+static func for_composite(p_control: Control) -> MenuRow:
 	return MenuRow.new(
-		control,
-		func() -> void: control.call("row_activate"),
-		func(direction: int) -> void: control.call("row_adjust", direction))
+		p_control,
+		func() -> void: p_control.call("row_activate"),
+		func(direction: int) -> void: p_control.call("row_adjust", direction))

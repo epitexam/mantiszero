@@ -61,7 +61,7 @@ func run() -> void:
 				and game.get_stat(&"kills") == 0)
 		world.player.health.current = 64
 		world.player.facing.set_direction(-1)
-		await world.travel_to("level_01", Vector2i(1, 0), 0)
+		await world.travel_to("level_01", Vector2i(1, 0), RoomExit.Direction.LEFT)
 		var saved := game.read_save()
 		var saved_hp: int = saved.hp
 		var saved_cell: Vector2i = saved.cell

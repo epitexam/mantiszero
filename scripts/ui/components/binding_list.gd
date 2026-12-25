@@ -190,8 +190,8 @@ func _physical_only(event: InputEvent) -> InputEvent:
 	if not (event is InputEventKey):
 		return event
 	var key := (event as InputEventKey).duplicate() as InputEventKey
-	key.keycode = 0
-	key.key_label = 0
+	key.keycode = KEY_NONE
+	key.key_label = KEY_NONE
 	key.unicode = 0
 	return key
 

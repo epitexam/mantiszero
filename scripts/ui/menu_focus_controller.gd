@@ -77,9 +77,9 @@ func _nearest_valid(start: int, direction: int) -> int:
 		return -1
 	if SettingsManager.focus_loops:
 		for offset in count:
-			var index := wrapi(start + offset * direction, 0, count)
-			if _is_valid(_rows[index]):
-				return index
+			var candidate := wrapi(start + offset * direction, 0, count)
+			if _is_valid(_rows[candidate]):
+				return candidate
 		return -1
 	var index := clampi(start, 0, count - 1)
 	while index >= 0 and index < count:

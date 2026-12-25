@@ -49,10 +49,6 @@ var performance_history: Trace.PerformanceLog:
 	get:
 		return _recorder.performance_history
 
-var _mode: int:
-	get:
-		return _overlay_host.mode()
-
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -85,40 +81,44 @@ func overlay() -> DebugOverlayContract:
 	return _overlay_host.overlay()
 
 
+func mode() -> Mode:
+	return _overlay_host.mode() as Mode
+
+
 func status_label() -> Label:
 	return _overlay_host.status()
 
 
 func is_open() -> bool:
-	var overlay := _overlay_host.overlay()
-	return overlay != null and is_instance_valid(overlay) and overlay.visible
+	var panel := _overlay_host.overlay()
+	return panel != null and is_instance_valid(panel) and panel.visible
 
 
 func toggle() -> void:
 	if not _available:
 		return
-	var overlay := _overlay_host.ensure_overlay(self, OVERLAY_PATH)
-	if overlay == null:
+	var panel := _overlay_host.ensure_overlay(self, OVERLAY_PATH)
+	if panel == null:
 		return
-	overlay.visible = not overlay.visible
-	recording = overlay.visible and not _postmortem
+	panel.visible = not panel.visible
+	recording = panel.visible and not _postmortem
 	set_physics_process(recording)
 	if not _postmortem:
 		_recorder.clear()
 	trace_changed.emit()
-	if not overlay.visible:
+	if not panel.visible:
 		if _overlay_host.mode() == Mode.FIELD:
 			set_mode(Mode.FULL)
 		release_pause()
 		_overlay_host.clear_status()
-	overlay_toggled.emit(overlay.visible)
+	overlay_toggled.emit(panel.visible)
 
 
-func set_mode(mode: Mode) -> void:
+func set_mode(mode_value: Mode) -> void:
 	if not _available:
 		return
-	_overlay_host.set_mode(int(mode), self, OVERLAY_PATH)
-	mode_changed.emit(mode == Mode.COMPACT)
+	_overlay_host.set_mode(int(mode_value), self, OVERLAY_PATH)
+	mode_changed.emit(mode_value == Mode.COMPACT)
 
 
 func toggle_mode() -> void:

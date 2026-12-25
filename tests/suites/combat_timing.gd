@@ -23,11 +23,11 @@ func _freeze_ticks(director: Director, first: float, second := 0.0) -> int:
 	director.freeze_on_contact(second)
 	_check(not director.hitstop_active, "Gel déclenché avant la fin des contacts du tick")
 	await tree.physics_frame
-	var ticks := 1
-	while director.hitstop_active and ticks < 40:
+	var elapsed_ticks := 1
+	while director.hitstop_active and elapsed_ticks < 40:
 		await tree.physics_frame
-		ticks += 1
-	return ticks
+		elapsed_ticks += 1
+	return elapsed_ticks
 
 
 func _run() -> void:
@@ -64,19 +64,19 @@ func _run() -> void:
 	_check(Engine.time_scale == 0.25 and p.riposte_left > 0, "Perfect dodge non déclenché")
 	var start := Time.get_ticks_msec()
 	var render := Engine.get_process_frames()
-	var ticks := 0
+	var slow_ticks := 0
 	var x: float = witness.position.x
-	while Engine.time_scale < 1 and ticks < 150:
+	while Engine.time_scale < 1 and slow_ticks < 150:
 		var player_x: float = p.position.x
 		await tree.physics_frame
-		ticks += 1
-		_check(absf((x - witness.position.x) * 60 - 22.5) < 0.1, "Vitesse ralentie incorrecte au tick %d" % ticks)
+		slow_ticks += 1
+		_check(absf((x - witness.position.x) * 60 - 22.5) < 0.1, "Vitesse ralentie incorrecte au tick %d" % slow_ticks)
 		x = witness.position.x
-		if ticks == 1:
+		if slow_ticks == 1:
 			_check(absf((p.position.x - player_x) * 60 - p.velocity.x) < 0.1, "Déplacement du joueur à l'entrée du ralenti")
 	var elapsed := Time.get_ticks_msec() - start
 	var frames := Engine.get_process_frames() - render
-	_check(ticks == 90 and Engine.time_scale == 1.0, "Durée du ralenti différente de 90 ticks")
+	_check(slow_ticks == 90 and Engine.time_scale == 1.0, "Durée du ralenti différente de 90 ticks")
 	await tree.physics_frame
 	_check(absf((x - witness.position.x) * 60 - 90) < 0.1, "Reprise tardive de l'ennemi")
 	await ticks(3)
@@ -97,7 +97,7 @@ func _run() -> void:
 	_check(under_slow == frozen and Engine.time_scale == 0.25, "Le ralenti modifie le hitstop")
 	director.reset_effects()
 	print("slow_ticks=%d frames=%d speed=%.1f freeze_ticks=%d overlap=%d/%d" %
-			[ticks, frames, speed, frozen, a, b])
+			[slow_ticks, frames, speed, frozen, a, b])
 	if not args.is_empty():
 		print("elapsed_ms=%d freeze_ms=%.1f fps=%.1f" % [elapsed, freeze_ms, frames * 1000.0 / maxi(1, elapsed)])
 		var tolerance := 1000.0 / Engine.max_fps + 3.0

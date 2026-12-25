@@ -47,10 +47,10 @@ func _draw() -> void:
 	MenuRowInput.draw_focus(self, UiTokens.PRIMARY)
 
 
-func set_value(new_value: int, emit_signal := true) -> void:
+func set_value(new_value: int, notify := true) -> void:
 	value = clampi(new_value, 0, max_value)
 	_update()
-	if emit_signal:
+	if notify:
 		value_changed.emit(value)
 
 

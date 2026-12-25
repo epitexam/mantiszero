@@ -46,8 +46,8 @@ func start_wall_jump(tuning: MovementData) -> void:
 	coyote_timer = 0.0
 
 
-static func locked_at(lock_timer: float, elapsed: float) -> bool:
-	return lock_timer > elapsed
+static func locked_at(lock_remaining: float, elapsed: float) -> bool:
+	return lock_remaining > elapsed
 
 
 func is_locked(elapsed := 0.0) -> bool:

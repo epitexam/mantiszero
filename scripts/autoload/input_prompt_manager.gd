@@ -41,19 +41,19 @@ func _input(event: InputEvent) -> void:
 
 
 func _brand(device_id: int) -> StringName:
-	var name := Input.get_joy_name(device_id).to_lower()
-	if "playstation" in name or "dualshock" in name or "dualsense" in name or "sony" in name:
+	var joy_label := Input.get_joy_name(device_id).to_lower()
+	if "playstation" in joy_label or "dualshock" in joy_label or "dualsense" in joy_label or "sony" in joy_label:
 		return &"playstation"
-	if "nintendo" in name or "switch" in name:
+	if "nintendo" in joy_label or "switch" in joy_label:
 		return &"nintendo"
 	return &"xbox"
 
 
-func _set_device(device: StringName, name: String, brand: StringName) -> void:
-	if device == current_device and name == joy_name and brand == joy_brand:
+func _set_device(device: StringName, display_name: String, brand: StringName) -> void:
+	if device == current_device and display_name == joy_name and brand == joy_brand:
 		return
 	current_device = device
-	joy_name = name
+	joy_name = display_name
 	joy_brand = brand
 	input_device_changed.emit(current_device, joy_name)
 

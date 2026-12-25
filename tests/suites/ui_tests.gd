@@ -142,7 +142,7 @@ func _test_debug() -> void:
 	shortcut.pressed = false
 	Input.parse_input_event(shortcut)
 	await tree.process_frame
-	_check("F11 compacte le panneau", debug_node._mode == debug_node.Mode.COMPACT)
+	_check("F11 compacte le panneau", debug_node.mode() == debug_node.Mode.COMPACT)
 	shortcut = InputEventKey.new()
 	shortcut.physical_keycode = KEY_F11
 	shortcut.pressed = true
@@ -153,7 +153,7 @@ func _test_debug() -> void:
 	shortcut.pressed = false
 	Input.parse_input_event(shortcut)
 	await tree.process_frame
-	_check("F11 restaure le panneau complet", debug_node._mode == debug_node.Mode.FULL)
+	_check("F11 restaure le panneau complet", debug_node.mode() == debug_node.Mode.FULL)
 	var boxes_before_shortcut: bool = debug_node.is_layer_enabled(&"boxes")
 	shortcut = InputEventKey.new()
 	shortcut.physical_keycode = KEY_F1

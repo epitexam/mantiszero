@@ -76,7 +76,7 @@ func capture(player: Player) -> void:
 			"confirm_ms": roundi(player.flow.confirm_left * 1000),
 			"parry_ms": roundi(player.flow.parry_left * 1000),
 		}
-		snapshot.state = "%s  HP %d" % [state.name if state else "?", player.health.current]
+		snapshot.state = "%s  HP %d" % [String(state.name) if state else "?", player.health.current]
 		snapshot.buffer = player.input_buffer.debug_text()
 		snapshot.attack = player.attack_hitbox.debug_window()
 		snapshot.active = player.attack_hitbox.is_active()
@@ -86,7 +86,7 @@ func capture(player: Player) -> void:
 				snapshot.attack = attack.debug_move() + " RECOVERY"
 		snapshot.windows = "%d / %d ms" % [roundi(player.invulnerability.get_remaining() * 1000),
 				roundi(player.invulnerability.perfect_remaining() * 1000)]
-		var nearest: Enemy
+		var nearest: Enemy = null
 		var distance := INF
 		for node in player.get_tree().get_nodes_in_group(GameGroups.ENEMY):
 			var enemy := node as Enemy

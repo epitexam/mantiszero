@@ -6,8 +6,8 @@ extends RefCounted
 
 static func spawn(player: Player, room: Room,
 		arrival_side: RoomExit.Direction, cell: Vector2i) -> Vector2:
-	var spawn := resolve(room, arrival_side, cell)
-	var target := spawn.global_position if spawn else room.global_position + Vector2(640, 360)
+	var marker := resolve(room, arrival_side, cell)
+	var target := marker.global_position if marker else room.global_position + Vector2(640, 360)
 	player.global_position = target
 	player.reset_physics_interpolation()
 	player.velocity = Vector2.ZERO
@@ -18,10 +18,10 @@ static func spawn(player: Player, room: Room,
 
 
 static func resolve(room: Room, arrival_side: RoomExit.Direction, cell: Vector2i) -> Marker2D:
-	var spawn: Marker2D = (
+	var marker: Marker2D = (
 		room.get_start_marker() if arrival_side == RoomExit.Direction.NONE
 		else room.get_entry(arrival_side))
-	if spawn == null:
+	if marker == null:
 		push_warning("WorldManager : entrée manquante côté %d en %s" % [arrival_side, cell])
-		spawn = room.get_start_marker()
-	return spawn
+		marker = room.get_start_marker()
+	return marker

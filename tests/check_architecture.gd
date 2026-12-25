@@ -64,22 +64,22 @@ func _check_untranslated_calls(path: String, text: String, pattern: RegEx) -> vo
 		var close := _matching_paren(text, open)
 		if close < 0:
 			continue
-		var call := text.substr(open, close - open + 1)
+		var call_text := text.substr(open, close - open + 1)
 		var index := 0
-		while index < call.length():
-			var character := call[index]
+		while index < call_text.length():
+			var character := call_text[index]
 			if character == "\"" or character == "'":
-				var end := _string_end(call, index)
+				var end := _string_end(call_text, index)
 				if end < 0:
 					break
-				if not _preceded_by_tr(call, index):
+				if not _preceded_by_tr(call_text, index):
 					var line := text.substr(0, entry.get_start()).count("\n") + 1
 					_fail("%s:%d : chaîne de confirmation non tr() : %s" % [
-						path, line, call.substr(index, end - index + 1)])
+						path, line, call_text.substr(index, end - index + 1)])
 				index = end + 1
 				continue
 			if character == "#":
-				var newline := call.find("\n", index)
+				var newline := call_text.find("\n", index)
 				if newline < 0:
 					break
 				index = newline + 1
@@ -128,14 +128,14 @@ func _string_end(text: String, start: int) -> int:
 	return -1
 
 
-func _preceded_by_tr(call: String, quote_index: int) -> bool:
+func _preceded_by_tr(call_text: String, quote_index: int) -> bool:
 	var cursor := quote_index - 1
-	while cursor >= 0 and call[cursor] in [" ", "\t", "\n", "\r"]:
+	while cursor >= 0 and call_text[cursor] in [" ", "\t", "\n", "\r"]:
 		cursor -= 1
-	if cursor < 2 or call[cursor] != "(" or call[cursor - 1] != "r" or call[cursor - 2] != "t":
+	if cursor < 2 or call_text[cursor] != "(" or call_text[cursor - 1] != "r" or call_text[cursor - 2] != "t":
 		return false
 	if cursor >= 3:
-		var before := call[cursor - 3]
+		var before := call_text[cursor - 3]
 		if before == "_" or (before >= "a" and before <= "z") \
 				or (before >= "A" and before <= "Z") or (before >= "0" and before <= "9"):
 			return false

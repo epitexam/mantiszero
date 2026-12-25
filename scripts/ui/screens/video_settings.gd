@@ -55,8 +55,8 @@ func _ready() -> void:
 
 func _resolution_labels() -> PackedStringArray:
 	var labels: Array[String] = []
-	for size in RESOLUTIONS:
-		labels.append("%d × %d" % [size.x, size.y])
+	for resolution: Vector2i in RESOLUTIONS:
+		labels.append("%d × %d" % [resolution.x, resolution.y])
 	return PackedStringArray(labels)
 
 

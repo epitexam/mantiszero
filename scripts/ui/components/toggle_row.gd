@@ -58,10 +58,10 @@ func _draw() -> void:
 	MenuRowInput.draw_focus(self, UiTokens.PRIMARY)
 
 
-func set_on(value: bool, emit_signal := true) -> void:
+func set_on(value: bool, notify := true) -> void:
 	is_on = value
 	_refresh()
-	if emit_signal:
+	if notify:
 		toggled.emit(is_on)
 
 

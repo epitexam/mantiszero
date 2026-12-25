@@ -38,12 +38,12 @@ func _draw() -> void:
 	MenuRowInput.draw_focus(self, UiTokens.PRIMARY)
 
 
-func select(index: int, emit_signal := true) -> void:
+func select(index: int, notify := true) -> void:
 	if index < 0 or index >= _buttons.size():
 		return
 	selected = index
 	_refresh()
-	if emit_signal:
+	if notify:
 		option_selected.emit(selected)
 
 
