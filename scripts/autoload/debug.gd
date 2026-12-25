@@ -53,15 +53,6 @@ var _mode: int:
 	get:
 		return _overlay_host.mode()
 
-var _overlay: DebugOverlayContract:
-	get:
-		return _overlay_host.overlay()
-
-var _status: Label:
-	get:
-		return _overlay_host.status()
-
-
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -88,6 +79,14 @@ func _ready() -> void:
 
 func is_available() -> bool:
 	return _available
+
+
+func overlay() -> DebugOverlayContract:
+	return _overlay_host.overlay()
+
+
+func status_label() -> Label:
+	return _overlay_host.status()
 
 
 func is_open() -> bool:
@@ -132,15 +131,15 @@ func cycle_section() -> void:
 	_overlay_host.cycle_section()
 
 
-func toggle_layer(layer: StringName) -> void:
+func toggle_layer(layer_name: StringName) -> void:
 	if not _available:
 		return
-	var enabled := _overlay_host.toggle_layer(layer)
-	layer_changed.emit(layer, enabled)
+	var enabled := _overlay_host.toggle_layer(layer_name)
+	layer_changed.emit(layer_name, enabled)
 
 
-func is_layer_enabled(layer: StringName) -> bool:
-	return _available and _overlay_host.is_layer_enabled(layer)
+func is_layer_enabled(layer_name: StringName) -> bool:
+	return _available and _overlay_host.is_layer_enabled(layer_name)
 
 
 func get_counters() -> Dictionary[StringName, int]:

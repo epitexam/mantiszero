@@ -19,9 +19,10 @@ func _test_entity_panels() -> void:
 	_check("Maj + F3 ouvre la vue combat", debug.recording and debug._mode == debug.Mode.FIELD)
 	if not debug.recording:
 		return
-	var panels := debug._overlay.get_node("EntityPanels") as Panels
+	var overlay := debug.overlay() as DebugOverlay
+	var panels := overlay.get_node("EntityPanels") as Panels
 	_check("Vue combat sans les panneaux de télémétrie", panels.is_physics_processing()
-			and not (debug._overlay.get_node("FullView") as Control).visible and not (debug._overlay.get_node("TopBar") as Control).visible)
+			and not (overlay.get_node("FullView") as Control).visible and not (overlay.get_node("TopBar") as Control).visible)
 	var pair: Array[Panels.PanelEntry] = [
 		Panels.PanelEntry.new(null, Vector2(400, 450)),
 		Panels.PanelEntry.new(null, Vector2(404, 450)),

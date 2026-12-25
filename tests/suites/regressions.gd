@@ -47,7 +47,7 @@ func run() -> void:
 	check("F1 redessine en pause", opened > 0 and box_draws > opened)
 	debug.toggle_layer(&"boxes")
 	debug.release_pause()
-	var panels: Panels = debug._overlay.get_node("EntityPanels")
+	var panels: Panels = debug.overlay().get_node("EntityPanels") as Panels
 	debug.toggle_layer(&"labels")
 	debug.toggle_layer(&"velocities")
 	await ticks(2)
@@ -55,7 +55,7 @@ func run() -> void:
 	debug.toggle_layer(&"velocities")
 	check("Calques inactifs au repos", not panels.is_physics_processing())
 	debug.toggle_layer(&"labels")
-	(debug._overlay as DebugOverlay).focus_filter()
+	(debug.overlay() as DebugOverlay).focus_filter()
 	await tree.process_frame
 	var start: Vector2 = player.position
 	for action: StringName in ["attack", "jump", "move_right", "dodge"]:

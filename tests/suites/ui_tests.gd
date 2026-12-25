@@ -192,9 +192,9 @@ func _test_debug() -> void:
 		Input.parse_input_event(key)
 		await tree.process_frame
 	_check("La pause du menu survit à F3", tree.paused and not debug_node.owns_pause()
-			and not debug_node._overlay.is_visible_in_tree() and debug_node.recording)
+			and not debug_node.overlay().is_visible_in_tree() and debug_node.recording)
 	router.close_pause()
-	_check("F6 puis Échap rend la main au jeu", not tree.paused and debug_node._overlay.is_visible_in_tree())
+	_check("F6 puis Échap rend la main au jeu", not tree.paused and debug_node.overlay().is_visible_in_tree())
 	debug_node.toggle()
 	await _wait(2)
 	_check("Debug ferme le panneau N08", not debug_node.is_open())
@@ -203,9 +203,9 @@ func _test_debug() -> void:
 	_check("Debug bascule un calque", debug_node.is_layer_enabled(&"boxes") != boxes_before)
 	debug_node.toggle_layer(&"boxes")
 	_check("N08 : navigation en rangées",
-		(debug_node._overlay as DebugOverlay)._focus_controller != null
-		and (debug_node._overlay as DebugOverlay)._focus_controller.row_count() > 0)
-	var overlay: DebugOverlay = debug_node._overlay
+		(debug_node.overlay() as DebugOverlay)._focus_controller != null
+		and (debug_node.overlay() as DebugOverlay)._focus_controller.row_count() > 0)
+	var overlay := debug_node.overlay() as DebugOverlay
 	overlay.set_compact(true)
 	var title: String = overlay._compact_title.text
 	overlay.cycle_section()

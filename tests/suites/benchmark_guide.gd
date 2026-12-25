@@ -21,7 +21,7 @@ func run() -> void:
 	await tree.scene_changed
 	debug.set_mode(debug.Mode.FIELD)
 	debug.toggle()
-	var panels: Panels = debug._overlay.get_node("EntityPanels")
+	var panels: Panels = debug.overlay().get_node("EntityPanels") as Panels
 	var player := tree.current_scene.get_node("Player") as Player
 	var enemies: Array[Grunt] = [tree.current_scene.get_node("Grunt")]
 	player.position = Vector2(300, 656)

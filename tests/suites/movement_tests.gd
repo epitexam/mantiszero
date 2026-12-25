@@ -114,14 +114,14 @@ func _test_pause_render(sandbox: Sandbox) -> void:
 	tree.current_scene = sandbox
 	Debug.toggle()
 	await _wait(3)
-	var overlay := Debug._overlay as DebugOverlay
+	var overlay := Debug.overlay() as DebugOverlay
 	var panels := overlay.get_node("EntityPanels") as Panels
 	var frame_count := Debug.history.count
 	display.model().help_time = 0.0
 	display.model().sector_time = 0.0
 	router.open_pause()
 	_check("Pause : HUD et debug retirés dès l’ouverture", not hud.visible
-			and not overlay.is_visible_in_tree() and not Debug._status.is_visible_in_tree())
+			and not overlay.is_visible_in_tree() and not Debug.status_label().is_visible_in_tree())
 	await _wait_until(func() -> bool: return not sandbox.visible, 60)
 	_check("Pause : monde et HUD masqués", not sandbox.visible and not hud.visible)
 	_check("Ouverture des paramètres", router.push_screen(&"N03") != null)
