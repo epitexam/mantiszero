@@ -19,47 +19,114 @@ const Dodgeable := preload("res://scripts/player/dodgeable_state.gd")
 @export var abilities: MovementAbilities
 @export var auto_face_range := 120.0
 
-@onready var state_machine: StateMachine = $StateMachine
-@onready var input_buffer: InputBuffer = $InputBuffer
-@onready var facing: Facing = $Facing
-@onready var visual_pivot: Node2D = $VisualPivot
-@onready var hitbox_pivot: Node2D = $HitboxPivot
-@onready var attack_hitbox: Hitbox = $HitboxPivot/AttackHitbox
-@onready var hurtbox: Hurtbox = $Hurtbox
-@onready var invulnerability: Invulnerability = $Invulnerability
-@onready var combo: ComboTracker = $ComboTracker
-@onready var fx: PlayerFx = $PlayerFx
-@onready var body_movement: BodyMovement = $BodyMovement
+@onready var state_machine: StateMachine = %StateMachine
+@onready var input_buffer: InputBuffer = %InputBuffer
+@onready var facing: Facing = %Facing
+@onready var visual_pivot: Node2D = %VisualPivot
+@onready var hitbox_pivot: Node2D = %HitboxPivot
+@onready var attack_hitbox: Hitbox = %AttackHitbox
+@onready var hurtbox: Hurtbox = %Hurtbox
+@onready var invulnerability: Invulnerability = %Invulnerability
+@onready var combo: ComboTracker = %ComboTracker
+@onready var fx: PlayerFx = %PlayerFx
+@onready var body_movement: BodyMovement = %BodyMovement
+@onready var _body_shape: CollisionShape2D = %CollisionShape2D
+@onready var _slide_shape: CollisionShape2D = %SlideShape
 
 var coyote_timer := 0.0
 var dash_cooldown_timer := 0.0
 var flow := CombatFlow.new()
-var riposte_left := 0.0
-var riposte_target: Enemy
-var air_dodges_left := 0
-var dodge_chain := 0
-var dodge_chain_left := 0.0
 var crossed_enemy: Enemy
 var crossing_left := 0.0
 var dodge_origin := Vector2.ZERO
-var dodge_cooldown_timer := 0.0
 var air_jumps_left := 0
 var air_dashes_left := 0
 
-# Wall slide / wall jump
-var wall_dir := 1
-var wall_jump_side := 0
-var wall_coyote_timer := 0.0
-var wall_lock_timer := 0.0
-var wall_min_jump_timer := 0.0
+var _dodge := DodgeChainState.new()
+var _riposte := RiposteWindow.new()
+var _wall := WallContactState.new()
+var _visual_state := PlayerVisualState.new()
+var _air := AirMetrics.new()
 
-# Métriques de tuning (dernier saut)
-var jump_peak := 0.0
-var jump_distance := 0.0
+var dodge_chain: int:
+	get:
+		return _dodge.chain
+	set(value):
+		_dodge.chain = value
+
+var dodge_chain_left: float:
+	get:
+		return _dodge.chain_left
+	set(value):
+		_dodge.chain_left = value
+
+var dodge_cooldown_timer: float:
+	get:
+		return _dodge.cooldown_timer
+	set(value):
+		_dodge.cooldown_timer = value
+
+var air_dodges_left: int:
+	get:
+		return _dodge.air_dodges_left
+	set(value):
+		_dodge.air_dodges_left = value
+
+var riposte_left: float:
+	get:
+		return _riposte.left
+	set(value):
+		_riposte.left = value
+
+var riposte_target: Enemy:
+	get:
+		return _riposte.target
+	set(value):
+		_riposte.target = value
+
+var wall_dir: int:
+	get:
+		return _wall.direction
+	set(value):
+		_wall.direction = value
+
+var wall_jump_side: int:
+	get:
+		return _wall.jump_side
+	set(value):
+		_wall.jump_side = value
+
+var wall_coyote_timer: float:
+	get:
+		return _wall.coyote_timer
+	set(value):
+		_wall.coyote_timer = value
+
+var wall_lock_timer: float:
+	get:
+		return _wall.lock_timer
+	set(value):
+		_wall.lock_timer = value
+
+var wall_min_jump_timer: float:
+	get:
+		return _wall.min_jump_timer
+	set(value):
+		_wall.min_jump_timer = value
+
+var jump_peak: float:
+	get:
+		return _air.peak
+	set(value):
+		_air.peak = value
+
+var jump_distance: float:
+	get:
+		return _air.distance
+	set(value):
+		_air.distance = value
 
 var _crouched := false
-var _air_start := Vector2.ZERO
-var _was_on_floor := true
 var _stand_query := PhysicsShapeQueryParameters2D.new()
 
 
@@ -69,7 +136,7 @@ func _ready() -> void:
 	_stand_query.shape = shape
 	_stand_query.collision_mask = 1
 	fx.effects_root = get_parent()
-	air_dodges_left = movement.max_air_dodges
+	_dodge.initialize(movement.max_air_dodges)
 	visual.pivot_offset = visual.size * 0.5
 	Signals.attach(facing.direction_changed, _on_facing_direction_changed)
 	_on_facing_direction_changed(facing.direction)
@@ -92,9 +159,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var dt := TimeDirector.real_delta(delta)
 	if is_on_floor():
-		air_dodges_left = movement.max_air_dodges
+		_dodge.reset_on_floor(movement.max_air_dodges)
 		coyote_timer = movement.coyote_time
-		wall_jump_side = 0
+		_wall.on_floor()
 	else:
 		coyote_timer = maxf(coyote_timer - dt, 0.0)
 
@@ -105,37 +172,16 @@ func _physics_process(delta: float) -> void:
 
 	dash_cooldown_timer = maxf(dash_cooldown_timer - dt, 0.0)
 	flow.tick(self, dt)
-	riposte_left = maxf(riposte_left - dt, 0.0)
-	if riposte_left <= 0.0:
-		riposte_target = null
-	dodge_chain_left = maxf(0, dodge_chain_left - dt)
-	if dodge_chain_left <= 0.000001:
-		dodge_chain = 0
+	_riposte.tick(dt)
+	_dodge.tick(dt)
 	crossing_left = maxf(0, crossing_left - dt)
 	if crossing_left <= 0:
 		crossed_enemy = null
-	dodge_cooldown_timer = maxf(dodge_cooldown_timer - dt, 0.0)
-	wall_coyote_timer = maxf(wall_coyote_timer - dt, 0.0)
-	wall_lock_timer = maxf(wall_lock_timer - dt, 0.0)
-	wall_min_jump_timer = maxf(wall_min_jump_timer - dt, 0.0)
+	_wall.tick(dt)
 
-	_track_air_metrics()
-	if flow.guarding:
-		visual.modulate = Color(1.0, 0.85, 0.3) if flow.parry_left > 0 else Color(0.45, 0.7, 1.0)
-	else:
-		visual.modulate = Color(0.7, 0.9, 1.0, 0.8) if invulnerability.is_invulnerable() else Color.WHITE
-
-
-func _track_air_metrics() -> void:
-	var on_floor := is_on_floor()
-	if _was_on_floor and not on_floor:
-		_air_start = global_position
-		jump_peak = 0.0
-		jump_distance = 0.0
-	elif not on_floor:
-		jump_peak = maxf(jump_peak, _air_start.y - global_position.y)
-		jump_distance = absf(global_position.x - _air_start.x)
-	_was_on_floor = on_floor
+	_air.track(is_on_floor(), global_position)
+	visual.modulate = _visual_state.color(
+		flow.guarding, flow.parry_left, invulnerability.is_invulnerable())
 
 
 func can_jump() -> bool:
@@ -164,7 +210,7 @@ func can_dash() -> bool:
 
 
 func can_dodge(step := 0.0) -> bool:
-	return dodge_cooldown_timer <= step and (is_on_floor() or air_dodges_left > 0)
+	return _dodge.can_dodge(step, is_on_floor())
 
 
 # Après le mouvement, pendant la physique (Crouch vérifie le plafond).
@@ -178,15 +224,10 @@ func can_dodge_next_tick() -> bool:
 
 func begin_dodge() -> void:
 	crossed_enemy = null
-	if not is_on_floor():
-		air_dodges_left -= 1
-		# Casser la chute sans ajouter de hauteur ni recharger le double saut.
-		velocity.y = minf(velocity.y, 0)
-	dodge_chain = mini(3, dodge_chain + 1)
-	dodge_chain_left = movement.dodge_chain_window
-	dodge_cooldown_timer = movement.dodge_cooldown
-	if dodge_chain >= 3:
-		dodge_cooldown_timer += movement.dodge_fatigue_delay
+	var grounded := is_on_floor()
+	# Casser la chute sans ajouter de hauteur ni recharger le double saut.
+	velocity.y = PlayerLocomotion.dodge_entry_speed_y(velocity.y, grounded)
+	_dodge.begin_dodge(grounded, movement)
 
 
 func face_crossed_enemy() -> bool:
@@ -203,21 +244,28 @@ func face_crossed_enemy() -> bool:
 
 # Côté du mur (get_wall_normal pointe à l'opposé du mur).
 func wall_side() -> int:
-	return -int(signf(get_wall_normal().x))
+	return WallContactState.side_from_normal(get_wall_normal().x)
 
 
 func can_wall_slide() -> bool:
-	if is_on_floor() or not is_on_wall_only() or velocity.y <= 0.0:
-		return false
-	var side := wall_side()
-	if side == 0 or side == wall_jump_side:
-		return false
-	var input_dir := input_buffer.horizontal
-	return not is_zero_approx(input_dir) and int(signf(input_dir)) == side
+	return _wall.can_slide(is_on_floor(), is_on_wall_only(), velocity.y,
+			wall_side(), input_buffer.horizontal)
 
 
 func can_wall_jump() -> bool:
-	return input_buffer.is_buffered("jump") and wall_coyote_timer > 0.0
+	return input_buffer.is_buffered("jump") and _wall.coyote_timer > 0.0
+
+
+func is_wall_locked(elapsed := 0.0) -> bool:
+	return _wall.is_locked(elapsed)
+
+
+func begin_wall_slide(side: int) -> void:
+	_wall.enter_wall_slide(side, movement)
+
+
+func begin_wall_jump() -> void:
+	_wall.start_wall_jump(movement)
 
 
 # --- Interface Combatant ---
@@ -232,18 +280,14 @@ func can_perfect_dodge() -> bool:
 
 # Appelé par Combat quand un hit touche le joueur pendant ses i-frames.
 func notify_dodged_hit(result: HitResult) -> void:
-	if dodge_chain >= 3:
-		dodge_cooldown_timer = maxf(0, dodge_cooldown_timer - movement.dodge_fatigue_delay)
-	dodge_chain = 0
-	dodge_chain_left = 0
+	_dodge.on_perfect_dodge(movement)
 	if not is_on_floor():
 		flow.air_left = mini(3, flow.air_left + 1)
 	if combo.offset_ready:
 		combo.extend_offset(movement.riposte_window)
 	flow.reward_defense()
 	invulnerability.end_perfect_window()
-	riposte_left = movement.riposte_window
-	riposte_target = result.attacker as Enemy
+	_riposte.open(result.attacker as Enemy, movement.riposte_window)
 	GameState.record_stat(&"perfect_dodges")
 	attack_dodged.emit(result)
 	EventBus.perfect_dodge_performed.emit(result)
@@ -257,8 +301,7 @@ func defend(result: HitResult) -> String:
 
 func _interrupt_combo() -> void:
 	crossed_enemy = null
-	riposte_target = null
-	riposte_left = 0.0
+	_riposte.clear()
 	combo.clear()
 
 
@@ -291,8 +334,8 @@ func set_crouched(crouched: bool) -> void:
 	if _crouched == crouched:
 		return
 	_crouched = crouched
-	$CollisionShape2D.set_deferred("disabled", crouched)
-	$SlideShape.set_deferred("disabled", not crouched)
+	_body_shape.set_deferred("disabled", crouched)
+	_slide_shape.set_deferred("disabled", not crouched)
 	visual.offset_top = -32.0 if crouched else -64.0
 
 
@@ -305,7 +348,7 @@ func can_stand() -> bool:
 # --- Physique compensate pour le bullet time ---
 
 func apply_horizontal(delta: float) -> void:
-	if wall_lock_timer > 0.0:
+	if is_wall_locked():
 		return
 	var direction := input_buffer.horizontal
 	body_movement.accelerate(delta, direction)

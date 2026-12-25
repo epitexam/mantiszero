@@ -6,9 +6,9 @@ extends State
 
 func enter(_msg: Dictionary = {}) -> void:
 	var player := actor as Player
-	player.wall_dir = player.wall_side()
-	player.facing.set_direction(player.wall_dir)
-	player.wall_coyote_timer = player.movement.wall_coyote_time
+	var side := player.wall_side()
+	player.begin_wall_slide(side)
+	player.facing.set_direction(side)
 	player.velocity.y = PlayerLocomotion.wall_slide_clamp(player.velocity.y, player.movement)
 
 
@@ -25,7 +25,6 @@ func physics_update(delta: float) -> void:
 		state_machine.transition_to("fall")
 		return
 
-	player.wall_dir = player.wall_side()
-	player.wall_coyote_timer = player.movement.wall_coyote_time
+	player.begin_wall_slide(player.wall_side())
 	player.velocity.y = PlayerLocomotion.wall_slide_clamp(player.velocity.y, player.movement)
 	player.body_movement.move()

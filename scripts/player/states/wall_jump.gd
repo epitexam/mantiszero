@@ -10,22 +10,19 @@ func enter(_msg: Dictionary = {}) -> void:
 		player.movement.wall_jump_velocity
 	)
 	player.facing.set_direction(-player.wall_dir)
-	player.wall_jump_side = player.wall_dir
-	player.wall_lock_timer = player.movement.wall_jump_lock_time
-	player.wall_min_jump_timer = player.movement.wall_min_jump_time
-	player.wall_coyote_timer = 0.0
+	player.begin_wall_jump()
 	var _consumed := player.input_buffer.consume("jump")
 
 
 func allows_dodge_after(step: float) -> bool:
-	return (actor as Player).wall_lock_timer <= step
+	return not (actor as Player).is_wall_locked(step)
 
 
 func physics_update(delta: float) -> void:
 	var player := actor as Player
 	if allows_dodge_after(0.0) and try_dodge(player):
 		return
-	if player.wall_lock_timer <= 0 and player.flow.try_action(player, false):
+	if not player.is_wall_locked() and player.flow.try_action(player, false):
 		return
 	player.apply_horizontal(delta)
 	player.body_movement.apply_gravity(delta, player.input_buffer.down)

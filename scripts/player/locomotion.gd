@@ -6,6 +6,10 @@ static func dodge_braking(tuning: MovementData, elapsed: float, axis: float, dir
 	return elapsed >= tuning.dodge_burst and axis * direction < -0.25
 
 
+static func dodge_entry_speed_y(speed_y: float, grounded: bool) -> float:
+	return speed_y if grounded else minf(speed_y, 0.0)
+
+
 static func dodge_recovery(tuning: MovementData) -> float:
 	return maxf(tuning.dodge_iframes, tuning.dodge_recovery_cancel)
 

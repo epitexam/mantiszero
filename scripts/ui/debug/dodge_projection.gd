@@ -12,6 +12,7 @@ const Fall := preload("res://scripts/player/states/fall.gd")
 const WallSlide := preload("res://scripts/player/states/wall_slide.gd")
 const Guard := preload("res://scripts/player/states/guard.gd")
 const Crouch := preload("res://scripts/player/states/crouch.gd")
+const WallContact := preload("res://scripts/player/wall_contact_state.gd")
 
 enum Mode {
 	NONE,
@@ -85,6 +86,7 @@ var _braking := false
 var _start_dodge: bool
 var _timing := Dodgeable.Timing.BEFORE_MOVE
 var _attack: Attack
+var _wall_lock_timer := 0.0
 var _stopped := false
 
 
@@ -92,6 +94,7 @@ func _init(actor: Player, start_dodge := false) -> void:
 	player = actor
 	_axis = actor.input_buffer.horizontal
 	_down = actor.input_buffer.down
+	_wall_lock_timer = actor.wall_lock_timer
 	_body = Body.new(player)
 	_positions.append(_body.position)
 	_start_dodge = start_dodge
@@ -158,12 +161,11 @@ func at(tick: int) -> Vector2:
 			elif _timing == Dodgeable.Timing.AFTER_GRAVITY:
 				_gravity()
 			_start_dodge = false
-			_direction = int(signf(_axis)) if _axis != 0.0 else -player.facing.direction
+			_direction = Dodge.start_direction(_axis, player.facing.direction)
 			_mode = Mode.DODGE
 			_elapsed = 0.0
 			dodge_origin = _body.position
-			if not _body.grounded:
-				_body.speed.y = minf(_body.speed.y, 0)
+			_body.speed.y = PlayerLocomotion.dodge_entry_speed_y(_body.speed.y, _body.grounded)
 		elif _axis == 0.0 and _body.grounded and _body.speed.x == 0.0 and _body.speed.y >= 0.0 \
 				and _mode in [Mode.MOVE, Mode.GUARD, Mode.CROUCH]:
 			_stopped = true
@@ -210,9 +212,9 @@ func _advance() -> void:
 				while _attack.motion_due(_motion_index, _elapsed):
 					_body.speed = _attack.motion_velocity(_body.speed, _motion_index)
 					_motion_index += 1
-				if _elapsed + 0.000001 >= _attack.attack_data.duration:
+				if _attack.duration_reached(_elapsed):
 					_mode = Mode.MOVE
-			if player.wall_lock_timer <= _positions.size() * _step:
+			if not WallContact.locked_at(_wall_lock_timer, _positions.size() * _step):
 				var axis := 0.0 if _mode == Mode.GUARD else _axis
 				_body.speed.x = player.body_movement.horizontal_speed(_body.speed.x, axis, _body.grounded, _step)
 			_gravity()

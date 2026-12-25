@@ -148,8 +148,12 @@ func physics_update(delta: float) -> void:
 	if options & Cancel.LIGHT and player.input_buffer.consume("attack"):
 		_start_attack(player.combo.followup)
 		return
-	if _elapsed + 0.000001 >= _data.duration:
+	if duration_reached(_elapsed):
 		state_machine.transition_to("idle" if player.is_on_floor() else "fall")
+
+
+func duration_reached(elapsed_time: float) -> bool:
+	return elapsed_time + 0.000001 >= _data.duration
 
 
 func allows_dodge_after(step: float) -> bool:

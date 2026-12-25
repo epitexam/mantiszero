@@ -27,9 +27,7 @@ var _perfect := false
 func enter(_msg: Dictionary = {}) -> void:
 	var player := actor as Player
 	var tuning := player.movement
-	_direction = player.input_buffer.dodge_direction
-	if _direction == 0:
-		_direction = -player.facing.direction
+	_direction = start_direction(float(player.input_buffer.dodge_direction), player.facing.direction)
 	_elapsed = 0.0
 	_ghost_timer = 0.0
 	_braking = false
@@ -49,6 +47,10 @@ func exit() -> void:
 
 func _on_perfect(_hit: HitResult) -> void:
 	_perfect = true
+
+
+static func start_direction(axis: float, facing_direction: int) -> int:
+	return int(signf(axis)) if not is_zero_approx(axis) else -facing_direction
 
 
 static func speed_at(tuning: MovementData, time: float, dt: float, brake: bool) -> float:
