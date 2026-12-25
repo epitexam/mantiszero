@@ -20,10 +20,19 @@ func _check() -> void:
 		push_error("Les avertissements GDScript sont désactivés")
 		quit(1)
 		return
+	var config := FileAccess.get_file_as_string("res://project.godot")
+	if config.is_empty():
+		push_error("project.godot illisible")
+		quit(1)
+		return
 	for category: String in REQUIRED:
 		var path := "debug/gdscript/warnings/" + category
 		if ProjectSettings.get_setting(path) != 2:
 			push_error("Le contrôle strict est désactivé pour " + category)
+			quit(1)
+			return
+		if not _has_explicit_warning(config, category):
+			push_error("Le contrôle strict doit être écrit explicitement pour " + category)
 			quit(1)
 			return
 	if not _load_scripts("res://") or _count == 0:
@@ -31,6 +40,17 @@ func _check() -> void:
 		return
 	print("TYPAGE OK ", _count, " scripts")
 	quit()
+
+
+func _has_explicit_warning(config: String, category: String) -> bool:
+	var expected := "gdscript/warnings/" + category + "=2"
+	for raw_line: String in config.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.begins_with("#") or line.begins_with(";"):
+			continue
+		if line.replace(" ", "") == expected:
+			return true
+	return false
 
 
 func _load_scripts(directory: String) -> bool:
