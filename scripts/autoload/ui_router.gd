@@ -175,6 +175,7 @@ func menu_stack() -> MenuStack:
 func open_pause() -> void:
 	if has_screen(&"N02") or _ending or _showing_result() or is_blocking():
 		return
+	Debug.release_pause()
 	_pause.acquire(get_tree())
 	if push_screen(&"N02") == null:
 		_pause.release()
@@ -420,6 +421,7 @@ func _finish_run(id: StringName) -> void:
 	if _ending or _showing_result() or _modals.has_loading():
 		return
 	_ending = true
+	Debug.release_pause()
 	_pause.acquire(get_tree())
 	# Attendre la fin de Combat.resolve pour inclure le coup fatal dans le bilan.
 	_show_result.call_deferred(id)

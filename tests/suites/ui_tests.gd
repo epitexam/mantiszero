@@ -1,6 +1,54 @@
 extends "res://tests/suites/world_tests.gd"
 
 
+func _test_pause_coordinator() -> void:
+	var coordinator := PauseCoordinator
+	_check("Pause : état initial au repos", not tree.paused)
+	coordinator.acquire(coordinator.MENU)
+	coordinator.acquire(coordinator.DEBUG)
+	_check("Pause : raisons superposées", tree.paused)
+	coordinator.release(coordinator.MENU)
+	_check("Pause : debug maintient la pause", tree.paused)
+	coordinator.release(coordinator.DEBUG)
+	_check("Pause : libération complète", not tree.paused)
+	tree.paused = true
+	coordinator.acquire(coordinator.MENU)
+	coordinator.release(coordinator.MENU)
+	_check("Pause : pause externe préservée", tree.paused)
+	tree.paused = false
+	var debug_node := Debug
+	debug_node.toggle()
+	await _wait(2)
+	debug_node.toggle_pause()
+	UIRouter.open_pause()
+	_check("Pause : le menu remplace la pause debug",
+			tree.paused and not debug_node.owns_pause())
+	UIRouter.close_pause()
+	_check("Pause : fermeture du menu libère", not tree.paused)
+	if debug_node.is_open():
+		debug_node.toggle()
+	await _wait(2)
+	var writers: Array[String] = []
+	var pattern := RegEx.new()
+	var _compiled := pattern.compile("\\.paused\\s*=[^=]")
+	_collect_pause_writers("res://scripts", pattern, writers)
+	_check("Pause : un seul écrivain de SceneTree.paused", writers.is_empty())
+
+
+func _collect_pause_writers(directory: String, pattern: RegEx, writers: Array[String]) -> void:
+	for file in DirAccess.get_files_at(directory):
+		if file.get_extension() != "gd" or file == "pause_coordinator.gd":
+			continue
+		var text := FileAccess.get_file_as_string(directory.path_join(file))
+		for line: String in text.split("\n"):
+			if not line.strip_edges().begins_with("#") and pattern.search(line) != null:
+				writers.append(directory.path_join(file) + ": " + line.strip_edges())
+	for folder in DirAccess.get_directories_at(directory):
+		if folder.begins_with(".") or folder == "build":
+			continue
+		_collect_pause_writers(directory.path_join(folder), pattern, writers)
+
+
 func _test_ui_services() -> void:
 	# SettingsManager : aller-retour sur un fichier temporaire.
 	var settings := SettingsManager

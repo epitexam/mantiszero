@@ -1,21 +1,22 @@
 extends RefCounted
 
-# Une modale et un menu peuvent se succéder. Seule la pause prise par
-# le routeur est relâchée, y compris si une pause externe était déjà active.
-var _tree: SceneTree
-var _previous := false
+# Client du coordinateur de pause : n'écrit jamais SceneTree.paused.
+var _owned := false
 
 
-func acquire(tree: SceneTree) -> void:
-	if _tree:
+func acquire(_tree: SceneTree) -> void:
+	if _owned:
 		return
-	Debug.release_pause()
-	_tree = tree
-	_previous = tree.paused
-	tree.paused = true
+	_owned = true
+	PauseCoordinator.acquire(PauseCoordinator.MENU)
 
 
 func release() -> void:
-	if _tree:
-		_tree.paused = _previous
-		_tree = null
+	if not _owned:
+		return
+	_owned = false
+	PauseCoordinator.release(PauseCoordinator.MENU)
+
+
+func is_held() -> bool:
+	return _owned

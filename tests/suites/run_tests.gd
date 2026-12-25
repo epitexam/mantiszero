@@ -38,6 +38,7 @@ func _run() -> void:
 	await _test_level()
 	await _test_ui_services()
 	await _test_debug()
+	await _test_pause_coordinator()
 	await _test_endgame_screens()
 	await _test_menu_screens()
 	await _test_dialogue()

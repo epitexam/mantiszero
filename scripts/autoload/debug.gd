@@ -244,7 +244,7 @@ func toggle_pause() -> void:
 		release_pause()
 	elif not get_tree().paused:
 		_owns_pause = true
-		get_tree().paused = true
+		PauseCoordinator.acquire(PauseCoordinator.DEBUG)
 		_refresh_status()
 		trace_changed.emit()
 
@@ -286,14 +286,14 @@ func _begin_tick() -> void:
 	if not _owns_pause:
 		return
 	if _stepping:
-		get_tree().paused = true
 		_stepping = false
+		PauseCoordinator.resume(PauseCoordinator.DEBUG)
 		trace_changed.emit()
 	elif _step_pending:
 		_step_pending = false
 		if not UIRouter.is_blocking():
 			_stepping = true
-			get_tree().paused = false
+			PauseCoordinator.suspend(PauseCoordinator.DEBUG)
 
 
 func _physics_process(_delta: float) -> void:
@@ -307,7 +307,7 @@ func release_pause() -> void:
 		_stepping = false
 		history.offset = 0
 		_owns_pause = false
-		get_tree().paused = false
+		PauseCoordinator.release(PauseCoordinator.DEBUG)
 		_refresh_status()
 		trace_changed.emit()
 
