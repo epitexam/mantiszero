@@ -6,6 +6,10 @@ const SCRIPTS_ROOT := "res://scripts"
 const PAUSE_WRITER := "res://scripts/autoload/pause_coordinator.gd"
 const INPUT_WRITER := "res://scripts/ui/input_binding_registry.gd"
 const LEVELS_ROOT := "res://scripts/levels/"
+const DEBUG_MODULES_ROOT := "res://scripts/debug/"
+const DEBUG_UI_ROOT := "res://scripts/ui/debug/"
+const UI_ROUTER := "res://scripts/autoload/ui_router.gd"
+const ROUTER_MAX_LINES := 150
 
 var _failures := 0
 var _files: Array[String] = []
@@ -29,12 +33,25 @@ func _run() -> void:
 	var call_pattern := RegEx.new()
 	var _call_compiled := call_pattern.compile(
 		"\\b(?:confirm|toast|confirm_requested\\.emit|toast_requested\\.emit)\\s*\\(")
+	var router_coupling_pattern := RegEx.new()
+	var _router_coupling_compiled := router_coupling_pattern.compile("\\bUIRouter\\b")
+	var static_debug_pattern := RegEx.new()
+	var _static_debug_compiled := static_debug_pattern.compile(
+		"\\b(?:preload|load)\\s*\\(\\s*[\"']res://(?:scripts|scenes)/ui/debug/")
 	for path: String in _files:
 		var text := FileAccess.get_file_as_string(path)
 		_check_lines(path, text, pause_pattern, PAUSE_WRITER, "écriture de SceneTree.paused")
 		_check_lines(path, text, input_pattern, INPUT_WRITER, "mutation directe d'InputMap")
 		if path.begins_with(LEVELS_ROOT):
 			_check_lines(path, text, coupling_pattern, "", "appel UIRouter/Debug depuis les niveaux")
+		if path.begins_with(DEBUG_MODULES_ROOT):
+			_check_lines(path, text, router_coupling_pattern, "", "appel direct UIRouter depuis le debug")
+		if not path.begins_with(DEBUG_UI_ROOT):
+			_check_lines(path, text, static_debug_pattern, "", "référence statique à l'UI debug hors debug")
+		if path == UI_ROUTER:
+			var lines := text.count("\n") + (0 if text.ends_with("\n") else 1)
+			if lines > ROUTER_MAX_LINES:
+				_fail("%s : %d lignes > %d (façade attendue)" % [path, lines, ROUTER_MAX_LINES])
 		_check_untranslated_calls(path, text, call_pattern)
 	if _failures == 0:
 		print("ARCHITECTURE OK")
