@@ -110,6 +110,7 @@ func _test_pause_render(sandbox: Sandbox) -> void:
 	var router := UIRouter
 	var hud := sandbox.get_node("HUD") as CanvasLayer
 	var display := hud.get_node("CombatDisplay") as Display
+	_check("HUD exposé par le contrat de couverture", hud.is_in_group(SceneCover.HUD_GROUP))
 	tree.current_scene = sandbox
 	Debug.toggle()
 	await _wait(3)

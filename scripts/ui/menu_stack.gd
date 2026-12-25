@@ -6,8 +6,6 @@ signal screen_popped(id: StringName)
 signal screen_added(screen: MenuScreen)
 signal screen_removed(screen: MenuScreen)
 
-const Signals := preload("res://scripts/components/signal_link.gd")
-
 const SCREEN_PATHS := {
 	&"N00": "res://scenes/ui/screens/title_screen.tscn",
 	&"N01": "res://scenes/ui/screens/main_menu.tscn",
@@ -23,18 +21,17 @@ const SCREEN_PATHS := {
 }
 
 var _layer: CanvasLayer
-var _can_restore_hud: Callable
 var _stack: Array[MenuScreen] = []
 var _focus_memory: Array[WeakRef] = []
 var _boot_screen: MenuScreen
-var _covered_scene: CanvasItem
-var _covered_hud: CanvasLayer
 var _screens: Dictionary[StringName, PackedScene] = {}
+var _cover_controller := SceneCoverController.new()
+var _transitions := MenuTransitions.new()
 
 
 func setup(layer: CanvasLayer, can_restore_hud := Callable()) -> void:
 	_layer = layer
-	_can_restore_hud = can_restore_hud
+	_cover_controller.setup(can_restore_hud)
 
 
 func push_screen(id: StringName,
@@ -61,7 +58,7 @@ func push_screen(id: StringName,
 	_stack.push_back(screen)
 	screen_added.emit(screen)
 	screen.on_context(context)
-	_animate_enter(screen)
+	_transitions.enter(screen, _cover_controller, _stack, get_tree())
 	_focus_screen.call_deferred(screen)
 	screen_pushed.emit(id)
 	return screen
@@ -73,7 +70,7 @@ func pop_screen() -> MenuScreen:
 	var screen: MenuScreen = _stack.pop_back()
 	var id := screen.screen_id
 	if _stack.is_empty():
-		_restore_scene()
+		_cover_controller.restore()
 	_detach(screen)
 	var memory: WeakRef = _focus_memory.pop_back() if not _focus_memory.is_empty() else null
 	if not _stack.is_empty():
@@ -93,7 +90,7 @@ func clear() -> void:
 		_detach(screen)
 	_stack.clear()
 	_focus_memory.clear()
-	_restore_scene()
+	_cover_controller.restore()
 
 
 func has_screen(id: StringName) -> bool:
@@ -154,42 +151,3 @@ func _detach(node: Node) -> void:
 	if parent != null:
 		parent.remove_child(node)
 	node.queue_free()
-
-
-func _cover_scene(screen: MenuScreen) -> void:
-	if _stack.is_empty() or _stack.front() != screen or is_instance_valid(_covered_scene):
-		return
-	var scene := get_tree().current_scene
-	if screen.screen_id == &"N01" and scene is MenuScreen and (scene as MenuScreen).visible:
-		_covered_scene = scene
-	elif screen.screen_id == &"N02" and scene is Node2D:
-		if (scene as Node2D).visible:
-			_covered_scene = scene
-		var hud := scene.get_node_or_null("HUD") as CanvasLayer
-		if hud != null and hud.visible:
-			_covered_hud = hud
-			hud.hide()
-	if is_instance_valid(_covered_scene):
-		_covered_scene.hide()
-
-
-func _restore_scene() -> void:
-	if is_instance_valid(_covered_scene):
-		_covered_scene.show()
-	if is_instance_valid(_covered_hud) and (
-			not _can_restore_hud.is_valid() or _can_restore_hud.call()):
-		_covered_hud.show()
-	_covered_scene = null
-	_covered_hud = null
-
-
-func _animate_enter(screen: MenuScreen) -> void:
-	# La pause doit être opaque dès la première image, même en plein combat.
-	if screen.screen_id == &"N02" or SettingsManager.reduced_motion:
-		_cover_scene(screen)
-		return
-	screen.modulate.a = 0.0
-	var tween := screen.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT) \
-		.set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	var _fade := tween.tween_property(screen, "modulate:a", 1.0, UiTokens.MOTION_ENTER)
-	Signals.attach(tween.finished, _cover_scene.bind(screen))
