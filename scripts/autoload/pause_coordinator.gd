@@ -5,6 +5,7 @@ extends Node
 # déjà active avant la première demande, est préservée puis restaurée.
 
 signal paused_changed(paused: bool)
+signal reason_acquired(reason: StringName)
 
 const MENU := &"menu"
 const RESULT := &"result"
@@ -29,6 +30,7 @@ func acquire(reason: StringName) -> void:
 	_reasons.append(reason)
 	_suspended.erase(reason)
 	_apply()
+	reason_acquired.emit(reason)
 
 
 func release(reason: StringName) -> void:

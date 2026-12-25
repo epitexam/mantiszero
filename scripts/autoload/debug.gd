@@ -77,6 +77,10 @@ func _ready() -> void:
 	add_child(_status_timer)
 	Signals.attach(EventBus.hit_resolved, _on_hit_resolved)
 	Signals.attach(EventBus.perfect_dodge_performed, _on_perfect_dodge)
+	Signals.attach(EventBus.result_opened, finish_run)
+	Signals.attach(EventBus.result_closed, leave_result)
+	Signals.attach(EventBus.debug_layer_requested, _on_debug_layer_requested)
+	Signals.attach(PauseCoordinator.reason_acquired, _on_pause_reason_acquired)
 
 
 func is_available() -> bool:
@@ -350,6 +354,15 @@ func _on_perfect_dodge(_result: HitResult) -> void:
 
 func owns_pause() -> bool:
 	return _owns_pause
+
+
+func _on_debug_layer_requested(wanted: bool) -> void:
+	visible = _available and wanted
+
+
+func _on_pause_reason_acquired(reason: StringName) -> void:
+	if reason != PauseCoordinator.DEBUG and _owns_pause:
+		release_pause()
 
 
 func _process(_delta: float) -> void:

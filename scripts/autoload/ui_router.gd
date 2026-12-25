@@ -1,34 +1,37 @@
 extends Node
 
-# Autoload "UIRouter" : pile de navigation des menus N00-N11, pause du jeu,
+# Autoload "UIRouter" : façade de navigation des menus N00-N11, pause du jeu,
 # modales, toasts et écrans de chargement.
 # Signal Up / Call Down : les écrans émettent action_requested, le router
-# décide de la navigation et appelle leurs méthodes publiques.
+# décide de la navigation et appelle leurs méthodes publiques. Les flux
+# concrets vivent dans scripts/ui/router/.
 
 signal screen_pushed(screen_id: StringName)
 signal screen_popped(screen_id: StringName)
 
 const Signals := preload("res://scripts/components/signal_link.gd")
+const MenuPause := preload("res://scripts/ui/menu_pause.gd")
+const CampaignFlow := preload("res://scripts/ui/router/campaign_flow.gd")
+const ResultFlow := preload("res://scripts/ui/router/result_flow.gd")
+const TransitionGate := preload("res://scripts/ui/router/transition_gate.gd")
+const ActionRouter := preload("res://scripts/ui/router/action_router.gd")
 
 const MENU_LAYER := 20
 const MODAL_LAYER := 30
+const TITLE_SCENE := TransitionGate.TITLE_SCENE
+const GAMEPLAY_SCENE := TransitionGate.GAMEPLAY_SCENE
 
-const TITLE_SCENE := "res://scenes/ui/screens/title_screen.tscn"
-const GAMEPLAY_SCENE := "res://scenes/levels/level.tscn"
-const World := preload("res://scripts/levels/world_manager.gd")
-const CampaignRoutes := preload("res://scripts/levels/campaign_routes.gd")
-const MenuPause := preload("res://scripts/ui/menu_pause.gd")
-
-var _routes := CampaignRoutes.new()
+var _campaign := CampaignFlow.new()
+var _results := ResultFlow.new()
+var _actions := ActionRouter.new()
 var _pause := MenuPause.new()
-var _ending := false
 var last_action := ""
 
 var _menu_layer: CanvasLayer
 var _modal_layer: CanvasLayer
 var _menu: MenuStack
 var _modals: UIModals
-var _game_scene: PackedScene
+var _transition: TransitionGate
 
 
 func _ready() -> void:
@@ -43,7 +46,7 @@ func _ready() -> void:
 	_menu = MenuStack.new()
 	_menu.name = "MenuStack"
 	add_child(_menu)
-	_menu.setup(_menu_layer, func() -> bool: return not _ending)
+	_menu.setup(_menu_layer, func() -> bool: return not _results.is_ending())
 	Signals.attach(_menu.screen_added, _on_screen_added)
 	Signals.attach(_menu.screen_removed, _on_screen_removed)
 	Signals.attach(_menu.screen_pushed, screen_pushed.emit)
@@ -54,15 +57,46 @@ func _ready() -> void:
 	add_child(_modal_layer)
 	_modals = UIModals.new(_modal_layer)
 	Signals.attach(_modals.blocking_changed, _set_menu_blocked)
-	Signals.attach(_modals.load_completed, _on_load_completed)
-	Signals.attach(_modals.load_failed, _on_load_failed)
 	Signals.attach(EventBus.controller_disconnected, _on_controller_disconnected)
 	Signals.attach(EventBus.player_died, _on_player_died)
 	Signals.attach(EventBus.mission_completed, _on_mission_completed)
+	_transition = TransitionGate.new(_modals, get_tree())
+	Signals.attach(_transition.scene_committed, clear_stack)
+	Signals.attach(_transition.toast_requested, toast)
+	Signals.attach(_campaign.travel_requested, _transition.request_travel)
+	Signals.attach(_campaign.screen_requested, _open_screen)
+	Signals.attach(_campaign.confirm_requested, confirm)
+	Signals.attach(_campaign.toast_requested, toast)
+	Signals.attach(_campaign.quit_requested, _quit)
+	Signals.attach(_campaign.reload_requested, _reload_scene)
+	Signals.attach(_results.show_requested, _show_result)
+	_bind_actions()
 	# La scène de démarrage (N00) n'est pas poussée par le router : on connecte
 	# son action_requested pour que ses boutons puissent naviguer.
 	Signals.attach(get_tree().scene_changed, _sync_boot_screen)
 	_sync_boot_screen.call_deferred()
+
+
+func _bind_actions() -> void:
+	_actions.bind(MenuActions.BACK, pop_screen)
+	_actions.bind(MenuActions.MAIN_MENU, _open_screen.bind(&"N01"))
+	_actions.bind(MenuActions.SETTINGS, _open_screen.bind(&"N03"))
+	_actions.bind(MenuActions.VIDEO, _open_screen.bind(&"N04"))
+	_actions.bind(MenuActions.KEYBINDS, _open_screen.bind(&"N06"))
+	_actions.bind(MenuActions.MENU_CONTROLS, _open_screen.bind(&"N07"))
+	_actions.bind(MenuActions.CREDITS, _open_screen.bind(&"N11"))
+	_actions.bind(MenuActions.LEVEL_SELECT, _open_screen.bind(&"N05"))
+	_actions.bind(MenuActions.PAUSE_RESUME, close_pause)
+	_actions.bind(MenuActions.GAME_RESTART, restart_game)
+	_actions.bind(MenuActions.GAME_NEXT_SECTOR, deploy_next_sector)
+	_actions.bind(MenuActions.GAME_REPLAY, replay_sector)
+	_actions.bind_payload(MenuActions.GAME_DEPLOY, _request_deploy)
+	_actions.bind(MenuActions.GAME_QUIT, request_quit)
+	_actions.bind(MenuActions.CONTINUE, continue_game)
+	_actions.bind(MenuActions.NEW_GAME, new_game)
+	_actions.bind(MenuActions.TITLE, return_to_title)
+	_actions.bind(MenuActions.SETTINGS_APPLY, _apply_settings)
+	_actions.bind(MenuActions.SETTINGS_RESET, _reset_settings)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -151,7 +185,7 @@ func _discard_and_pop() -> void:
 
 func clear_stack(keep_paused := false) -> void:
 	if _showing_result():
-		Debug.leave_result()
+		EventBus.result_closed.emit()
 	_menu.clear()
 	_sync_debug_layer(is_blocking())
 	if not keep_paused:
@@ -173,9 +207,8 @@ func menu_stack() -> MenuStack:
 # --- Pause ---
 
 func open_pause() -> void:
-	if has_screen(&"N02") or _ending or _showing_result() or is_blocking():
+	if has_screen(&"N02") or _results.is_ending() or _showing_result() or is_blocking():
 		return
-	Debug.release_pause()
 	_pause.acquire(get_tree())
 	if push_screen(&"N02") == null:
 		_pause.release()
@@ -196,77 +229,57 @@ func toggle_pause() -> void:
 # --- Flux de jeu ---
 
 func continue_game(path := GameState.campaign_path) -> void:
-	var snapshot := _routes.continue_from(path)
-	if snapshot.get(TravelRequest.FROM_BACKUP, false):
-		toast(tr("BACKUP RESTORED"))
-	if snapshot.is_empty():
-		toast(tr("LOAD FAILED") if GameState.has_save(path) else tr("NO SAVE DATA"))
-		return
-	_request_travel(snapshot)
+	_campaign.continue_game(path)
 
 
 func new_game() -> void:
-	if GameState.has_save():
-		confirm("OVERWRITE SAVE",
-				"The existing campaign profile will be replaced.",
-				_start_new_game)
-	else:
-		_start_new_game()
+	_campaign.new_game()
 
 
-func _start_new_game() -> void:
-	_open_screen(&"N05")
-
-
-func deploy(level_id: String, cell: Vector2i, mode := &"new") -> void:
-	_request_travel(_routes.destination(level_id, cell, mode))
-
-
-func _request_travel(request: Dictionary) -> void:
-	if request.is_empty():
-		toast(tr("LOAD FAILED"))
-		return
-	if _modals.has_loading():
-		return
-	GameState.pending_travel = request
-	show_loading(GAMEPLAY_SCENE, "SECTOR")
-	if not _modals.has_loading():
-		GameState.pending_travel = {}
+func deploy(level_id: String, cell: Vector2i, mode: StringName = &"new") -> void:
+	_campaign.deploy(level_id, cell, mode)
 
 
 func return_to_title() -> void:
-	show_loading(TITLE_SCENE, "MANTISZERO")
+	_transition.return_to_title()
 
 
 func restart_game() -> void:
-	var world := get_tree().current_scene
-	var campaign := world as World
-	if campaign and not GameState.checkpoint.is_empty():
-		var entry := GameState.checkpoint
-		var level_id: String = entry.level_id
-		var cell: Vector2i = entry.cell
-		if campaign.can_restore(level_id, cell):
-			_request_travel(entry.duplicate(true))
-		else:
-			toast(tr("LOAD FAILED"))
-	elif world:
-		if get_tree().reload_current_scene() == OK:
-			clear_stack()
-		else:
-			toast(tr("LOAD FAILED"))
+	_campaign.restart_game(get_tree().current_scene)
 
 
 func deploy_next_sector() -> void:
-	_request_travel(_routes.sector(false))
+	_campaign.deploy_next_sector()
 
 
 func replay_sector() -> void:
-	_request_travel(_routes.sector(true))
+	_campaign.replay_sector()
 
 
 func request_quit() -> void:
-	confirm("QUIT TO DESKTOP", "Unsaved progress will be lost.",
-			func() -> void: get_tree().quit())
+	_campaign.request_quit()
+
+
+func _request_deploy(payload: Variant) -> void:
+	_campaign.request_deploy(payload)
+
+
+func _quit() -> void:
+	get_tree().quit()
+
+
+func _reload_scene() -> void:
+	if _transition.reload_scene():
+		clear_stack()
+
+
+func _apply_settings() -> void:
+	toast(tr("SETTINGS SAVED") if SettingsManager.save_settings() == OK else tr("SAVE FAILED"))
+
+
+func _reset_settings() -> void:
+	SettingsManager.reset_to_defaults()
+	toast(tr("SETTINGS RESET"))
 
 
 # --- Modales & toasts ---
@@ -283,22 +296,7 @@ func toast(message: String) -> void:
 # --- Chargement de scène ---
 
 func show_loading(path: String, title := "LOADING") -> void:
-	_modals.show_loading(path, title, _game_scene if path == GAMEPLAY_SCENE else null)
-
-
-func _on_load_completed(scene: PackedScene) -> void:
-	if not scene or get_tree().change_scene_to_packed(scene) != OK:
-		GameState.pending_travel = {}
-		toast(tr("LOAD FAILED"))
-		return
-	if scene.resource_path == GAMEPLAY_SCENE:
-		_game_scene = scene
-	clear_stack()
-
-
-func _on_load_failed(message: String) -> void:
-	GameState.pending_travel = {}
-	toast(message)
+	_transition.show_loading(path, title)
 
 
 ## Vrai tant qu'une modale ou un chargement bloque les menus sous-jacents.
@@ -320,94 +318,17 @@ func _set_menu_blocked(blocked: bool) -> void:
 # Le calque N08 passe devant les menus et les modales. Le masquer sans
 # fermer ses panneaux conserve la disposition et la trace de combat.
 func _sync_debug_layer(modal_open: bool) -> void:
-	Debug.visible = Debug.is_available() and not modal_open and not has_screen(&"N02")
+	EventBus.debug_layer_requested.emit(not modal_open and not has_screen(&"N02"))
 
 
 # --- Dispatch des actions d'écran ---
 
 func _on_screen_action(action: StringName, payload: Variant) -> void:
 	last_action = String(action)
-	match action:
-		MenuActions.BACK:
-			pop_screen()
-		MenuActions.MAIN_MENU:
-			_open_screen(&"N01")
-		MenuActions.SETTINGS:
-			_open_screen(&"N03")
-		MenuActions.VIDEO:
-			_open_screen(&"N04")
-		MenuActions.KEYBINDS:
-			_open_screen(&"N06")
-		MenuActions.MENU_CONTROLS:
-			_open_screen(&"N07")
-		MenuActions.CREDITS:
-			_open_screen(&"N11")
-		MenuActions.LEVEL_SELECT:
-			_open_screen(&"N05")
-		MenuActions.PAUSE_RESUME:
-			close_pause()
-		MenuActions.GAME_RESTART:
-			restart_game()
-		MenuActions.GAME_NEXT_SECTOR:
-			deploy_next_sector()
-		MenuActions.GAME_REPLAY:
-			replay_sector()
-		MenuActions.GAME_DEPLOY:
-			_request_deploy(payload)
-		MenuActions.GAME_QUIT:
-			request_quit()
-		MenuActions.CONTINUE:
-			continue_game()
-		MenuActions.NEW_GAME:
-			new_game()
-		MenuActions.TITLE:
-			return_to_title()
-		MenuActions.SETTINGS_APPLY:
-			toast(tr("SETTINGS SAVED") if SettingsManager.save_settings() == OK else tr("SAVE FAILED"))
-		MenuActions.SETTINGS_RESET:
-			SettingsManager.reset_to_defaults()
-			toast(tr("SETTINGS RESET"))
-		_:
-			push_warning("UIRouter : action inconnue %s" % action)
+	var _handled := _actions.dispatch(action, payload)
 
 
-func _request_deploy(payload: Variant) -> void:
-	if not payload is Dictionary:
-		return
-	var data: Dictionary = payload
-	var level_id := str(data.get(TravelRequest.LEVEL_ID, "level_01"))
-	var catalog := _routes.catalog
-	var level := catalog.get_level(level_id) if catalog != null else null
-	var label := level.display_name if level != null else level_id.to_upper()
-	confirm(tr("DEPLOY TO SECTOR"),
-			tr("%s // CONFIRM DEPLOYMENT") % label,
-			_deploy_from_payload.bind(payload))
-
-
-func _deploy_from_payload(payload: Variant) -> void:
-	if not payload is Dictionary:
-		return
-	var data: Dictionary = payload
-	var level_id: String = str(data.get(TravelRequest.LEVEL_ID, "level_01"))
-	var cell := Vector2i.ZERO
-	var stored: Variant = data.get(TravelRequest.CELL, Vector2i.ZERO)
-	if stored is Vector2i:
-		cell = stored
-	elif stored is Array:
-		var pair: Array = stored
-		if pair.size() != 2 or not (pair[0] is int or pair[0] is float) or not (pair[1] is int or pair[1] is float):
-			toast(tr("LOAD FAILED"))
-			return
-		var x: float = pair[0]
-		var y: float = pair[1]
-		cell = Vector2i(int(x), int(y))
-	else:
-		toast(tr("LOAD FAILED"))
-		return
-	deploy(level_id, cell)
-
-
-# --- Périphériques ---
+# --- Fins de partie ---
 
 func _on_player_died() -> void:
 	_finish_run(&"N09")
@@ -418,21 +339,16 @@ func _on_mission_completed(_stats: Dictionary[StringName, int]) -> void:
 
 
 func _finish_run(id: StringName) -> void:
-	if _ending or _showing_result() or _modals.has_loading():
+	if not _results.finish(id, _showing_result(), _modals.has_loading()):
 		return
-	_ending = true
-	Debug.release_pause()
 	_pause.acquire(get_tree())
-	# Attendre la fin de Combat.resolve pour inclure le coup fatal dans le bilan.
-	_show_result.call_deferred(id)
 
 
 func _show_result(id: StringName) -> void:
-	TimeDirector.reset_effects()
-	Debug.finish_run()
+	_results.prepare_result()
 	_modals.dismiss()
 	clear_stack(true)
-	_ending = false
+	_results.complete_result()
 	_open_screen(id)
 
 
@@ -446,7 +362,7 @@ func inspect_ui() -> Dictionary:
 	var modal := _modals.modal_state()
 	var owner_name := "NONE"
 	if get_tree().paused:
-		owner_name = "DEBUG" if Debug.owns_pause() else (stack[-1] if stack else modal)
+		owner_name = "DEBUG" if PauseCoordinator.is_held(PauseCoordinator.DEBUG) else (stack[-1] if stack else modal)
 		if owner_name == "NONE":
 			owner_name = "EXTERNAL"
 	return {
@@ -460,10 +376,10 @@ func inspect_ui() -> Dictionary:
 
 
 func _on_controller_disconnected() -> void:
-	if _menu.is_empty() and not is_blocking() and not _ending:
+	if _menu.is_empty() and not is_blocking() and not _results.is_ending():
 		_pause.acquire(get_tree())
-		confirm("CONTROLLER DISCONNECTED",
-				"Reconnect the controller or continue with keyboard.",
+		confirm(tr("CONTROLLER DISCONNECTED"),
+				tr("Reconnect the controller or continue with keyboard."),
 				_pause.release, _pause.release)
 	else:
-		toast("CONTROLLER DISCONNECTED")
+		toast(tr("CONTROLLER DISCONNECTED"))

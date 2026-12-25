@@ -16,3 +16,9 @@ signal player_died
 signal mission_completed(stats: Dictionary[StringName, int])
 @warning_ignore("unused_signal")
 signal controller_disconnected
+@warning_ignore("unused_signal")
+signal result_opened
+@warning_ignore("unused_signal")
+signal result_closed
+@warning_ignore("unused_signal")
+signal debug_layer_requested(visible: bool)
