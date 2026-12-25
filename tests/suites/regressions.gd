@@ -105,7 +105,51 @@ func check_settings() -> void:
 	var stored := ConfigFile.new()
 	check("Relecture des réglages", stored.load(path) == OK)
 	check("Autres entrées préservées", str(stored.get_value("input", "dodge")) == "bad data")
+	# Aller-retour d'un remappage.
+	var remap := InputEventKey.new()
+	remap.physical_keycode = KEY_Q
+	InputBindingRegistry.set_binding(&"jump", 0, remap)
+	check("Sauvegarde du remappage",
+			settings.save_input_overrides(InputBindingRegistry.GAMEPLAY_ACTIONS, path) == OK)
+	InputMap.load_from_project_settings()
+	MenuInput.ensure_defaults()
+	settings.load_settings(path)
+	settings.apply_input_overrides()
+	check("Remappage restauré", InputMap.action_has_event(&"jump", remap))
 	check("Nettoyage des réglages", DirAccess.remove_absolute(path) == OK)
+
+	# Écriture atomique, secours .bak, fichier corrompu et reset persistant.
+	var store_path := "user://settings_store_%d.cfg" % OS.get_process_id()
+	var backup_path := store_path + ".bak"
+	settings.reset_to_defaults()
+	check("Première sauvegarde des réglages", settings.save_settings(store_path) == OK)
+	settings.master_volume = 0.3
+	check("Seconde sauvegarde des réglages", settings.save_settings(store_path) == OK)
+	var backup := ConfigFile.new()
+	var backup_loaded := backup.load(backup_path) == OK
+	var backup_master: float = backup.get_value("audio", "master", 0.0)
+	check("Sauvegarde de secours lisible",
+			backup_loaded and is_equal_approx(backup_master, 1.0))
+	var corrupt := FileAccess.open(store_path, FileAccess.WRITE)
+	check("Écriture d'un fichier corrompu", corrupt != null and corrupt.store_string("[audio\nmaster = {"))
+	if corrupt:
+		corrupt.close()
+	settings.master_volume = 0.9
+	settings.load_settings(store_path)
+	check("Réglages corrompus remplacés par les défauts",
+			is_equal_approx(settings.master_volume, 1.0) and settings.fps_limit == 60)
+	settings.master_volume = 0.2
+	settings.reset_to_defaults()
+	check("Reset applique les défauts", is_equal_approx(settings.master_volume, 1.0))
+	check("Reset sauvegardé", settings.save_settings(store_path) == OK)
+	settings.master_volume = 0.2
+	settings.load_settings(store_path)
+	check("Reset persistant", is_equal_approx(settings.master_volume, 1.0))
+	check("Répertoire absent signalé",
+			settings.save_settings("user://missing_directory/settings.cfg") != OK)
+	for file: String in [store_path, backup_path, store_path + ".tmp", store_path + ".bak.tmp"]:
+		if FileAccess.file_exists(file):
+			var _removed := DirAccess.remove_absolute(file)
 	settings.load_settings()
 	settings.apply_input_overrides()
 
