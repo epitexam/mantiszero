@@ -21,18 +21,48 @@ L'ordre compte : un autoload ne doit lire que ceux qui le précèdent.
 | 2 | `TimeDirector` | Hitstop, ralenti, `Engine.time_scale`, cadence du monde. |
 | 3 | `Combat` | Résolution unique des hits et visibilité de ligne. |
 | 4 | `GameState` | Graine persistante : drapeaux, statistiques, point de reprise. |
-| 5 | `SettingsManager` | `user://settings.cfg`, application audio/vidéo/inputs. |
-| 6 | `UIRouter` | Façade de navigation des menus et des fins de partie. |
-| 7 | `InputPromptManager` | Dernier périphérique actif, libellés de touches. |
-| 8 | `Debug` | Panneau N08, historique, export JSON (builds de debug). |
+| 5 | `PauseCoordinator` | Propriétaire unique de `SceneTree.paused` (raisons `menu`, `result`, `modal`, `debug`, `system`). |
+| 6 | `SettingsManager` | `user://settings.cfg`, application audio/vidéo/inputs. |
+| 7 | `UIRouter` | Façade de navigation des menus et des fins de partie. |
+| 8 | `InputPromptManager` | Dernier périphérique actif, libellés de touches. |
+| 9 | `Debug` | Panneau N08, historique, export JSON (builds de debug). |
 
-`UIRouter` délègue la pile d'écrans à `MenuStack` et les modales à `UIModals`
-(enfants de l'autoload, pas des autoloads). `scripts/autoload/trace_contracts.gd`
-n'est **pas** un autoload : c'est le contrat préchargé par `Debug` et implémenté
-par les outils exclus de la release. Le panneau N08 suit le même principe :
-`scripts/ui/debug_overlay_contract.gd` (embarqué) définit son interface typée,
-l'implémentation vit dans `scripts/ui/debug/` et `scenes/ui/debug/`, exclues de
-la release.
+`UIRouter` est une façade de **150 lignes maximum** (vérifiée par
+`tests/check_architecture.gd`) dont l'API publique, les signaux et
+`last_action` restent stables. L'assemblage et les flux vivent dans
+`scripts/ui/router/`, sous `RouterAssembly` :
+
+| Module | Responsabilité |
+|---|---|
+| `router_assembly.gd` | Composition des flux, injection des dépendances et orchestration des transitions inter-services. |
+| `router_view.gd` | Création de `MenuLayer`, `ModalLayer`, `MenuStack` et `UIModals` sous l'autoload. |
+| `navigation_flow.gd` | Pile d'écrans, écran titre N00, détection N09/N10, confirmations et signaux d'écran. |
+| `pause_flow.gd` | Ouverture/fermeture/bascule N02 via `MenuPause` et `PauseCoordinator`, sans écriture directe de `SceneTree.paused`. |
+| `router_input.gd` | Échap/B, retour au titre et ouverture de pause. |
+| `router_actions.gd`, `action_router.gd` | Table `MenuActions`, dispatch des actions et handlers de réglages. |
+| `router_events.gd` | Abonnements `EventBus` et messages traduits. |
+| `router_inspector.gd` | Construction de `inspect_ui()`. |
+| `router_visibility.gd` | Synchronisation calque de debug/UI et émission de `EventBus.ui_blocking_changed(blocked)`. |
+| `campaign_flow.gd`, `result_flow.gd`, `transition_gate.gd` | Campagne, fins de partie et chargements de scènes ; `TransitionGate` accepte un chargeur injectable pour les tests. |
+
+`Debug` (`scripts/autoload/debug.gd`) est un adaptateur mince qui hérite de
+`DebugController` (`scripts/debug/debug_controller.gd`). Il injecte le snapshot
+UI par `set_ui_snapshot_provider(Callable(UIRouter, "inspect_ui"))` avant
+`super._ready()`. Toute la logique vit dans `scripts/debug/` :
+
+- `debug_input_router.gd` traduit les raccourcis clavier en intentions ;
+- `debug_session.gd` porte la trace, les compteurs, la capture et le post-mortem ;
+- `debug_overlay_host.gd`, `debug_time_controls.gd`, `debug_recorder.gd`,
+  `debug_quick_actions.gd`, `debug_shortcuts.gd` et `debug_report_exporter.gd`
+  portent l'overlay, la pause debug, l'enregistrement et l'export.
+
+`scripts/debug/*` ne référence jamais `UIRouter` directement : l'état de
+blocage UI arrive par `EventBus.ui_blocking_changed` et le snapshot UI est
+injecté dans `DebugReportExporter.export`. La disponibilité reste conditionnée
+par `OS.is_debug_build()` et des sondes `ResourceLoader.exists`. Le contrat
+`scripts/autoload/trace_contracts.gd` et `scripts/ui/debug_overlay_contract.gd`
+sont embarqués même en release ; l'implémentation `scripts/ui/debug/` et
+`scenes/ui/debug/` reste exclue du paquet de production.
 
 ## Flux principal
 
@@ -48,7 +78,8 @@ la release.
 - **Descendante** : appel de méthodes (`UIRouter` -> `MenuScreen`,
   `WorldManager` -> `Room`).
 - **Montante** : signaux (`Room.exit_requested`, `MenuScreen.action_requested`,
-  `Health.died`, `EventBus.*`).
+  `Health.died`, `EventBus.*`, dont `EventBus.ui_blocking_changed` pour le
+  blocage des modales).
 - Les écrans et les salles ne se connaissent pas entre eux ; l'ancêtre commun
   (router ou monde) fait le lien.
 - `Signals.attach()` (`scripts/components/signal_link.gd`) est la connexion
@@ -144,6 +175,16 @@ l'annonce des toasts.
 ```bash
 godot --headless --import
 godot --headless --script tests/check_types.gd
+godot --headless --script tests/check_architecture.gd
 godot --headless --fixed-fps 60 --script tests/run_tests.gd
+godot --headless --fixed-fps 60 --script tests/low_tps_probe.gd
 tests/check_project.sh
 ```
+
+Garde-fous statiques de `tests/check_architecture.gd` : taille maximale de la
+façade `ui_router.gd`, absence de `UIRouter` dans `scripts/debug/`, absence de
+référence statique à `scripts/ui/debug/` ou `scenes/ui/debug/` hors de
+`scripts/ui/debug/`, écriture unique de `SceneTree.paused` et `InputMap`.
+`tests/low_tps_probe.gd` bascule temporairement la physique à 10 TPS (28 px par
+tick en course), vérifie déplacement, téléportation/spawn et prédiction du
+guide jusqu'au contact réel, puis restaure le réglage initial.
