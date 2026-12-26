@@ -728,6 +728,51 @@ func _test_localization() -> void:
 	TranslationServer.set_locale(previous)
 
 
+func _test_ui_scale_isolation() -> void:
+	var previous_size: Vector2i = tree.root.size
+	var previous_scale: float = SettingsManager.ui_scale
+	tree.root.size = Vector2i(1280, 720)
+	SettingsManager.set_ui_scale(1.0)
+	await _wait(2)
+	var world := Node2D.new()
+	world.position = Vector2(320, 180)
+	tree.root.add_child(world)
+	await _wait(1)
+	var world_before := world.get_global_transform_with_canvas()
+	var scene := load("res://scenes/ui/screens/main_menu.tscn") as PackedScene
+	var screen := scene.instantiate() as MenuScreen
+	tree.root.add_child(screen)
+	await _wait(2)
+	screen.focus_first()
+	await _wait(1)
+	var focused := tree.root.gui_get_focus_owner()
+	_check("UI scale : le monde n'est pas mis à l'échelle",
+		is_equal_approx(tree.root.content_scale_factor, 1.0))
+	_check("UI scale : 100 % occupe la zone logique",
+		screen.scale.is_equal_approx(Vector2.ONE)
+		and screen.size.is_equal_approx(Vector2(1280, 720))
+		and UiLayout.level(tree) == UiLayout.LEVEL_REGULAR)
+	SettingsManager.set_ui_scale(2.0)
+	await _wait(3)
+	_check("UI scale : 200 % isole le viewport du monde",
+		is_equal_approx(tree.root.content_scale_factor, 1.0)
+		and world.get_global_transform_with_canvas().is_equal_approx(world_before))
+	_check("UI scale : surface à 640×360 logiques",
+		screen.scale.is_equal_approx(Vector2(2, 2))
+		and screen.size.is_equal_approx(Vector2(640, 360))
+		and UiLayout.level(tree) == UiLayout.LEVEL_TIGHT)
+	var panel := screen.get_node("Frame/SafeMargin/Center/Panel") as Control
+	_check("UI scale : le panneau tient dans la zone logique",
+		panel.size.x <= screen.size.x + 0.5 and panel.size.y <= screen.size.y + 0.5)
+	_check("UI scale : le focus survit au changement d'échelle",
+		focused != null and tree.root.gui_get_focus_owner() == focused)
+	screen.queue_free()
+	world.queue_free()
+	SettingsManager.set_ui_scale(previous_scale)
+	tree.root.size = previous_size
+	await _wait(2)
+
+
 func _test_resolutions() -> void:
 	var previous_size: Vector2i = tree.root.size
 	var previous_factor: float = tree.root.content_scale_factor

@@ -13,6 +13,37 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 @export var screen_title := "MENU"
 
 var _focus_controller: MenuFocusController
+var _layout_host: UiScaleHost
+
+
+func _enter_tree() -> void:
+	_layout_host = UiLayout.mount_surface(self)
+	Signals.attach(_layout_host.layout_changed, _on_ui_layout_changed)
+
+
+func _on_ui_layout_changed(_size: Vector2, _level: StringName,
+		_scale: float) -> void:
+	_ensure_focus_visible.call_deferred()
+
+
+func _ensure_focus_visible() -> void:
+	if not is_inside_tree() or not is_visible_in_tree():
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused == null or not is_ancestor_of(focused):
+		return
+	var scroll := _scroll_ancestor(focused)
+	if scroll != null:
+		scroll.ensure_control_visible(focused)
+
+
+func _scroll_ancestor(control: Control) -> ScrollContainer:
+	var node := control.get_parent()
+	while node != null and node != self:
+		if node is ScrollContainer:
+			return node as ScrollContainer
+		node = node.get_parent()
+	return null
 
 
 ## Donne le focus au premier contrôle interactif de l'écran.

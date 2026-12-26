@@ -16,6 +16,7 @@ var _previous_focus: Control
 
 
 func _ready() -> void:
+	var _ui_host := UiLayout.mount_surface(self)
 	Signals.attach(_continue.pressed, _advance)
 	Signals.attach(InputPromptManager.input_device_changed, _refresh_prompt.unbind(2))
 

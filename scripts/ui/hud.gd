@@ -22,6 +22,7 @@ func _ready() -> void:
 	Signals.attach(EventBus.mission_completed, hide.unbind(1))
 	Signals.attach(EventBus.perfect_dodge_performed, _on_perfect_dodge)
 	Signals.attach(SettingsManager.settings_changed, _on_settings_changed)
+	Signals.attach(get_tree().root.size_changed, _apply_ui_layout)
 	_on_settings_changed(&"all")
 
 
@@ -36,6 +37,29 @@ func _on_settings_changed(section: StringName) -> void:
 	if section == &"accessibility" or section == &"all":
 		_fps.visible = SettingsManager.show_fps
 		set_process(_fps.visible)
+	_apply_ui_layout()
+
+
+func _apply_ui_layout() -> void:
+	if not is_inside_tree() or display == null:
+		return
+	var factor := UiLayout.scale_factor()
+	scale = Vector2(factor, factor)
+	var ui_size := UiLayout.logical_size(get_tree())
+	display.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	display.position = Vector2.ZERO
+	display.size = ui_size
+	_layout_label(perfect_label, Vector2(440, 60),
+			Vector2((ui_size.x - 440.0) * 0.5, 120.0))
+	_layout_label(_fps, Vector2(104, 28),
+			Vector2(ui_size.x - 16.0 - 104.0, 112.0))
+
+
+func _layout_label(label: Control, dimensions: Vector2, position: Vector2) -> void:
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	label.size = dimensions
+	label.position = position
+	label.pivot_offset = dimensions * 0.5
 
 
 func _on_perfect_dodge(_result: HitResult) -> void:

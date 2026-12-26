@@ -21,6 +21,7 @@ var _bars: Array[Panel] = []
 
 
 func _ready() -> void:
+	var _ui_host := UiLayout.mount_surface(self)
 	for index in SEGMENTS:
 		var bar := Panel.new()
 		bar.custom_minimum_size = Vector2(0, 24)

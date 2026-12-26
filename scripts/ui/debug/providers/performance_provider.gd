@@ -30,7 +30,7 @@ func collect() -> Array[DebugRow]:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
 		rows.append(DebugRow.make("WINDOW", "%d×%d" % [tree.root.size.x, tree.root.size.y]))
-		rows.append(DebugRow.make("SCALE / CONTENT",
+		rows.append(DebugRow.make("SCALE / UI",
 			"%.2f / %.2f" % [DisplayServer.screen_get_scale(),
-			tree.root.content_scale_factor]))
+			SettingsManager.ui_scale]))
 	return rows

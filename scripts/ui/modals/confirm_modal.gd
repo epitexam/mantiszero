@@ -22,6 +22,7 @@ var _previous_focus: Control
 
 
 func _ready() -> void:
+	var _ui_host := UiLayout.mount_surface(self)
 	visible = false
 	_close.accessibility_name = tr("CLOSE")
 	Signals.attach(_cancel.pressed, _on_cancel)

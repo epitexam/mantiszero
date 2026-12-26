@@ -24,7 +24,7 @@ static func _set_bus_volume(bus_name: StringName, value: float) -> void:
 
 
 static func apply_video(host: Node, window_mode: int, resolution: Vector2i,
-		vsync: bool, fps_limit: int, ui_scale: float) -> void:
+		vsync: bool, fps_limit: int, _ui_scale: float) -> void:
 	match window_mode:
 		SettingsSchema.WINDOW_MODE_FULLSCREEN:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -40,7 +40,9 @@ static func apply_video(host: Node, window_mode: int, resolution: Vector2i,
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = fps_limit
-	host.get_tree().root.content_scale_factor = ui_scale
+	# L'échelle UI est appliquée aux surfaces CanvasLayer/UI, jamais au
+	# viewport global : le monde et la caméra restent strictement inchangés.
+	host.get_tree().root.content_scale_factor = 1.0
 
 
 static func apply_input_overrides(config: ConfigFile,

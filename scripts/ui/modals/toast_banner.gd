@@ -15,6 +15,7 @@ var _timer: Timer
 
 
 func _ready() -> void:
+	var _ui_host := UiLayout.mount_surface(self)
 	visible = false
 	_timer = Timer.new()
 	_timer.one_shot = true
