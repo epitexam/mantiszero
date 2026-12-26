@@ -53,6 +53,7 @@ func _run() -> void:
 	_test_translation_keys()
 	await _test_button_states()
 	await _test_scroll_follow()
+	await _test_settings_journey()
 	await _test_level_select()
 	await _test_action_bar_norm()
 	await _test_focus_rows()

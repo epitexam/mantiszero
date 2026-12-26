@@ -63,5 +63,11 @@ func _apply_settings() -> void:
 
 
 func _reset_settings() -> void:
+	_modals.confirm(tr("RESET SETTINGS?"),
+			tr("All settings will be restored to their defaults."),
+			_confirm_reset_settings)
+
+
+func _confirm_reset_settings() -> void:
 	SettingsManager.reset_to_defaults()
 	_modals.toast(tr("SETTINGS RESET"))

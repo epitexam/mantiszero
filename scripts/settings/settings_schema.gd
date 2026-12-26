@@ -10,6 +10,8 @@ const WINDOW_MODE_FULLSCREEN := 2
 
 const RESOLUTION_DEFAULT := Vector2i(1280, 720)
 const RESOLUTION_MIN := Vector2i(640, 360)
+const UI_SCALE_MIN := 1.0
+const UI_SCALE_MAX := 2.0
 const LANGUAGE_DEFAULT := "en"
 const LANGUAGES: Array[String] = ["en", "fr"]
 
@@ -29,7 +31,7 @@ const DEFINITIONS: Array[Dictionary] = [
 	{"section": "video", "key": "fps_limit", "field": &"fps_limit",
 		"type": &"int", "default": 60, "min": 0, "max": 360},
 	{"section": "video", "key": "ui_scale", "field": &"ui_scale",
-		"type": &"float", "default": 1.0, "min": 0.85, "max": 2.0},
+		"type": &"float", "default": 1.0, "min": UI_SCALE_MIN, "max": UI_SCALE_MAX},
 	{"section": "game", "key": "camera_impact", "field": &"camera_impact",
 		"type": &"int", "default": 3, "min": 0, "max": 4},
 	{"section": "game", "key": "language", "field": &"language",

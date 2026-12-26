@@ -467,6 +467,141 @@ func _test_scroll_follow() -> void:
 	await _wait(2)
 
 
+func _test_settings_journey() -> void:
+	var snapshot := _settings_snapshot()
+	var settings_scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var settings_screen := settings_scene.instantiate() as MenuScreen
+	tree.root.add_child(settings_screen)
+	await _wait(2)
+	var body := _content(settings_screen).get_node("Scroll/BodyMargin/Body")
+	var headers: Array[String] = []
+	for child in body.get_children():
+		if child is SectionHeader:
+			headers.append((child as SectionHeader).title)
+	var expected_headers: Array[String] = [
+		"AUDIO", "INTERFACE", "ACCESSIBILITY", "NAVIGATION"]
+	_check("N03 : sections Audio/Interface/Accessibilité/Navigation",
+		headers == expected_headers)
+	_check("N03 : plein écran et V-Sync délégués à N04",
+		settings_screen.find_child("Fullscreen", true, false) == null
+		and settings_screen.find_child("VSync", true, false) == null)
+	var ui_scale := settings_screen.find_child("UiScale", true, false) as SegmentedGroup
+	var scale_ok := ui_scale != null
+	if ui_scale != null:
+		var labels := ui_scale.options
+		scale_ok = labels.size() == 5 and labels[0] == "100%" and labels[-1] == "200%" \
+			and not labels.has("85%")
+	_check("N03 : échelle UI 100–200 % sans 85 %", scale_ok)
+	var action_bar := _content(settings_screen).get_node("ActionBar") as MenuActionBar
+	_check("N03 : actions RESET/BACK sans APPLY",
+		action_bar.secondary_text == "RESET" and action_bar.primary_text == "BACK")
+	var video_button := settings_screen.find_child("VideoButton", true, false) as MenuRowButton
+	_check("N03 : accès N04 libellé Affichage",
+		video_button != null and video_button.label_text == "DISPLAY")
+	settings_screen.queue_free()
+
+	var video_scene := load("res://scenes/ui/screens/video_settings.tscn") as PackedScene
+	var video_screen := video_scene.instantiate() as MenuScreen
+	tree.root.add_child(video_screen)
+	await _wait(2)
+	_check("N04 : écran Affichage sans échelle UI ni doublon",
+		video_screen.screen_title == "DISPLAY"
+		and video_screen.find_child("UiScale", true, false) == null
+		and video_screen.find_child("Fullscreen", true, false) == null
+		and video_screen.find_child("VSync", true, false) != null)
+	video_screen.queue_free()
+	await _wait(2)
+
+	SettingsManager.set_ui_scale(0.85)
+	_check("Échelle UI : 85 % retiré et borné à 100 %",
+		is_equal_approx(SettingsManager.ui_scale, 1.0))
+	var legacy_scale := ConfigFile.new()
+	legacy_scale.set_value("video", "ui_scale", 0.85)
+	var scale_path := "user://test_ui_scale_legacy.cfg"
+	_check("Fichier de test", legacy_scale.save(scale_path) == OK)
+	var store := SettingsStore.new()
+	store.load_file(scale_path)
+	var migrated_value := _variant_float(store.config.get_value("video", "ui_scale", 0.0))
+	_check("Migration : 85 % -> 100 %",
+		store.migrated and is_equal_approx(migrated_value, 1.0))
+	_check("Fichier de test", DirAccess.remove_absolute(scale_path) == OK)
+
+	var initial_music := SettingsManager.music_volume
+	SettingsManager.set_audio_volume(&"Music", 0.42)
+	var stored := ConfigFile.new()
+	var loaded := stored.load(SettingsManager.SETTINGS_PATH) == OK
+	var saved_music := _variant_float(stored.get_value("audio", "music", -1.0)) if loaded else -1.0
+	_check("Réglages : sauvegarde immédiate",
+		loaded and is_equal_approx(saved_music, 0.42))
+	SettingsManager.set_audio_volume(&"Music", initial_music)
+
+	SettingsManager.set_audio_volume(&"Music", 0.25)
+	UIRouter._on_screen_action(MenuActions.SETTINGS_RESET, null)
+	await _wait(2)
+	var modal := UIRouter.confirm_modal()
+	_check("Reset : confirmation demandée", modal != null and modal.visible)
+	if modal != null:
+		modal.cancel_button().pressed.emit()
+		await _wait(2)
+		_check("Reset : annulation conserve les réglages",
+			is_equal_approx(SettingsManager.music_volume, 0.25))
+		UIRouter._on_screen_action(MenuActions.SETTINGS_RESET, null)
+		await _wait(2)
+		modal = UIRouter.confirm_modal()
+		if modal != null:
+			modal.confirm_button().pressed.emit()
+		await _wait(2)
+		_check("Reset : confirmation rétablit les défauts",
+			is_equal_approx(SettingsManager.music_volume, 0.8))
+		stored = ConfigFile.new()
+		loaded = stored.load(SettingsManager.SETTINGS_PATH) == OK
+		var reset_music := _variant_float(stored.get_value("audio", "music", -1.0)) if loaded else -1.0
+		_check("Reset : défauts enregistrés immédiatement",
+			loaded and is_equal_approx(reset_music, 0.8))
+
+	var level_scene := load("res://scenes/ui/screens/level_select.tscn") as PackedScene
+	var level_screen := level_scene.instantiate() as MenuScreen
+	tree.root.add_child(level_screen)
+	await _wait(2)
+	var footer := level_screen.find_child("Footer", true, false) as MenuFooter
+	_check("N05 : hint sélection sans promesse de déploiement",
+		footer != null and footer.left_hint == "[↑↓] NAVIGATE · [ENTER] SELECT"
+		and not footer.left_hint.contains("DEPLOY"))
+	if footer != null:
+		var left := footer.get_node("%Left") as Label
+		_check("N05 : hint traduit",
+			left.text == tr("[↑↓] NAVIGATE · [ENTER] SELECT"))
+	level_screen.queue_free()
+	await _wait(2)
+	_restore_settings(snapshot)
+	await _wait(2)
+
+
+func _variant_float(value: Variant) -> float:
+	if value is float:
+		var number: float = value
+		return number
+	if value is int:
+		var whole: int = value
+		return float(whole)
+	return 0.0
+
+
+func _settings_snapshot() -> Dictionary[StringName, Variant]:
+	var snapshot: Dictionary[StringName, Variant] = {}
+	for entry: Dictionary in SettingsSchema.DEFINITIONS:
+		var field := StringName(str(entry["field"]))
+		snapshot[field] = SettingsManager.get(field)
+	return snapshot
+
+
+func _restore_settings(snapshot: Dictionary[StringName, Variant]) -> void:
+	SettingsManager._apply_values(snapshot)
+	SettingsManager._apply_all()
+	var _saved := SettingsManager.save_settings()
+	SettingsManager.settings_changed.emit(&"all")
+
+
 func _test_level_select() -> void:
 	var scene := load("res://scenes/ui/screens/level_select.tscn") as PackedScene
 	var screen := scene.instantiate() as MenuScreen
@@ -568,7 +703,7 @@ func _test_focus_rows() -> void:
 	tree.root.add_child(screen)
 	await _wait(2)
 	var controller: MenuFocusController = screen._focus_controller
-	_check("N03 : 18 rangées focusables", controller.row_count() == 18)
+	_check("N03 : 17 rangées focusables", controller.row_count() == 17)
 	_check("N03 : aucun volume UI orphelin",
 		not _content(screen).has_node("Scroll/BodyMargin/Body/AudioRows/UiRow"))
 	_check("bus UI supprimé", AudioServer.get_bus_index(&"UI") == -1)
@@ -592,8 +727,8 @@ func _test_focus_rows() -> void:
 	await _wait(1)
 	_check("N03 : rangée 2 focusée",
 		tree.root.gui_get_focus_owner() == _content(screen).get_node("Scroll/BodyMargin/Body/AudioRows/MusicRow/MusicMeter"))
-	var language := _content(screen).get_node("Scroll/BodyMargin/Body/GameRows/LanguageRow/Language") as OptionCycler
-	controller.focus_row(8)
+	var language := _content(screen).get_node("Scroll/BodyMargin/Body/InterfaceRows/LanguageRow/Language") as OptionCycler
+	controller.focus_row(3)
 	await _wait(1)
 	_check("N03 : la manette atteint le sélecteur de langue",
 		tree.root.gui_get_focus_owner() == language)
@@ -948,8 +1083,8 @@ func _test_dense_forms() -> void:
 		"res://scenes/ui/screens/keybindings_menu.tscn",
 		"res://scenes/ui/screens/menu_controls.tscn",
 	]
-	var settings_rows := ["MasterRow", "CameraRow", "LanguageRow", "Fullscreen"]
-	var video_rows := ["ResolutionRow", "DisplayModeRow", "FpsRow", "UiScaleRow", "VSync"]
+	var settings_rows := ["MasterRow", "LanguageRow", "UiScaleRow", "CameraRow"]
+	var video_rows := ["ResolutionRow", "DisplayModeRow", "FpsRow", "VSync"]
 	for config: Array in configs:
 		var resolution: Vector2i = config[0]
 		var factor: float = config[1]

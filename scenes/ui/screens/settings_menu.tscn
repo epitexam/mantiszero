@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_footer.tscn" id="9_footer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/option_cycler.tscn" id="10_cycler"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/menu_action_bar.tscn" id="11_action_bar"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/segmented_group.tscn" id="12_segments"]
 
 [node name="SettingsMenu" type="Control"]
 layout_mode = 3
@@ -119,63 +120,56 @@ layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Rule"
 
-[node name="DisplayHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
+[node name="InterfaceHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
 layout_mode = 2
-title = "DISPLAY"
+title = "INTERFACE"
 index = "02"
 
-[node name="DisplayRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="InterfaceRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Fullscreen" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
-unique_name_in_owner = true
-layout_mode = 2
-label_text = "Fullscreen"
-
-[node name="VSync" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
-unique_name_in_owner = true
-layout_mode = 2
-label_text = "V-Sync"
-
-[node name="ShowFps" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
-unique_name_in_owner = true
-layout_mode = 2
-label_text = "Show FPS"
-description = "Minimal counter in the top-right corner."
-
-[node name="ReducedMotion" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/DisplayRows" instance=ExtResource("7_toggle")]
-unique_name_in_owner = true
-layout_mode = 2
-label_text = "Reduced motion"
-description = "Stops flashes and camera motion."
-
-[node name="DisplayRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"Rule"
-
-[node name="GameHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
-layout_mode = 2
-title = "GAME"
-index = "03"
-
-[node name="GameRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="CameraRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
+[node name="LanguageRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/CameraRow"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows/LanguageRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "Language"
+
+[node name="Language" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows/LanguageRow" instance=ExtResource("10_cycler")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="UiScaleRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows/UiScaleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMD"
+text = "UI scale"
+
+[node name="UiScale" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows/UiScaleRow" instance=ExtResource("12_segments")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+options = PackedStringArray("100%", "115%", "125%", "150%", "200%")
+
+[node name="CameraRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows/CameraRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Camera impact"
 
-[node name="CameraMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/CameraRow" instance=ExtResource("6_meter")]
+[node name="CameraMeter" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows/CameraRow" instance=ExtResource("6_meter")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -184,43 +178,61 @@ value = 3
 percent_format = false
 focus_mode = 2
 
-[node name="LanguageRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"BodyMD"
-text = "Language"
-
-[node name="Language" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows/LanguageRow" instance=ExtResource("10_cycler")]
+[node name="ShowFps" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/InterfaceRows" instance=ExtResource("7_toggle")]
 unique_name_in_owner = true
 layout_mode = 2
+label_text = "Show FPS"
+description = "Minimal counter in the top-right corner."
 
-[node name="ShowDamage" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+[node name="InterfaceRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Rule"
+
+[node name="AccessibilityHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
+layout_mode = 2
+title = "ACCESSIBILITY"
+index = "03"
+
+[node name="AccessibilityRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ReducedMotion" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AccessibilityRows" instance=ExtResource("7_toggle")]
 unique_name_in_owner = true
 layout_mode = 2
-label_text = "Damage numbers"
-description = "Show damage dealt above enemies."
+label_text = "Reduced motion"
+description = "Stops flashes and camera motion."
 
-[node name="MenuLooping" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
-unique_name_in_owner = true
-layout_mode = 2
-label_text = "Menu looping"
-description = "Wrap focus at the first and last row."
-
-[node name="FlashEffects" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows" instance=ExtResource("7_toggle")]
+[node name="FlashEffects" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AccessibilityRows" instance=ExtResource("7_toggle")]
 unique_name_in_owner = true
 layout_mode = 2
 label_text = "Flashing effects"
 description = "Blink and flash effects including enemy windups."
 
-[node name="GameRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
+[node name="ShowDamage" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AccessibilityRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Damage numbers"
+description = "Show damage dealt above enemies."
+
+[node name="MenuLooping" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AccessibilityRows" instance=ExtResource("7_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Menu looping"
+description = "Wrap focus at the first and last row."
+
+[node name="AccessibilityRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Rule"
+
+[node name="NavigationHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
+layout_mode = 2
+title = "NAVIGATION"
+index = "04"
 
 [node name="NavRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
 layout_mode = 2
@@ -230,7 +242,7 @@ theme_override_constants/separation = 0
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "→"
-label_text = "VIDEO"
+label_text = "DISPLAY"
 
 [node name="ControlsButton" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/NavRows" instance=ExtResource("8_button")]
 unique_name_in_owner = true
@@ -247,6 +259,8 @@ label_text = "MENU CONTROLS"
 [node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("11_action_bar")]
 unique_name_in_owner = true
 layout_mode = 2
+secondary_text = "RESET"
+primary_text = "BACK"
 
 [node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2

@@ -28,12 +28,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(704, 664)
+panel_min_size = Vector2(704, 520)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 unique_name_in_owner = true
 layout_mode = 2
-title = "VIDEO"
+title = "DISPLAY"
 screen_id = "N04"
 
 [node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
@@ -53,11 +53,11 @@ theme_override_constants/margin_bottom = 16
 
 [node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 8
 
-[node name="OutputHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
+[node name="DisplayHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
 layout_mode = 2
-title = "OUTPUT"
+title = "DISPLAY"
 index = "01"
 
 [node name="OutputRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
@@ -107,52 +107,7 @@ unique_name_in_owner = true
 layout_mode = 2
 options = PackedStringArray("30", "60", "120", "MAX")
 
-[node name="OutputRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"Rule"
-
-[node name="QualityHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
-layout_mode = 2
-title = "QUALITY"
-index = "02"
-
-[node name="QualityRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="UiScaleRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/QualityRows"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/QualityRows/UiScaleRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"BodyMD"
-text = "UI scale"
-
-[node name="UiScale" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/QualityRows/UiScaleRow" instance=ExtResource("7_segments")]
-unique_name_in_owner = true
-layout_mode = 2
-options = PackedStringArray("85%", "100%", "115%", "125%")
-
-[node name="QualityRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"Rule"
-
-[node name="SignalHeader" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body" instance=ExtResource("5_section")]
-layout_mode = 2
-title = "SIGNAL"
-index = "03"
-
-[node name="SignalRows" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="VSync" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/SignalRows" instance=ExtResource("8_toggle")]
+[node name="VSync" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows" instance=ExtResource("8_toggle")]
 unique_name_in_owner = true
 layout_mode = 2
 label_text = "V-Sync"
@@ -160,6 +115,8 @@ label_text = "V-Sync"
 [node name="ActionBar" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("10_action_bar")]
 unique_name_in_owner = true
 layout_mode = 2
+secondary_text = "RESET"
+primary_text = "BACK"
 
 [node name="FooterMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2

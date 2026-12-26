@@ -17,6 +17,7 @@ func load_file(path: String) -> void:
 	if config.has_section("display"):
 		_migrate_legacy()
 		migrated = true
+	_migrate_ui_scale()
 
 
 # Rejette un fichier tronqué ou mal formé avant ConfigFile.load, qui
@@ -48,6 +49,24 @@ static func _looks_valid(path: String) -> bool:
 		if depth < 0:
 			return false
 	return depth == 0
+
+
+func _migrate_ui_scale() -> void:
+	if not config.has_section_key("video", "ui_scale"):
+		return
+	var raw: Variant = config.get_value("video", "ui_scale", null)
+	var value := 0.0
+	if raw is float:
+		var number: float = raw
+		value = number
+	elif raw is int:
+		var whole: int = raw
+		value = float(whole)
+	else:
+		return
+	if value < SettingsSchema.UI_SCALE_MIN:
+		config.set_value("video", "ui_scale", SettingsSchema.UI_SCALE_MIN)
+		migrated = true
 
 
 func _migrate_legacy() -> void:

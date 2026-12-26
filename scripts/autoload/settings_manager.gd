@@ -127,6 +127,7 @@ func _store_all() -> void:
 func reset_to_defaults() -> void:
 	_apply_values(SettingsSchema.defaults())
 	_apply_all()
+	_persist()
 	settings_changed.emit(&"all")
 
 
@@ -163,7 +164,7 @@ func set_fps_limit(limit: int) -> void:
 
 
 func set_ui_scale(value: float) -> void:
-	ui_scale = clampf(value, 0.85, 2.0)
+	ui_scale = clampf(value, SettingsSchema.UI_SCALE_MIN, SettingsSchema.UI_SCALE_MAX)
 	_changed(&"video")
 
 
@@ -209,7 +210,14 @@ func _changed(section: StringName) -> void:
 			_apply_audio()
 		&"video":
 			_apply_video()
+	_persist()
 	settings_changed.emit(section)
+
+
+func _persist() -> void:
+	var error := save_settings()
+	if error != OK:
+		push_warning("Impossible d’enregistrer les paramètres : %s" % error_string(error))
 
 
 # --- Application ---

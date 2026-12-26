@@ -167,4 +167,4 @@ theme_override_constants/margin_bottom = 8
 
 [node name="Footer" parent="Frame/SafeMargin/Center/Panel/Content/FooterMargin" instance=ExtResource("5_footer")]
 layout_mode = 2
-left_hint = "[↑↓] NAVIGATE · [ENTER] DEPLOY"
+left_hint = "[↑↓] NAVIGATE · [ENTER] SELECT"

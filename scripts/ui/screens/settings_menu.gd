@@ -1,7 +1,9 @@
 extends MenuScreen
 
-# N03 - Paramètres généraux. Les réglages s'appliquent immédiatement,
-# la persistance se fait via APPLY (action traitée par l'UIRouter).
+# N03 - Paramètres généraux. Les réglages sont appliqués et enregistrés
+# immédiatement ; RESET demande confirmation avant de rétablir les défauts.
+
+const UI_SCALES: Array[float] = [1.0, 1.15, 1.25, 1.5, 2.0]
 
 @onready var _header: MenuHeader = %Header
 @onready var _scroll: ScrollContainer = %Scroll
@@ -11,8 +13,7 @@ extends MenuScreen
 @onready var _sfx: BrutalMeter = %SfxMeter
 @onready var _camera: BrutalMeter = %CameraMeter
 @onready var _language: OptionCycler = %Language
-@onready var _fullscreen: ToggleRow = %Fullscreen
-@onready var _vsync: ToggleRow = %VSync
+@onready var _ui_scale: SegmentedGroup = %UiScale
 @onready var _show_fps: ToggleRow = %ShowFps
 @onready var _reduced_motion: ToggleRow = %ReducedMotion
 @onready var _show_damage: ToggleRow = %ShowDamage
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_sfx.accessibility_name = tr("SFX VOLUME")
 	_camera.accessibility_name = tr("CAMERA IMPACT")
 	_language.accessibility_name = tr("LANGUAGE")
+	_ui_scale.accessibility_name = tr("UI SCALE")
 	Signals.attach(_header.back_pressed, _on_back)
 	Signals.attach(_master.value_changed, _on_master_changed)
 	Signals.attach(_music.value_changed, _on_music_changed)
@@ -41,8 +43,7 @@ func _ready() -> void:
 	Signals.attach(_camera.value_changed, SettingsManager.set_camera_impact)
 	_language.options = PackedStringArray(["ENGLISH", "FRANÇAIS"])
 	Signals.attach(_language.option_changed, _on_language_changed)
-	Signals.attach(_fullscreen.toggled, _on_fullscreen_toggled)
-	Signals.attach(_vsync.toggled, SettingsManager.set_vsync)
+	Signals.attach(_ui_scale.option_selected, _on_ui_scale_changed)
 	Signals.attach(_show_fps.toggled, SettingsManager.set_show_fps)
 	Signals.attach(_reduced_motion.toggled, SettingsManager.set_reduced_motion)
 	Signals.attach(_show_damage.toggled, SettingsManager.set_show_damage)
@@ -52,28 +53,27 @@ func _ready() -> void:
 	Signals.attach(_controls_button.pressed, _on_controls_pressed)
 	Signals.attach(_menu_controls_button.pressed, _on_menu_controls_pressed)
 	Signals.attach(_action_bar.secondary_pressed, _on_reset)
-	Signals.attach(_action_bar.primary_pressed, _on_apply)
+	Signals.attach(_action_bar.primary_pressed, _on_back)
 	Signals.attach(SettingsManager.settings_changed, _on_settings_changed)
 	register_rows([
 		MenuRow.for_composite(_master),
 		MenuRow.for_composite(_music),
 		MenuRow.for_composite(_sfx),
-		MenuRow.for_composite(_fullscreen),
-		MenuRow.for_composite(_vsync),
+		MenuRow.for_composite(_language),
+		MenuRow.for_composite(_ui_scale),
+		MenuRow.for_composite(_camera),
 		MenuRow.for_composite(_show_fps),
 		MenuRow.for_composite(_reduced_motion),
-		MenuRow.for_composite(_camera),
-		MenuRow.for_composite(_language),
+		MenuRow.for_composite(_flash_effects),
 		MenuRow.for_composite(_show_damage),
 		MenuRow.for_composite(_menu_looping),
-		MenuRow.for_composite(_flash_effects),
 		MenuRow.for_button(_video_button),
 		MenuRow.for_button(_controls_button),
 		MenuRow.for_button(_menu_controls_button),
 		MenuRow.for_button(_action_bar.secondary_button()),
 		MenuRow.for_button(_action_bar.primary_button()),
 	], _header.back_button())
-	for control: Control in [_master, _music, _sfx, _camera, _language]:
+	for control: Control in [_master, _music, _sfx, _language, _ui_scale, _camera]:
 		var row := control.get_parent() as BoxContainer
 		if row != null:
 			_rows.append(row)
@@ -103,8 +103,14 @@ func _refresh() -> void:
 	_sfx.set_value(roundi(SettingsManager.sfx_volume * 10.0), false)
 	_camera.set_value(SettingsManager.camera_impact, false)
 	_language.select(1 if SettingsManager.language == "fr" else 0, false)
-	_fullscreen.set_on(SettingsManager.window_mode == SettingsManager.WINDOW_MODE_FULLSCREEN, false)
-	_vsync.set_on(SettingsManager.vsync, false)
+	var scale_index := 0
+	var best_delta := INF
+	for index in UI_SCALES.size():
+		var delta := absf(UI_SCALES[index] - SettingsManager.ui_scale)
+		if delta < best_delta:
+			best_delta = delta
+			scale_index = index
+	_ui_scale.select(scale_index, false)
 	_show_fps.set_on(SettingsManager.show_fps, false)
 	_reduced_motion.set_on(SettingsManager.reduced_motion, false)
 	_show_damage.set_on(SettingsManager.show_damage, false)
@@ -128,13 +134,13 @@ func _on_sfx_changed(value: int) -> void:
 	SettingsManager.set_audio_volume(&"SFX", value / 10.0)
 
 
-func _on_fullscreen_toggled(on: bool) -> void:
-	SettingsManager.set_window_mode(
-		SettingsManager.WINDOW_MODE_FULLSCREEN if on else SettingsManager.WINDOW_MODE_WINDOWED)
-
-
 func _on_language_changed(index: int) -> void:
 	SettingsManager.set_language("fr" if index == 1 else "en")
+
+
+func _on_ui_scale_changed(index: int) -> void:
+	if index >= 0 and index < UI_SCALES.size():
+		SettingsManager.set_ui_scale(UI_SCALES[index])
 
 
 func _on_focus_loops_toggled(enabled: bool) -> void:
@@ -160,7 +166,3 @@ func _on_menu_controls_pressed() -> void:
 
 func _on_reset() -> void:
 	request_action(MenuActions.SETTINGS_RESET)
-
-
-func _on_apply() -> void:
-	request_action(MenuActions.SETTINGS_APPLY)
