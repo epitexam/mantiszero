@@ -69,8 +69,10 @@ func _apply_perfect_font(level: StringName) -> void:
 func _layout_label(label: Control, dimensions: Vector2, position: Vector2) -> void:
 	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	label.size = dimensions
-	label.position = position
-	label.pivot_offset = dimensions * 0.5
+	# Un texte plus large que la zone cible reste centré au lieu de déborder
+	# vers la droite depuis le coin supérieur gauche de la zone.
+	label.position = position + (dimensions - label.size) * 0.5
+	label.pivot_offset = label.size * 0.5
 
 
 func _on_perfect_dodge(_result: HitResult) -> void:

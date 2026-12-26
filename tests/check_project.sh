@@ -37,6 +37,7 @@ for fps in 30 60 120 144 240 360; do
     run_check 'slow_ticks=90' --fixed-fps "$fps" --script tests/combat_timing.gd
 done
 run_check 'LOW TPS 0' --fixed-fps 60 --script tests/low_tps_probe.gd
+run_check 'SONDE UI 0' --fixed-fps 60 --script tests/ui_probe.gd
 run_check 'Godot Engine' --export-pack Linux "$tmp/game.pck"
 run_check 'Godot Engine' --export-pack "Linux Debug" "$tmp/tools.pck"
 cd "$tmp"

@@ -11,6 +11,38 @@ ce qu'il ne faut pas casser. Les choix détaillés et leur historique vivent dan
 - Les neuf avertissements de typage (`UNSAFE_*`, `MISSING_AWAIT`,
   `RETURN_VALUE_DISCARDED`, `UNTYPED_DECLARATION`) sont des **erreurs**.
 
+## Interface responsive et échelle UI
+
+- `UiLayout` (`scripts/ui/ui_layout.gd`) centralise les métriques logiques :
+  taille du viewport divisée par `SettingsManager.ui_scale` (borné de 1,0 à
+  2,0), paliers `regular` / `compact` / `tight` (seuils 960×680 puis 600×420),
+  marges de page (24/16/12 px), espacements (16/12/8 px) et padding
+  (16/12/8 px).
+- `UiScaleHost` (`scripts/ui/ui_scale_host.gd`), monté par
+  `UiLayout.mount_surface()`, applique `size = UiLayout.logical_size()` et
+  `scale = facteur UI` à la surface racine d'un écran ou d'une modale, puis
+  émet `layout_changed` après chaque changement de fenêtre ou de réglage.
+  `MenuScreen._apply_layout(level)` et les modales recalculent leur géométrie
+  à partir de ces métriques.
+- L'échelle UI ne s'applique qu'aux surfaces UI (menus, modales, HUD) ; le
+  monde, la caméra et le panneau debug N08 restent hors échelle
+  (`content_scale_factor = 1.0`, étirement `canvas_items` + `expand`).
+- Le HUD de combat calcule sa géométrie pure dans `CombatHudLayout`
+  (`scripts/ui/combat_hud_layout.gd`) : cartes de vie prioritaires, indices
+  secondaires masqués ou déplacés, retour d'esquive parfaite et zone de chiffres
+  bornés à la surface logique. `hud.gd` synchronise ses libellés sur ces bornes
+  et centre le libellé d'esquive parfaite même lorsque sa largeur minimale
+  dépasse la zone cible.
+- Les enveloppes de menus N00-N11 utilisent `MenuFrame` borné aux marges de
+  page, avec défilement des contenus denses ; les formulaires N03/N04/N06/N07
+  basculent en une colonne et les actions restent accessibles. Les modales
+  (confirmation, dialogue, chargement, toast) sont bornées à la zone utile et
+  défilantes lorsque leur contenu dépasse.
+- La sonde transverse `tests/ui_probe.gd` / `tests/suites/ui_probe.gd` couvre
+  la matrice résolutions × échelles × langues EN/FR : écrans de menus N00-N11
+  (N08 vérifié hors échelle UI), modales, HUD, cibles de 44 px, bornage,
+  défilement, focus et traductions.
+
 ## Autoloads (ordre d'enregistrement)
 
 L'ordre compte : un autoload ne doit lire que ceux qui le précèdent.
@@ -178,6 +210,7 @@ godot --headless --script tests/check_types.gd
 godot --headless --script tests/check_architecture.gd
 godot --headless --fixed-fps 60 --script tests/run_tests.gd
 godot --headless --fixed-fps 60 --script tests/low_tps_probe.gd
+godot --headless --fixed-fps 60 --script tests/ui_probe.gd
 tests/check_project.sh
 ```
 
@@ -188,3 +221,7 @@ référence statique à `scripts/ui/debug/` ou `scenes/ui/debug/` hors de
 `tests/low_tps_probe.gd` bascule temporairement la physique à 10 TPS (28 px par
 tick en course), vérifie déplacement, téléportation/spawn et prédiction du
 guide jusqu'au contact réel, puis restaure le réglage initial.
+`tests/ui_probe.gd` exécute 75 contrôles sur 9 combinaisons résolutions ×
+échelles UI en EN et FR (1280×720, 1920×1080, 1280×1024, 800×600 ; échelles
+1,0/1,25/1,5/2,0) : les 11 écrans de menus, les modales à long contenu, le HUD,
+le panneau debug N08 hors échelle et la complétude des traductions EN/FR.
