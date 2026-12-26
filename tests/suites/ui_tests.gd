@@ -1,5 +1,7 @@
 extends "res://tests/suites/world_tests.gd"
 
+const CombatDisplay := preload("res://scripts/ui/combat_display.gd")
+
 
 func _test_pause_coordinator() -> void:
 	var coordinator := PauseCoordinator
@@ -1023,6 +1025,118 @@ func _test_dense_forms() -> void:
 	SettingsManager.set_ui_scale(previous_scale)
 	tree.root.size = previous_size
 	await _wait(2)
+
+
+func _test_combat_hud_layout() -> void:
+	var sizes: Array[Vector2] = [
+		Vector2(1280, 720),
+		Vector2(1280, 1024),
+		Vector2(1920, 1080),
+		Vector2(853.3333, 480),
+		Vector2(800, 600),
+		Vector2(640, 360),
+		Vector2(400, 300),
+	]
+	for surface_size: Vector2 in sizes:
+		var bounds := CombatHudLayout.new(surface_size)
+		var label := "%.0fx%.0f" % [surface_size.x, surface_size.y]
+		var surface := Rect2(Vector2.ZERO, surface_size).grow(0.5)
+		_check("HUD %s : cartes dans la surface et disjointes" % label,
+			_rect_contains(surface, bounds.left_card)
+			and _rect_contains(surface, bounds.right_card)
+			and bounds.left_card.end.x <= bounds.right_card.position.x + 0.01)
+		var metrics := bounds.card_metrics(bounds.left_card)
+		var right_metrics := bounds.card_metrics(bounds.right_card)
+		_check("HUD %s : informations critiques conservées" % label,
+			metrics.segments.size.x > 0.0 and metrics.segments.size.y > 0.0
+			and _rect_contains(bounds.left_card, metrics.segments)
+			and _rect_contains(bounds.right_card, right_metrics.segments)
+			and bounds.critical.size.x > 0.0 and bounds.critical.size.y > 0.0
+			and _rect_contains(surface, bounds.critical))
+		var previous_end := -1.0
+		var segments_ok := true
+		for index in 10:
+			var segment := CombatHudLayout.segment_rect(
+				metrics.segments, metrics.segment_gap, index)
+			if (segment.size.x <= 0.0
+					or segment.position.x <= previous_end
+					or not _rect_contains(metrics.segments.grow(0.01), segment)):
+				segments_ok = false
+			previous_end = segment.end.x
+		_check("HUD %s : dix segments dans la barre" % label, segments_ok)
+		var slots: Array[Rect2] = []
+		if bounds.show_center_hint:
+			slots.append(bounds.center_hint)
+		if bounds.show_dodge:
+			slots.append(bounds.dodge)
+		slots.append(bounds.critical)
+		if bounds.show_combo:
+			slots.append(bounds.combo)
+		if bounds.show_style:
+			slots.append(bounds.style)
+		if bounds.show_finish:
+			slots.append(bounds.finish)
+		if bounds.show_help:
+			slots.append(bounds.help)
+		slots.append(bounds.fps)
+		var overlap := false
+		for i in slots.size():
+			if not _rect_contains(surface, slots[i]):
+				overlap = true
+			if slots[i].intersects(bounds.left_card) \
+					or slots[i].intersects(bounds.right_card):
+				overlap = true
+			for j in range(i + 1, slots.size()):
+				if slots[i].intersects(slots[j]):
+					overlap = true
+		_check("HUD %s : indices sans chevauchement" % label, not overlap)
+		_check("HUD %s : retour visuel borné" % label,
+			_rect_contains(surface, bounds.perfect)
+			and not bounds.perfect.intersects(bounds.left_card)
+			and not bounds.perfect.intersects(bounds.right_card))
+		_check("HUD %s : zone des chiffres de dégâts" % label,
+			bounds.damage_min.x < bounds.damage_max.x
+			and bounds.damage_min.y < bounds.damage_max.y
+			and _rect_contains(surface, Rect2(bounds.damage_min, Vector2.ZERO))
+			and _rect_contains(surface, Rect2(bounds.damage_max, Vector2.ZERO)))
+
+	var regular := CombatHudLayout.new(Vector2(1280, 720))
+	_check("HUD régulier : toutes les zones visibles",
+		regular.show_center_hint and regular.show_sector and regular.show_dodge
+		and regular.show_combo and regular.show_style and regular.show_finish
+		and regular.show_help)
+	var compact := CombatHudLayout.new(Vector2(853.3333, 480))
+	_check("HUD compact : secteur et aide masqués, centre conservé",
+		not compact.show_sector and compact.show_center_hint
+		and compact.show_dodge and not compact.show_help)
+	var narrow_compact := CombatHudLayout.new(Vector2(800, 600))
+	_check("HUD compact étroit : esquive masquée",
+		not narrow_compact.show_sector and not narrow_compact.show_dodge
+		and narrow_compact.show_center_hint)
+	var tight := CombatHudLayout.new(Vector2(640, 360))
+	_check("HUD serré : centre et aide secondaires masqués",
+		not tight.show_sector and not tight.show_center_hint
+		and not tight.show_dodge and not tight.show_help)
+	var tiny := CombatHudLayout.new(Vector2(400, 300))
+	_check("HUD très étroit : cartes réduites et finition masquée",
+		tiny.narrow_cards and not tiny.show_finish
+		and tiny.show_style and not tiny.show_help)
+
+	var display := CombatDisplay.new()
+	display.size = Vector2(1280, 720)
+	display.model().sector = "level_01"
+	display.model().sector_time = 4.0
+	display.model().help_time = 2.0
+	display.model().pause_hint = "[E] PAUSE"
+	_check("HUD : secteur affiché avec la place disponible",
+		"SEC. 01" in display._center_hint())
+	display.size = Vector2(640, 360)
+	_check("HUD : secteur retiré quand la largeur manque",
+		display._center_hint() == "[E] PAUSE")
+	_check("HUD : géométrie du display synchronisée",
+		display.layout().level == UiLayout.LEVEL_TIGHT
+		and display.layout().left_card.end.x <= display.layout().right_card.position.x)
+	display.free()
 
 
 func _test_modals_responsive() -> void:

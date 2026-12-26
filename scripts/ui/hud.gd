@@ -49,10 +49,21 @@ func _apply_ui_layout() -> void:
 	display.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	display.position = Vector2.ZERO
 	display.size = ui_size
-	_layout_label(perfect_label, Vector2(440, 60),
-			Vector2((ui_size.x - 440.0) * 0.5, 120.0))
-	_layout_label(_fps, Vector2(104, 28),
-			Vector2(ui_size.x - 16.0 - 104.0, 112.0))
+	display.queue_redraw()
+	var bounds := CombatHudLayout.new(ui_size)
+	_layout_label(perfect_label, bounds.perfect.size, bounds.perfect.position)
+	_layout_label(_fps, bounds.fps.size, bounds.fps.position)
+	_apply_perfect_font(UiLayout.level_for_size(ui_size))
+
+
+func _apply_perfect_font(level: StringName) -> void:
+	var font_size := UiTokens.FONT_DISPLAY_LG
+	if level == UiLayout.LEVEL_COMPACT:
+		font_size = 32
+	elif level == UiLayout.LEVEL_TIGHT:
+		font_size = 24
+	if perfect_label.get_theme_font_size(&"font_size") != font_size:
+		perfect_label.add_theme_font_size_override(&"font_size", font_size)
 
 
 func _layout_label(label: Control, dimensions: Vector2, position: Vector2) -> void:
