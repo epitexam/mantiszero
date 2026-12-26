@@ -110,6 +110,26 @@ static func padding(tree: SceneTree) -> float:
 	return padding_for_size(logical_size(tree))
 
 
+## Aligne une boîte en ligne ou en colonne selon le palier, sans réallouer
+## les overrides lorsqu'ils sont déjà corrects.
+static func configure_box(box: BoxContainer, vertical: bool, separation: int) -> void:
+	if box == null:
+		return
+	if box.vertical != vertical:
+		box.vertical = vertical
+	if box.get_theme_constant(&"separation") != separation:
+		box.add_theme_constant_override(&"separation", separation)
+
+
+## Applique une même marge sur les quatre côtés d'un conteneur.
+static func set_margins(container: MarginContainer, margin: int) -> void:
+	if container == null:
+		return
+	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
+		if container.get_theme_constant(side) != margin:
+			container.add_theme_constant_override(side, margin)
+
+
 ## Applique la surface racine d'un écran ou d'une modale : elle occupe la zone
 ## logique (viewport / échelle UI) puis est mise à l'échelle physique.
 static func apply_surface(surface: Control, tree: SceneTree) -> void:

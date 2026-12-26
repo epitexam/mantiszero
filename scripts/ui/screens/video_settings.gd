@@ -15,12 +15,15 @@ const UI_SCALES: Array[float] = [0.85, 1.0, 1.15, 1.25, 1.5, 2.0]
 
 @onready var _header: MenuHeader = %Header
 @onready var _scroll: ScrollContainer = %Scroll
+@onready var _body_margin: MarginContainer = $Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin
 @onready var _resolution: OptionCycler = %Resolution
 @onready var _display_mode: SegmentedGroup = %DisplayMode
 @onready var _fps_limit: SegmentedGroup = %FpsLimit
 @onready var _ui_scale: SegmentedGroup = %UiScale
 @onready var _vsync: ToggleRow = %VSync
 @onready var _action_bar: MenuActionBar = %ActionBar
+
+var _rows: Array[BoxContainer] = []
 
 
 func _ready() -> void:
@@ -49,8 +52,24 @@ func _ready() -> void:
 		MenuRow.for_button(_action_bar.secondary_button()),
 		MenuRow.for_button(_action_bar.primary_button()),
 	], _header.back_button())
+	for control: Control in [_resolution, _display_mode, _fps_limit, _ui_scale]:
+		var row := control.get_parent() as BoxContainer
+		if row != null:
+			_rows.append(row)
 	setup_scroll_follow(_scroll)
 	_refresh()
+	_apply_layout.call_deferred(UiLayout.level(get_tree()))
+
+
+func _apply_layout(level: StringName) -> void:
+	if not is_node_ready():
+		return
+	var size := UiLayout.logical_size(get_tree())
+	UiLayout.set_margins(_body_margin, int(UiLayout.padding_for_size(size)))
+	var compact := level != UiLayout.LEVEL_REGULAR
+	var separation := 6 if level == UiLayout.LEVEL_TIGHT else (8 if compact else 10)
+	for row in _rows:
+		UiLayout.configure_box(row, compact, separation)
 
 
 func _resolution_labels() -> PackedStringArray:

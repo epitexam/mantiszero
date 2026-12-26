@@ -64,7 +64,7 @@ index = "01"
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="ResolutionRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
+[node name="ResolutionRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -78,7 +78,7 @@ text = "Resolution"
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="DisplayModeRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
+[node name="DisplayModeRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -92,7 +92,7 @@ text = "Display mode"
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="FpsRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
+[node name="FpsRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/OutputRows"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -122,7 +122,7 @@ index = "02"
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="UiScaleRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/QualityRows"]
+[node name="UiScaleRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/QualityRows"]
 layout_mode = 2
 theme_override_constants/separation = 10
 

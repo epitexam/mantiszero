@@ -1,5 +1,5 @@
 class_name ToggleRow
-extends HBoxContainer
+extends BoxContainer
 
 signal toggled(on: bool)
 
@@ -39,7 +39,17 @@ func _ready() -> void:
 	Signals.attach(_on.pressed, set_on.bind(true))
 	Signals.attach(focus_entered, queue_redraw)
 	Signals.attach(focus_exited, queue_redraw)
+	Signals.attach(get_tree().root.size_changed, _apply_layout)
+	Signals.attach(SettingsManager.settings_changed, _apply_layout.unbind(1))
 	_refresh()
+	_apply_layout()
+
+
+func _apply_layout() -> void:
+	if not is_node_ready() or not is_inside_tree():
+		return
+	var compact := UiLayout.is_compact(get_tree())
+	UiLayout.configure_box(self, compact, int(UiLayout.spacing(get_tree())))
 
 
 func row_activate() -> void:

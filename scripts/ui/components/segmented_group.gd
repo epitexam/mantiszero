@@ -1,5 +1,5 @@
 class_name SegmentedGroup
-extends HBoxContainer
+extends HFlowContainer
 
 # Groupe de choix exclusif (ex. FENÊTRÉ / SANS BORD / PLEIN ÉCRAN).
 # Les boutons sont générés depuis `options` pour rester data-driven.
@@ -16,9 +16,11 @@ var _buttons: Array[Button] = []
 
 
 func _ready() -> void:
-	add_theme_constant_override(&"separation", 0)
+	add_theme_constant_override(&"h_separation", 0)
+	add_theme_constant_override(&"v_separation", 4)
 	Signals.attach(focus_entered, queue_redraw)
 	Signals.attach(focus_exited, queue_redraw)
+	Signals.attach(resized, queue_redraw)
 	_rebuild()
 
 
@@ -55,11 +57,14 @@ func _rebuild() -> void:
 		var button := Button.new()
 		button.text = options[index]
 		button.focus_mode = Control.FOCUS_NONE
+		button.clip_text = false
+		button.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		button.custom_minimum_size = Vector2(0, UiTokens.MIN_TARGET_HEIGHT)
 		Signals.attach(button.pressed, select.bind(index))
 		add_child(button)
 		_buttons.append(button)
 	_refresh()
+	queue_redraw()
 
 
 func _refresh() -> void:

@@ -65,7 +65,7 @@ index = "01"
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="MasterRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
+[node name="MasterRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
@@ -81,7 +81,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
 
-[node name="MusicRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
+[node name="MusicRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
@@ -97,7 +97,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 2
 
-[node name="SfxRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
+[node name="SfxRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/AudioRows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
@@ -165,7 +165,7 @@ index = "03"
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="CameraRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
+[node name="CameraRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
@@ -184,7 +184,7 @@ value = 3
 percent_format = false
 focus_mode = 2
 
-[node name="LanguageRow" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
+[node name="LanguageRow" type="BoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/BodyMargin/Body/GameRows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 

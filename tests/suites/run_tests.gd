@@ -61,6 +61,7 @@ func _run() -> void:
 	await _test_focus_skips_invalid()
 	await _test_ui_scale_isolation()
 	await _test_menu_envelopes()
+	await _test_dense_forms()
 	await _test_resolutions()
 	_print_summary()
 

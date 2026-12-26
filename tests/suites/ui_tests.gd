@@ -932,6 +932,115 @@ func _test_menu_envelopes() -> void:
 	await _wait(2)
 
 
+func _test_dense_forms() -> void:
+	var previous_size: Vector2i = tree.root.size
+	var previous_scale: float = SettingsManager.ui_scale
+	var configs: Array = [
+		[Vector2i(1280, 720), 1.0],
+		[Vector2i(1280, 720), 1.5],
+		[Vector2i(1280, 720), 2.0],
+	]
+	var paths := [
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+		"res://scenes/ui/screens/menu_controls.tscn",
+	]
+	var settings_rows := ["MasterRow", "CameraRow", "LanguageRow", "Fullscreen"]
+	var video_rows := ["ResolutionRow", "DisplayModeRow", "FpsRow", "UiScaleRow", "VSync"]
+	for config: Array in configs:
+		var resolution: Vector2i = config[0]
+		var factor: float = config[1]
+		tree.root.size = resolution
+		SettingsManager.set_ui_scale(factor)
+		await _wait(2)
+		var compact := UiLayout.level(tree) != UiLayout.LEVEL_REGULAR
+		var label := "%s x%.2f (%s)" % [str(resolution), factor, str(UiLayout.level(tree))]
+		for path: String in paths:
+			var screen := (load(path) as PackedScene).instantiate() as MenuScreen
+			tree.root.add_child(screen)
+			await _wait(3)
+			var panel := screen.get_node("Frame/SafeMargin/Center/Panel") as Control
+			var file := path.get_file()
+			_check("Formulaires %s %s : aucun débordement" % [file, label],
+				not _screen_overflows(screen, panel))
+			_check("Formulaires %s %s : cibles >= 44 px" % [file, label],
+				not _has_small_targets(screen, panel))
+			var row_names: Array = []
+			if file == "settings_menu.tscn":
+				row_names = settings_rows
+			elif file == "video_settings.tscn":
+				row_names = video_rows
+			for row_name: String in row_names:
+				var row := screen.find_child(row_name, true, false) as BoxContainer
+				_check("Formulaires %s %s : %s %s" % [
+					file, label, row_name, "empilée" if compact else "en ligne"],
+					row != null and row.vertical == compact)
+				if row != null and row.get_child_count() >= 2:
+					var first := row.get_child(0) as Control
+					var last := row.get_child(row.get_child_count() - 1) as Control
+					var ordered := (
+						first.get_global_rect().end.y <= last.get_global_rect().position.y + 1.0
+						if compact else
+						first.get_global_rect().end.x <= last.get_global_rect().position.x + 1.0)
+					_check("Formulaires %s %s : %s %s" % [
+						file, label, row_name,
+						"label au-dessus" if compact else "label à gauche"], ordered)
+			if file in ["keybindings_menu.tscn", "menu_controls.tscn"]:
+				var list := screen.get_node("%BindingList") as BindingList
+				var adapted := not list._row_boxes.is_empty()
+				for row in list._row_boxes:
+					if row.vertical != compact:
+						adapted = false
+				_check("Formulaires %s %s : BindingList adaptative" % [file, label],
+					adapted and list._column_header.visible == not compact)
+			screen.queue_free()
+			await _wait(1)
+	tree.root.size = Vector2i(1280, 720)
+	SettingsManager.set_ui_scale(1.0)
+	await _wait(2)
+	var segmented := (load("res://scenes/ui/components/segmented_group.tscn")
+		as PackedScene).instantiate() as SegmentedGroup
+	segmented.options = PackedStringArray([
+		"WINDOWED", "BORDERLESS", "FULLSCREEN", "EXCLUSIVE"])
+	tree.root.add_child(segmented)
+	await _wait(2)
+	segmented.size = Vector2(200, 44)
+	await _wait(2)
+	var lines: Array[float] = []
+	var clipped := false
+	for child in segmented.get_children():
+		var button := child as Button
+		if button == null:
+			continue
+		if button.clip_text or button.size.x + 0.5 < button.get_combined_minimum_size().x:
+			clipped = true
+		if not lines.has(button.position.y):
+			lines.append(button.position.y)
+	_check("SegmentedGroup : multi-ligne sans clip",
+		lines.size() >= 2 and not clipped and segmented.size.y > 44.0)
+	segmented.queue_free()
+	SettingsManager.set_ui_scale(previous_scale)
+	tree.root.size = previous_size
+	await _wait(2)
+
+
+func _has_small_targets(screen: MenuScreen, panel: Control) -> bool:
+	for node in panel.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control == null or not control.is_visible_in_tree():
+			continue
+		var interactive := (
+			control is BaseButton
+			or control is ToggleRow
+			or control is SegmentedGroup
+			or control is OptionCycler
+			or control is BrutalMeter)
+		if interactive and control.get_combined_minimum_size().y < UiTokens.MIN_TARGET_HEIGHT - 0.5:
+			return true
+	return false
+
+
 func _rect_contains(outer: Rect2, inner: Rect2) -> bool:
 	return outer.grow(1.0).encloses(inner)
 

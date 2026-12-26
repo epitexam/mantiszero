@@ -22,10 +22,13 @@ const MENU_GROUPS := {
 	"VALIDATION": [&"ui_accept", &"ui_cancel"],
 }
 
+@onready var _column_header: HBoxContainer = $ColumnHeader
 @onready var _rows: VBoxContainer = %Rows
 
 var _actions: Array[StringName] = []
 var _binding_buttons: Array[Button] = []
+var _row_boxes: Array[BoxContainer] = []
+var _stacked := false
 var _capturing := false
 var _capture_button: Button
 var _capture_action: StringName
@@ -40,11 +43,13 @@ func setup(actions: Array, groups: Dictionary) -> void:
 	for child in _rows.get_children():
 		child.queue_free()
 	_binding_buttons.clear()
+	_row_boxes.clear()
 	for group_title: String in groups:
 		_add_group_header(tr(group_title))
 		for action: StringName in groups[group_title]:
 			if action in _actions:
 				_add_binding_row(action)
+	_apply_layout()
 	refresh()
 
 
@@ -108,7 +113,7 @@ func _add_group_header(title: String) -> void:
 
 
 func _add_binding_row(action: StringName) -> void:
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
 	row.add_theme_constant_override(&"separation", 8)
 
 	var label := Label.new()
@@ -117,14 +122,20 @@ func _add_binding_row(action: StringName) -> void:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
-	row.add_child(_make_binding_button(action, 0))
-	row.add_child(_make_binding_button(action, 1))
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override(&"separation", 8)
+	buttons.add_child(_make_binding_button(action, 0))
+	buttons.add_child(_make_binding_button(action, 1))
+	row.add_child(buttons)
 	_rows.add_child(row)
+	_row_boxes.append(row)
 
 
 func _make_binding_button(action: StringName, slot: int) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(96, 44)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.theme_type_variation = &"MenuButtonSecondary"
 	button.set_meta(&"action", action)
 	button.set_meta(&"slot", slot)
@@ -136,6 +147,20 @@ func _make_binding_button(action: StringName, slot: int) -> Button:
 
 func _ready() -> void:
 	Signals.attach(EventBus.controller_disconnected, _on_controller_disconnected)
+	Signals.attach(get_tree().root.size_changed, _apply_layout)
+	Signals.attach(SettingsManager.settings_changed, _apply_layout.unbind(1))
+	_apply_layout()
+
+
+func _apply_layout() -> void:
+	if not is_node_ready() or not is_inside_tree():
+		return
+	_stacked = UiLayout.is_compact(get_tree())
+	_column_header.visible = not _stacked
+	var separation := 4 if _stacked else 8
+	for row in _row_boxes:
+		if is_instance_valid(row):
+			UiLayout.configure_box(row, _stacked, separation)
 
 
 func _on_binding_focus_exited(button: Button) -> void:
