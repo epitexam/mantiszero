@@ -110,6 +110,12 @@ static func padding(tree: SceneTree) -> float:
 	return padding_for_size(logical_size(tree))
 
 
+## Zone utile d'une surface après application des marges de page.
+static func content_size(tree: SceneTree) -> Vector2:
+	var margin := page_margin(tree)
+	return (logical_size(tree) - Vector2.ONE * margin * 2.0).max(Vector2.ZERO)
+
+
 ## Aligne une boîte en ligne ou en colonne selon le palier, sans réallouer
 ## les overrides lorsqu'ils sont déjà corrects.
 static func configure_box(box: BoxContainer, vertical: bool, separation: int) -> void:
@@ -123,11 +129,20 @@ static func configure_box(box: BoxContainer, vertical: bool, separation: int) ->
 
 ## Applique une même marge sur les quatre côtés d'un conteneur.
 static func set_margins(container: MarginContainer, margin: int) -> void:
+	set_margins_xy(container, margin, margin)
+
+
+## Applique des marges horizontales et verticales distinctes.
+static func set_margins_xy(container: MarginContainer,
+		horizontal: int, vertical: int) -> void:
 	if container == null:
 		return
-	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
-		if container.get_theme_constant(side) != margin:
-			container.add_theme_constant_override(side, margin)
+	for side: StringName in [&"margin_left", &"margin_right"]:
+		if container.get_theme_constant(side) != horizontal:
+			container.add_theme_constant_override(side, horizontal)
+	for side: StringName in [&"margin_top", &"margin_bottom"]:
+		if container.get_theme_constant(side) != vertical:
+			container.add_theme_constant_override(side, vertical)
 
 
 ## Applique la surface racine d'un écran ou d'une modale : elle occupe la zone

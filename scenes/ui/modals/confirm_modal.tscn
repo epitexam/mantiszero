@@ -60,31 +60,39 @@ focus_mode = 0
 theme_type_variation = &"MenuButtonIcon"
 icon = ExtResource("2_close")
 
-[node name="Body" type="MarginContainer" parent="Center/Panel/VBox"]
+[node name="BodyScroll" type="ScrollContainer" parent="Center/Panel/VBox"]
 layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Body" type="MarginContainer" parent="Center/Panel/VBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 24
 
-[node name="BodyBox" type="VBoxContainer" parent="Center/Panel/VBox/Body"]
+[node name="BodyBox" type="VBoxContainer" parent="Center/Panel/VBox/BodyScroll/Body"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="Eyebrow" type="Label" parent="Center/Panel/VBox/Body/BodyBox"]
+[node name="Eyebrow" type="Label" parent="Center/Panel/VBox/BodyScroll/Body/BodyBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ErrorLabel"
 text = "IRREVERSIBLE ACTION // CODE 01"
 
-[node name="Title" type="Label" parent="Center/Panel/VBox/Body/BodyBox"]
+[node name="Title" type="Label" parent="Center/Panel/VBox/BodyScroll/Body/BodyBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineLG"
 text = "QUIT TO DESKTOP"
 autowrap_mode = 3
 
-[node name="Message" type="Label" parent="Center/Panel/VBox/Body/BodyBox"]
+[node name="Message" type="Label" parent="Center/Panel/VBox/BodyScroll/Body/BodyBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BodyMD"

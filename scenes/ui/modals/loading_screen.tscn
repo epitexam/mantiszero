@@ -20,42 +20,58 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.0784314, 0.0745098, 0.0745098, 0.96)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Center" type="CenterContainer" parent="SafeMargin"]
+layout_mode = 2
 mouse_filter = 2
 
-[node name="Box" type="VBoxContainer" parent="Center"]
+[node name="Scroll" type="ScrollContainer" parent="SafeMargin/Center"]
 custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Box" type="VBoxContainer" parent="SafeMargin/Center/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 24
 
-[node name="Code" type="Label" parent="Center/Box"]
+[node name="Code" type="Label" parent="SafeMargin/Center/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "N05 // SECTOR"
+autowrap_mode = 2
 
-[node name="Title" type="Label" parent="Center/Box"]
+[node name="Title" type="Label" parent="SafeMargin/Center/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"DisplayLG"
 text = "SECTOR"
 autowrap_mode = 3
 
-[node name="Segments" type="HBoxContainer" parent="Center/Box"]
+[node name="Segments" type="HBoxContainer" parent="SafeMargin/Center/Scroll/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Tip" type="Label" parent="Center/Box"]
+[node name="Tip" type="Label" parent="SafeMargin/Center/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"BodyMD"
 text = "Dodge just before impact to slow down time."
 autowrap_mode = 3

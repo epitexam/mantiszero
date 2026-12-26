@@ -1025,6 +1025,245 @@ func _test_dense_forms() -> void:
 	await _wait(2)
 
 
+func _test_modals_responsive() -> void:
+	var previous_size: Vector2i = tree.root.size
+	var previous_scale: float = SettingsManager.ui_scale
+	var configs: Array = [
+		[Vector2i(1280, 720), 1.0],
+		[Vector2i(1280, 720), 1.5],
+		[Vector2i(1280, 720), 2.0],
+		[Vector2i(800, 600), 2.0],
+	]
+	var portrait_widths: Dictionary[StringName, float] = {
+		UiLayout.LEVEL_REGULAR: 168.0,
+		UiLayout.LEVEL_COMPACT: 128.0,
+		UiLayout.LEVEL_TIGHT: 96.0,
+	}
+	var long_title := "QUIT TO DESKTOP AND LOSE ALL UNSAVED PROGRESS WITH A VERY LONG TITLE"
+	var long_message := "Unsaved progress will be lost. ".repeat(40)
+	var long_line := "Dodge just before impact to slow down time. ".repeat(40)
+	var long_tip := "Dodge just before impact to slow down time. ".repeat(30)
+	var long_toast := ("SETTINGS SAVED WITH A VERY LONG MESSAGE THAT SHOULD WRAP "
+		+ "ACROSS SEVERAL LINES ").repeat(15)
+	var portrait := load("res://assets/images/ui/bg_video_hd.png") as Texture2D
+	for config: Array in configs:
+		var resolution: Vector2i = config[0]
+		var factor: float = config[1]
+		tree.root.size = resolution
+		SettingsManager.set_ui_scale(factor)
+		await _wait(2)
+		var level := UiLayout.level(tree)
+		var available := UiLayout.content_size(tree)
+		var label := "%s x%.2f (%s)" % [str(resolution), factor, str(level)]
+
+		var confirm_prev := Button.new()
+		confirm_prev.text = "PREV"
+		tree.root.add_child(confirm_prev)
+		await _wait(1)
+		confirm_prev.grab_focus()
+		var modal := (load("res://scenes/ui/modals/confirm_modal.tscn")
+			as PackedScene).instantiate() as ConfirmModal
+		tree.root.add_child(modal)
+		await _wait(2)
+		modal.open(long_title, long_message)
+		await _wait(3)
+		var modal_panel := modal.get_node("Center/Panel") as Control
+		var modal_scroll := modal.get_node("Center/Panel/VBox/BodyScroll") as ScrollContainer
+		_check("Modale confirmation %s : bornée" % label,
+			_modal_fits(modal, modal_panel, available))
+		_check("Modale confirmation %s : corps défilable" % label,
+			modal_scroll.get_v_scroll_bar().max_value > modal_scroll.size.y + 1.0)
+		_check("Modale confirmation %s : actions accessibles et focus initial" % label,
+			_modal_contains(modal_panel, modal.cancel_button())
+			and _modal_contains(modal_panel, modal.confirm_button())
+			and tree.root.gui_get_focus_owner() == modal.cancel_button())
+		modal.close()
+		await _wait(1)
+		_check("Modale confirmation %s : focus restauré" % label,
+			tree.root.gui_get_focus_owner() == confirm_prev)
+		modal.queue_free()
+		confirm_prev.queue_free()
+		await _wait(1)
+
+		var dialogue_prev := Button.new()
+		dialogue_prev.text = "BEFORE"
+		tree.root.add_child(dialogue_prev)
+		await _wait(1)
+		dialogue_prev.grab_focus()
+		var dialogue := (load("res://scenes/ui/modals/dialogue_box.tscn")
+			as PackedScene).instantiate() as Dialogue
+		tree.root.add_child(dialogue)
+		await _wait(1)
+		dialogue.open("MANTISZERO SYSTEM ANNOUNCEMENT",
+			PackedStringArray([long_line]), portrait)
+		await _wait(3)
+		var dialogue_panel := dialogue.get_node("SafeMargin/Layout/Center/Panel") as Control
+		var dialogue_portrait := dialogue.get_node("%Portrait") as Control
+		var dialogue_scroll := dialogue.get_node(
+			"SafeMargin/Layout/Center/Panel/Row/Margin/Column/LineScroll") as ScrollContainer
+		var dialogue_continue := dialogue.get_node("%Continue") as Button
+		var expected_portrait: float = portrait_widths[level]
+		_check("Modale dialogue %s : bornée et portrait adaptatif" % label,
+			_modal_fits(dialogue, dialogue_panel, available)
+			and dialogue_portrait.visible
+			and is_equal_approx(dialogue_portrait.custom_minimum_size.x,
+				expected_portrait))
+		_check("Modale dialogue %s : réplique défilable et action accessible" % label,
+			dialogue_scroll.get_v_scroll_bar().max_value > dialogue_scroll.size.y + 1.0
+			and _modal_contains(dialogue_panel, dialogue_continue)
+			and tree.root.gui_get_focus_owner() == dialogue_continue)
+		dialogue._advance()
+		await _wait(1)
+		_check("Modale dialogue %s : focus restauré et fermeture" % label,
+			tree.root.gui_get_focus_owner() == dialogue_prev and not dialogue.visible)
+		dialogue.queue_free()
+		dialogue_prev.queue_free()
+		await _wait(1)
+
+		var loading := (load("res://scenes/ui/modals/loading_screen.tscn")
+			as PackedScene).instantiate() as LoadingScreen
+		tree.root.add_child(loading)
+		await _wait(1)
+		var code_label := loading.get_node("%Code") as Label
+		code_label.text = ("N05 // SECTOR // VERY LONG CODE LINE THAT SHOULD WRAP "
+			+ "ACROSS MULTIPLE LINES IN TIGHT VIEW")
+		var title_label := loading.get_node("%Title") as Label
+		title_label.text = "NORTH VIADUCT LONG TITLE THAT WRAPS ACROSS LINES"
+		var tip_label := loading.get_node("%Tip") as Label
+		tip_label.text = long_tip
+		loading._set_progress(0.6)
+		await _wait(3)
+		var loading_scroll := loading.get_node("SafeMargin/Center/Scroll") as ScrollContainer
+		var expected_title := 40
+		if level == UiLayout.LEVEL_COMPACT:
+			expected_title = 32
+		elif level == UiLayout.LEVEL_TIGHT:
+			expected_title = 28
+		_check("Modale chargement %s : bornée et défilable" % label,
+			_modal_fits(loading, loading_scroll, available)
+			and loading_scroll.get_v_scroll_bar().max_value > loading_scroll.size.y + 1.0
+			and title_label.get_theme_font_size(&"font_size") == expected_title)
+		loading.queue_free()
+		await _wait(1)
+
+		var toast_prev := Button.new()
+		toast_prev.text = "FOCUS"
+		tree.root.add_child(toast_prev)
+		await _wait(1)
+		toast_prev.grab_focus()
+		var toast := (load("res://scenes/ui/modals/toast_banner.tscn")
+			as PackedScene).instantiate() as ToastBanner
+		tree.root.add_child(toast)
+		await _wait(1)
+		toast.show_message(long_toast)
+		await _wait(3)
+		var toast_panel := toast.get_node("SafeMargin/Row/Panel") as Control
+		var toast_scroll := toast.get_node("SafeMargin/Row/Panel/Scroll") as ScrollContainer
+		_check("Modale toast %s : borné, défilable, sans voler le focus" % label,
+			_modal_fits(toast, toast_panel, available)
+			and toast_scroll.get_v_scroll_bar().max_value > toast_scroll.size.y + 1.0
+			and tree.root.gui_get_focus_owner() == toast_prev)
+		toast.queue_free()
+		toast_prev.queue_free()
+		await _wait(1)
+
+	tree.root.size = Vector2i(1280, 720)
+	SettingsManager.set_ui_scale(1.0)
+	await _wait(2)
+	var focus_prev := Button.new()
+	focus_prev.text = "RETURN"
+	tree.root.add_child(focus_prev)
+	await _wait(1)
+	focus_prev.grab_focus()
+	var resize_modal := (load("res://scenes/ui/modals/confirm_modal.tscn")
+		as PackedScene).instantiate() as ConfirmModal
+	tree.root.add_child(resize_modal)
+	await _wait(2)
+	resize_modal.open(long_title, long_message)
+	await _wait(3)
+	var confirm_focus := tree.root.gui_get_focus_owner()
+	tree.root.size = Vector2i(800, 600)
+	SettingsManager.set_ui_scale(2.0)
+	await _wait(4)
+	var resized_panel := resize_modal.get_node("Center/Panel") as Control
+	_check("Modale confirmation : focus conservé au redimensionnement",
+		tree.root.gui_get_focus_owner() == confirm_focus
+		and confirm_focus == resize_modal.cancel_button()
+		and _modal_fits(resize_modal, resized_panel, UiLayout.content_size(tree))
+		and _modal_contains(resized_panel, resize_modal.cancel_button()))
+	resize_modal.close()
+	await _wait(1)
+	_check("Modale confirmation : focus rendu au retour",
+		tree.root.gui_get_focus_owner() == focus_prev)
+	resize_modal.queue_free()
+	await _wait(1)
+
+	tree.root.size = Vector2i(1280, 720)
+	SettingsManager.set_ui_scale(1.0)
+	await _wait(2)
+	focus_prev.grab_focus()
+	var resize_dialogue := (load("res://scenes/ui/modals/dialogue_box.tscn")
+		as PackedScene).instantiate() as Dialogue
+	tree.root.add_child(resize_dialogue)
+	await _wait(1)
+	resize_dialogue.open("MANTISZERO", PackedStringArray([long_line]), portrait)
+	await _wait(3)
+	var dialogue_focus := tree.root.gui_get_focus_owner()
+	tree.root.size = Vector2i(800, 600)
+	SettingsManager.set_ui_scale(2.0)
+	await _wait(4)
+	var resized_dialogue := resize_dialogue.get_node("SafeMargin/Layout/Center/Panel") as Control
+	var resized_portrait := resize_dialogue.get_node("%Portrait") as Control
+	var resized_continue := resize_dialogue.get_node("%Continue") as Button
+	_check("Modale dialogue : focus conservé et portrait réduit au redimensionnement",
+		tree.root.gui_get_focus_owner() == dialogue_focus
+		and dialogue_focus == resized_continue
+		and _modal_fits(resize_dialogue, resized_dialogue,
+			UiLayout.content_size(tree))
+		and is_equal_approx(resized_portrait.custom_minimum_size.x, 128.0)
+		and _modal_contains(resized_dialogue, resized_continue))
+	resize_dialogue._advance()
+	await _wait(1)
+	_check("Modale dialogue : focus rendu au retour",
+		tree.root.gui_get_focus_owner() == focus_prev and not resize_dialogue.visible)
+	resize_dialogue.queue_free()
+	await _wait(1)
+
+	tree.root.size = Vector2i(1280, 720)
+	SettingsManager.set_ui_scale(1.0)
+	await _wait(2)
+	focus_prev.grab_focus()
+	var resize_toast := (load("res://scenes/ui/modals/toast_banner.tscn")
+		as PackedScene).instantiate() as ToastBanner
+	tree.root.add_child(resize_toast)
+	await _wait(1)
+	resize_toast.show_message(long_toast)
+	await _wait(3)
+	tree.root.size = Vector2i(800, 600)
+	SettingsManager.set_ui_scale(2.0)
+	await _wait(4)
+	var resized_toast := resize_toast.get_node("SafeMargin/Row/Panel") as Control
+	_check("Modale toast : borné au redimensionnement sans voler le focus",
+		_modal_fits(resize_toast, resized_toast, UiLayout.content_size(tree))
+		and tree.root.gui_get_focus_owner() == focus_prev)
+	resize_toast.queue_free()
+	focus_prev.queue_free()
+	SettingsManager.set_ui_scale(previous_scale)
+	tree.root.size = previous_size
+	await _wait(2)
+
+
+func _modal_fits(surface: Control, panel: Control, available: Vector2) -> bool:
+	return (
+		surface.get_global_rect().grow(2.0).encloses(panel.get_global_rect())
+		and panel.size.x <= available.x + 1.0
+		and panel.size.y <= available.y + 1.0)
+
+
+func _modal_contains(panel: Control, control: Control) -> bool:
+	return panel.get_global_rect().grow(2.0).encloses(control.get_global_rect())
+
+
 func _has_small_targets(screen: MenuScreen, panel: Control) -> bool:
 	for node in panel.find_children("*", "Control", true, false):
 		var control := node as Control

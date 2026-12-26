@@ -10,6 +10,9 @@ const Signals := preload("res://scripts/components/signal_link.gd")
 
 const SEGMENTS := 10
 
+@onready var _safe_margin: MarginContainer = $SafeMargin
+@onready var _scroll: ScrollContainer = $SafeMargin/Center/Scroll
+@onready var _box: VBoxContainer = $SafeMargin/Center/Scroll/Box
 @onready var _code: Label = %Code
 @onready var _title: Label = %Title
 @onready var _segments: HBoxContainer = %Segments
@@ -18,10 +21,11 @@ const SEGMENTS := 10
 var _path := ""
 var _loader := Callable()
 var _bars: Array[Panel] = []
+var _layout_queued := false
 
 
 func _ready() -> void:
-	var _ui_host := UiLayout.mount_surface(self)
+	var host := UiLayout.mount_surface(self)
 	for index in SEGMENTS:
 		var bar := Panel.new()
 		bar.custom_minimum_size = Vector2(0, 24)
@@ -30,7 +34,13 @@ func _ready() -> void:
 		_segments.add_child(bar)
 		_bars.append(bar)
 	_tip.text = tr("Dodge just before impact to slow down time.")
+	Signals.attach(host.layout_changed, _on_ui_layout_changed)
+	Signals.attach(_code.minimum_size_changed, _queue_layout)
+	Signals.attach(_title.minimum_size_changed, _queue_layout)
+	Signals.attach(_tip.minimum_size_changed, _queue_layout)
+	Signals.attach(_box.minimum_size_changed, _queue_layout)
 	set_process(false)
+	_queue_layout()
 
 
 func start(path: String, title: String, code := "N05 // SECTOR",
@@ -41,6 +51,9 @@ func start(path: String, title: String, code := "N05 // SECTOR",
 	_code.text = code
 	visible = true
 	_set_progress(0.0)
+	if is_node_ready():
+		_fit_content()
+	_queue_layout()
 	Signals.attach(get_tree().process_frame, _load_scene.bind(cached), CONNECT_ONE_SHOT)
 
 
@@ -74,3 +87,35 @@ func _set_progress(value: float) -> void:
 	for index in _bars.size():
 		_bars[index].theme_type_variation = (
 			&"MeterSegmentActive" if index < filled else &"MeterSegment")
+
+
+func _on_ui_layout_changed(_size: Vector2, _level: StringName,
+		_scale: float) -> void:
+	_queue_layout()
+
+
+func _queue_layout() -> void:
+	if _layout_queued:
+		return
+	_layout_queued = true
+	_fit_content.call_deferred()
+
+
+func _fit_content() -> void:
+	_layout_queued = false
+	if not is_node_ready() or not is_inside_tree():
+		return
+	var tree := get_tree()
+	var level := UiLayout.level(tree)
+	var available := UiLayout.content_size(tree)
+	UiLayout.set_margins(_safe_margin, int(UiLayout.page_margin(tree)))
+	var separation := 24 if level == UiLayout.LEVEL_REGULAR else (
+		16 if level == UiLayout.LEVEL_COMPACT else 10)
+	_box.add_theme_constant_override(&"separation", separation)
+	_title.add_theme_font_size_override(&"font_size",
+		40 if level == UiLayout.LEVEL_REGULAR else (
+			32 if level == UiLayout.LEVEL_COMPACT else 28))
+	_scroll.custom_minimum_size.x = minf(640.0, available.x)
+	var height := minf(_box.get_combined_minimum_size().y, available.y)
+	if not is_equal_approx(_scroll.custom_minimum_size.y, height):
+		_scroll.custom_minimum_size.y = height

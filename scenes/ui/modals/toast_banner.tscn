@@ -12,30 +12,49 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
+anchors_preset = 15
 anchor_right = 1.0
-offset_left = -420.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = 72.0
-grow_horizontal = 0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Row" type="HBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Panel" type="PanelContainer" parent="SafeMargin/Row"]
+custom_minimum_size = Vector2(396, 0)
+layout_mode = 2
+size_flags_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"Notice"
 
-[node name="Margin" type="MarginContainer" parent="Panel"]
+[node name="Scroll" type="ScrollContainer" parent="SafeMargin/Row/Panel"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="SafeMargin/Row/Panel/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 8
 
-[node name="Label" type="Label" parent="Panel/Margin"]
+[node name="Label" type="Label" parent="SafeMargin/Row/Panel/Scroll/Margin"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 autowrap_mode = 2
 text = "SAVED"
