@@ -21,7 +21,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(672, 0)
+panel_min_size = Vector2(672, 360)
 
 [node name="TopMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
@@ -49,21 +49,35 @@ text = "V0.1.0"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="TitleBlock" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="TitleBlock" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
+layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/margin_left = 32
 theme_override_constants/margin_top = 32
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 32
 
-[node name="Title" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TitleBlock"]
+[node name="Title" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TitleBlock"]
 layout_mode = 2
 theme_type_variation = &"DisplayXL"
 text = "MANTISZERO"
 horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Start" type="Button" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="Start" type="Button" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2

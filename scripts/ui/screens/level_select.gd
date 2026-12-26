@@ -9,6 +9,8 @@ const CATALOG_PATH := "res://data/levels/catalog.tres"
 const CARD_PATH := "res://scenes/ui/components/sector_card.tscn"
 
 @onready var _header: MenuHeader = %Header
+@onready var _list_scroll: ScrollContainer = $Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/ListScroll
+@onready var _details: PanelContainer = $Frame/SafeMargin/Center/Panel/Content/BodyScroll/BodyMargin/BodyGrid/Details
 @onready var _list: VBoxContainer = %SectorList
 @onready var _code: Label = %DossierCode
 @onready var _status: Label = %DossierStatus
@@ -31,6 +33,18 @@ func _ready() -> void:
 	Signals.attach(_action_bar.primary_pressed, _on_deploy)
 	_clear_details()
 	_build_list()
+	_apply_layout.call_deferred(UiLayout.level(get_tree()))
+
+
+func _apply_layout(level: StringName) -> void:
+	if not is_node_ready():
+		return
+	var compact := level != UiLayout.LEVEL_REGULAR
+	_details.custom_minimum_size.x = 0.0 if compact else 260.0
+	_list_scroll.size_flags_vertical = (
+		Control.SIZE_FILL if compact else Control.SIZE_EXPAND_FILL)
+	_list_scroll.custom_minimum_size.y = (
+		_list.get_combined_minimum_size().y if compact else 0.0)
 
 
 func focus_first() -> void:

@@ -18,6 +18,14 @@ const MARGIN_REGULAR := 24.0
 const MARGIN_COMPACT := 16.0
 const MARGIN_TIGHT := 12.0
 
+const SPACING_REGULAR := 16.0
+const SPACING_COMPACT := 12.0
+const SPACING_TIGHT := 8.0
+
+const PANEL_PADDING_REGULAR := 16.0
+const PANEL_PADDING_COMPACT := 12.0
+const PANEL_PADDING_TIGHT := 8.0
+
 const MIN_UI_SCALE := 1.0
 const MAX_UI_SCALE := 2.0
 
@@ -61,13 +69,7 @@ static func is_tight(tree: SceneTree) -> bool:
 
 
 static func page_margin(tree: SceneTree) -> float:
-	match level(tree):
-		LEVEL_TIGHT:
-			return MARGIN_TIGHT
-		LEVEL_COMPACT:
-			return MARGIN_COMPACT
-		_:
-			return MARGIN_REGULAR
+	return page_margin_for_size(logical_size(tree))
 
 
 static func page_margin_for_size(size: Vector2) -> float:
@@ -78,6 +80,34 @@ static func page_margin_for_size(size: Vector2) -> float:
 			return MARGIN_COMPACT
 		_:
 			return MARGIN_REGULAR
+
+
+static func spacing_for_size(size: Vector2) -> float:
+	match level_for_size(size):
+		LEVEL_TIGHT:
+			return SPACING_TIGHT
+		LEVEL_COMPACT:
+			return SPACING_COMPACT
+		_:
+			return SPACING_REGULAR
+
+
+static func spacing(tree: SceneTree) -> float:
+	return spacing_for_size(logical_size(tree))
+
+
+static func padding_for_size(size: Vector2) -> float:
+	match level_for_size(size):
+		LEVEL_TIGHT:
+			return PANEL_PADDING_TIGHT
+		LEVEL_COMPACT:
+			return PANEL_PADDING_COMPACT
+		_:
+			return PANEL_PADDING_REGULAR
+
+
+static func padding(tree: SceneTree) -> float:
+	return padding_for_size(logical_size(tree))
 
 
 ## Applique la surface racine d'un écran ou d'une modale : elle occupe la zone

@@ -21,9 +21,25 @@ func _enter_tree() -> void:
 	Signals.attach(_layout_host.layout_changed, _on_ui_layout_changed)
 
 
-func _on_ui_layout_changed(_size: Vector2, _level: StringName,
+func _on_ui_layout_changed(_size: Vector2, level: StringName,
 		_scale: float) -> void:
+	_apply_layout.call_deferred(level)
 	_ensure_focus_visible.call_deferred()
+	_queue_focus_visibility()
+
+
+func _queue_focus_visibility() -> void:
+	if not is_inside_tree():
+		return
+	var frame := get_tree().process_frame
+	if not frame.is_connected(_ensure_focus_visible):
+		Signals.attach(frame, _ensure_focus_visible, CONNECT_ONE_SHOT)
+
+
+## Point d'extension responsive des écrans. Appelé après chaque changement de
+## taille logique ou d'échelle UI, une fois les nœuds de l'écran prêts.
+func _apply_layout(_level: StringName) -> void:
+	pass
 
 
 func _ensure_focus_visible() -> void:
@@ -32,18 +48,21 @@ func _ensure_focus_visible() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused == null or not is_ancestor_of(focused):
 		return
-	var scroll := _scroll_ancestor(focused)
-	if scroll != null:
-		scroll.ensure_control_visible(focused)
+	var current := focused
+	var scrolls := _scroll_ancestors(focused)
+	for scroll in scrolls:
+		scroll.ensure_control_visible(current)
+		current = scroll
 
 
-func _scroll_ancestor(control: Control) -> ScrollContainer:
+func _scroll_ancestors(control: Control) -> Array[ScrollContainer]:
+	var result: Array[ScrollContainer] = []
 	var node := control.get_parent()
 	while node != null and node != self:
 		if node is ScrollContainer:
-			return node as ScrollContainer
+			result.append(node as ScrollContainer)
 		node = node.get_parent()
-	return null
+	return result
 
 
 ## Donne le focus au premier contrôle interactif de l'écran.

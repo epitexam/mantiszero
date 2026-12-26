@@ -377,7 +377,7 @@ func _test_boot_screen_routing() -> void:
 	router._sync_boot_screen()
 	await _wait(2)
 	var frame := title.get_node("Frame") as MenuFrame
-	var start := frame.content().get_node("Start") as Button
+	var start := frame.content().get_node("Scroll/Body/Start") as Button
 	start.pressed.emit()
 	await _wait(2)
 	_check("PRESS START route vers N01", router.has_screen(&"N01"))
@@ -775,7 +775,7 @@ func _test_ui_scale_isolation() -> void:
 
 func _test_resolutions() -> void:
 	var previous_size: Vector2i = tree.root.size
-	var previous_factor: float = tree.root.content_scale_factor
+	var previous_scale: float = SettingsManager.ui_scale
 	var paths := [
 		"res://scenes/ui/screens/main_menu.tscn",
 		"res://scenes/ui/screens/pause_menu.tscn",
@@ -788,21 +788,178 @@ func _test_resolutions() -> void:
 			Vector2i(1920, 1080), Vector2i(800, 600)]:
 		tree.root.size = resolution
 		for factor: float in [1.0, 2.0]:
-			tree.root.content_scale_factor = factor
+			SettingsManager.set_ui_scale(factor)
 			await _wait(2)
-			var visible := tree.root.get_visible_rect().size
+			var visible := UiLayout.logical_size(tree)
 			for path: String in paths:
 				var screen := (load(path) as PackedScene).instantiate() as MenuScreen
 				tree.root.add_child(screen)
 				await _wait(2)
 				var panel := screen.get_node("Frame/SafeMargin/Center/Panel") as Control
 				_check("%s tient en %s x%.2f" % [path.get_file(), str(resolution), factor],
-					panel.size.x <= visible.x + 0.5 and panel.size.y <= visible.y + 0.5)
+					panel.size.x <= visible.x + 0.5 and panel.size.y <= visible.y + 0.5
+					and is_equal_approx(tree.root.content_scale_factor, 1.0))
 				screen.queue_free()
 				await _wait(1)
-	tree.root.content_scale_factor = previous_factor
+	SettingsManager.set_ui_scale(previous_scale)
 	tree.root.size = previous_size
 	await _wait(2)
+
+
+func _test_menu_envelopes() -> void:
+	var previous_size: Vector2i = tree.root.size
+	var previous_scale: float = SettingsManager.ui_scale
+	var configs: Array = [
+		[Vector2i(1280, 720), 1.0],
+		[Vector2i(1280, 720), 1.5],
+		[Vector2i(1280, 720), 2.0],
+		[Vector2i(800, 600), 1.0],
+	]
+	var paths := [
+		"res://scenes/ui/screens/title_screen.tscn",
+		"res://scenes/ui/screens/main_menu.tscn",
+		"res://scenes/ui/screens/pause_menu.tscn",
+		"res://scenes/ui/screens/settings_menu.tscn",
+		"res://scenes/ui/screens/video_settings.tscn",
+		"res://scenes/ui/screens/level_select.tscn",
+		"res://scenes/ui/screens/keybindings_menu.tscn",
+		"res://scenes/ui/screens/menu_controls.tscn",
+		"res://scenes/ui/screens/game_over.tscn",
+		"res://scenes/ui/screens/mission_clear.tscn",
+		"res://scenes/ui/screens/credits.tscn",
+	]
+	for config: Array in configs:
+		var resolution: Vector2i = config[0]
+		var factor: float = config[1]
+		tree.root.size = resolution
+		SettingsManager.set_ui_scale(factor)
+		await _wait(2)
+		var logical := UiLayout.logical_size(tree)
+		var margin := UiLayout.page_margin(tree)
+		var label := "%s x%.2f" % [str(resolution), factor]
+		for path: String in paths:
+			var screen := (load(path) as PackedScene).instantiate() as MenuScreen
+			tree.root.add_child(screen)
+			await _wait(2)
+			var panel := screen.get_node("Frame/SafeMargin/Center/Panel") as Control
+			var panel_rect := panel.get_global_rect()
+			var file: String = path.get_file()
+			_check("Enveloppe %s %s : panneau dans la marge" % [file, label],
+				panel.size.x <= logical.x - margin * 2.0 + 1.0
+				and panel.size.y <= logical.y - margin * 2.0 + 1.0
+				and panel.get_combined_minimum_size().x <= panel.size.x + 1.0
+				and panel.get_combined_minimum_size().y <= panel.size.y + 1.0)
+			var header := screen.find_child("Header", true, false) as MenuHeader
+			if header != null:
+				var back := header.back_button()
+				_check("Enveloppe %s %s : en-tête borné" % [file, label],
+					_rect_contains(panel.get_global_rect(), back.get_global_rect()))
+			var action_bar := screen.find_child("ActionBar", true, false) as MenuActionBar
+			if action_bar != null:
+				_check("Enveloppe %s %s : barre d'actions bornée" % [file, label],
+					_rect_contains(panel.get_global_rect(),
+						action_bar.secondary_button().get_global_rect())
+					and _rect_contains(panel.get_global_rect(),
+						action_bar.primary_button().get_global_rect()))
+			var footer := screen.find_child("Footer", true, false) as MenuFooter
+			if footer != null:
+				_check("Enveloppe %s %s : pied de page borné" % [file, label],
+					_rect_contains(panel.get_global_rect(), footer.get_global_rect()))
+			_check("Enveloppe %s %s : aucun débordement" % [file, label],
+				not _screen_overflows(screen, panel))
+			if file == "title_screen.tscn":
+				var scroll := _content(screen).get_node_or_null("Scroll") as ScrollContainer
+				_check("N00 %s : contenu défilable" % label,
+					scroll != null and _content(screen).has_node("Scroll/Body/Start"))
+				var title := _content(screen).get_node(
+					"Scroll/Body/TitleBlock/Title") as Label
+				var expected_size := UiTokens.FONT_DISPLAY_XL
+				if UiLayout.level(tree) == UiLayout.LEVEL_COMPACT:
+					expected_size = 48
+				elif UiLayout.level(tree) == UiLayout.LEVEL_TIGHT:
+					expected_size = 36
+				_check("N00 %s : titre adapté" % label,
+					title.get_theme_font_size(&"font_size") == expected_size)
+			elif file == "level_select.tscn":
+				var grid := _content(screen).get_node(
+					"BodyScroll/BodyMargin/BodyGrid") as GridContainer
+				var details := _content(screen).get_node(
+					"BodyScroll/BodyMargin/BodyGrid/Details") as Control
+				var body_scroll := _content(screen).get_node("BodyScroll") as Control
+				var compact := UiLayout.level(tree) != UiLayout.LEVEL_REGULAR
+				var details_rect := details.get_global_rect()
+				_check("N05 %s : grille et détail adaptatifs" % label,
+					grid.columns == (1 if compact else 2)
+					and _rect_contains(panel_rect, body_scroll.get_global_rect())
+					and details_rect.position.x >= panel_rect.position.x - 1.0
+					and details_rect.end.x <= panel_rect.end.x + 1.0)
+			elif file == "credits.tscn":
+				var body := _content(screen).get_node("Scroll/BodyMargin/Body") as Control
+				var credits_scroll := _content(screen).get_node("Scroll") as Control
+				var overflowed := false
+				for row in body.get_children():
+					for cell in row.get_children():
+						var cell_rect := (cell as Control).get_global_rect()
+						if cell_rect.position.x < panel_rect.position.x - 1.0 \
+								or cell_rect.end.x > panel_rect.end.x + 1.0:
+							overflowed = true
+				_check("N11 %s : lignes de crédits bornées" % label,
+					not overflowed
+					and _rect_contains(panel_rect, credits_scroll.get_global_rect()))
+			screen.queue_free()
+			await _wait(1)
+	# Focus conservé et ramené visible après changement de taille.
+	tree.root.size = Vector2i(1280, 720)
+	SettingsManager.set_ui_scale(1.0)
+	var settings_scene := load("res://scenes/ui/screens/settings_menu.tscn") as PackedScene
+	var settings := settings_scene.instantiate() as MenuScreen
+	tree.root.add_child(settings)
+	await _wait(2)
+	var target := _content(settings).get_node(
+		"Scroll/BodyMargin/Body/NavRows/MenuControlsButton") as Control
+	target.grab_focus()
+	await _wait(2)
+	tree.root.size = Vector2i(800, 600)
+	SettingsManager.set_ui_scale(2.0)
+	await _wait(4)
+	var scroll := _content(settings).get_node("Scroll") as ScrollContainer
+	_check("Enveloppe : focus conservé et visible après redimensionnement",
+		tree.root.gui_get_focus_owner() == target
+		and scroll.get_global_rect().intersects(target.get_global_rect()))
+	settings.queue_free()
+	SettingsManager.set_ui_scale(previous_scale)
+	tree.root.size = previous_size
+	await _wait(2)
+
+
+func _rect_contains(outer: Rect2, inner: Rect2) -> bool:
+	return outer.grow(1.0).encloses(inner)
+
+
+func _screen_overflows(screen: MenuScreen, panel: Control) -> bool:
+	var bounds := panel.get_global_rect().grow(1.5)
+	for node in screen.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control == null or not control.is_visible_in_tree():
+			continue
+		if not panel.is_ancestor_of(control):
+			continue
+		var rect := control.get_global_rect()
+		if rect.position.x < bounds.position.x or rect.end.x > bounds.end.x:
+			return true
+		if not _inside_scroll(control, panel) \
+				and (rect.position.y < bounds.position.y or rect.end.y > bounds.end.y):
+			return true
+	return false
+
+
+func _inside_scroll(control: Control, stop: Node) -> bool:
+	var node := control.get_parent()
+	while node != null and node != stop:
+		if node is ScrollContainer:
+			return true
+		node = node.get_parent()
+	return false
 
 
 func _test_translation_keys() -> void:

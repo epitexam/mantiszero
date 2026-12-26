@@ -24,7 +24,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(640, 0)
+panel_min_size = Vector2(640, 560)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 unique_name_in_owner = true
@@ -33,150 +33,161 @@ title = "SECTOR REPORT"
 screen_id = "N10"
 show_back = false
 
-[node name="RankMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="RankMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_right = 16
 
-[node name="RankStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/RankMargin"]
+[node name="RankStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/RankMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/RankMargin/RankStrip"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/RankMargin/RankStrip"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "TACTICAL RANK"
 vertical_alignment = 1
 
-[node name="Rank" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/RankMargin/RankStrip"]
+[node name="Rank" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/RankMargin/RankStrip"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"DisplayLG"
 text = "S"
 
-[node name="RankRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="RankRule" type="Panel" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Rule"
 
-[node name="TelemetryMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="TelemetryMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="Telemetry" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin"]
+[node name="Telemetry" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TimeCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+[node name="TimeCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/TimeCell"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "TIME"
 
-[node name="TimeValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+[node name="TimeValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/TimeCell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "00:00:00"
 
-[node name="DamageCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+[node name="DamageCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/DamageCell"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "DAMAGE"
 
-[node name="DamageValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+[node name="DamageValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/DamageCell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
 
-[node name="KillsCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+[node name="KillsCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/KillsCell"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "KILLS"
 
-[node name="KillsValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+[node name="KillsValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/KillsCell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
 
-[node name="DodgesCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+[node name="DodgesCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DodgesCell"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/DodgesCell"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "PERFECT"
 
-[node name="DodgesValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DodgesCell"]
+[node name="DodgesValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/DodgesCell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
 
-[node name="NextMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="NextMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 8
 
-[node name="NextStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/NextMargin"]
+[node name="NextStrip" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/NextMargin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/NextMargin/NextStrip"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/NextMargin/NextStrip"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MonoTelemetry"
 text = "NEXT SECTOR"
 
-[node name="NextValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/NextMargin/NextStrip"]
+[node name="NextValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/NextMargin/NextStrip"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "SECTOR 02 // UNLOCKED"
 horizontal_alignment = 2
 
-[node name="Items" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="Items" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="NextSector" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+[node name="NextSector" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "01"
 label_text = "NEXT SECTOR"
 
-[node name="Replay" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+[node name="Replay" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "02"
 label_text = "REPLAY SECTOR"
 
-[node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+[node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "03"

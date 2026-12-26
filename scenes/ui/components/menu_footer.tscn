@@ -19,7 +19,7 @@ theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 14
 
-[node name="Row" type="HBoxContainer" parent="RowMargin"]
+[node name="Row" type="BoxContainer" parent="RowMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 

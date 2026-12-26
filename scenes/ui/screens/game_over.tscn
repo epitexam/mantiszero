@@ -24,7 +24,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 backdrop = ExtResource("2_bg")
-panel_min_size = Vector2(552, 0)
+panel_min_size = Vector2(552, 420)
 
 [node name="Header" parent="Frame/SafeMargin/Center/Panel/Content" instance=ExtResource("4_header")]
 unique_name_in_owner = true
@@ -33,89 +33,100 @@ title = "MISSION FAILED"
 screen_id = "N09"
 show_back = false
 
-[node name="ReasonMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="Scroll" type="ScrollContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Body" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="ReasonMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 8
 
-[node name="Reason" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/ReasonMargin"]
+[node name="Reason" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/ReasonMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ErrorLabel"
 text = "INTEGRITY ZERO // SECTOR 01"
 
-[node name="TelemetryMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="TelemetryMargin" type="MarginContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 24
 
-[node name="Telemetry" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin"]
+[node name="Telemetry" type="HBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TimeCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+[node name="TimeCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/TimeCell"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "TIME"
 
-[node name="TimeValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/TimeCell"]
+[node name="TimeValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/TimeCell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "00:00:00"
 
-[node name="KillsCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+[node name="KillsCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/KillsCell"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "KILLS"
 
-[node name="KillsValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/KillsCell"]
+[node name="KillsValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/KillsCell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
 
-[node name="DamageCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry"]
+[node name="DamageCell" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+[node name="Label" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/DamageCell"]
 layout_mode = 2
 theme_type_variation = &"MonoTelemetry"
 text = "DAMAGE"
 
-[node name="DamageValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/TelemetryMargin/Telemetry/DamageCell"]
+[node name="DamageValue" type="Label" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/TelemetryMargin/Telemetry/DamageCell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadlineMD"
 text = "0"
 
-[node name="Items" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content"]
+[node name="Items" type="VBoxContainer" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Retry" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+[node name="Retry" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "01"
 label_text = "RETRY"
 
-[node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Items" instance=ExtResource("5_button")]
+[node name="MainMenu" parent="Frame/SafeMargin/Center/Panel/Content/Scroll/Body/Items" instance=ExtResource("5_button")]
 unique_name_in_owner = true
 layout_mode = 2
 index_text = "02"
